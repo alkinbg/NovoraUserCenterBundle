@@ -6,7 +6,7 @@ namespace Novora\UserCenterBundle\Risk;
 
 final readonly class RiskConfiguration
 {
-    /** @param list<string> $firewalls */
+    /** @param array<array-key, string> $firewalls */
     public function __construct(
         public string $source,
         public array $firewalls,

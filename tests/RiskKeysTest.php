@@ -55,6 +55,13 @@ final class RiskKeysTest extends TestCase
         self::assertNull($keys->client('invalid-ip'));
     }
 
+    public function testAssociativeFirewallConfigurationIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new RiskConfiguration('fixture', ['named' => 'main']);
+    }
+
     public function testShortSecretIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);

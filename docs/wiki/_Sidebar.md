@@ -6,6 +6,7 @@
 - [Custom User Models](Custom-User-Models.md)
 - [Design and Theming](Design-and-Theming.md)
 - [Account Actions](Account-Actions.md)
+- [Activity and Presence](Activity-and-Presence.md)
 - [Security](Security.md)
 - [Development](Development.md)
 - [Troubleshooting](Troubleshooting.md)

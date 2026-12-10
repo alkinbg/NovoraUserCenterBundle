@@ -35,5 +35,10 @@
                 </dl>
             </div>
         {% endblock %}
+        {% if activity_visible|default(false) %}
+            {% block profile_activity %}
+                {% include '@NovoraUserCenter/activity/history.html.twig' with {observation: presence[record.id] ?? null, history: activity_history} only %}
+            {% endblock %}
+        {% endif %}
     </section>
 {% endblock %}

@@ -58,6 +58,10 @@
                                     {% else %}{{ column.label|trans }}{% endif %}
                                 </th>
                             {% endfor %}
+                            {% if activity_visible|default(false) %}
+                                <th scope="col">{{ 'activity.presence'|trans }}</th>
+                                <th scope="col">{{ 'activity.last_seen'|trans }}</th>
+                            {% endif %}
                             <th scope="col" class="uc-action-cell">{{ 'directory.actions'|trans }}</th>
                         </tr></thead>
                         <tbody>
@@ -66,10 +70,15 @@
                                 {% for column in configuration.columns %}
                                     <td>{% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}</td>
                                 {% endfor %}
+                                {% if activity_visible|default(false) %}
+                                    {% set observation = presence[record.id] ?? null %}
+                                    <td>{% include '@NovoraUserCenter/activity/presence.html.twig' with {observation: observation} only %}</td>
+                                    <td>{% include '@NovoraUserCenter/activity/last_seen.html.twig' with {observation: observation} only %}</td>
+                                {% endif %}
                                 <td class="uc-action-cell"><a class="uc-button uc-small" href="{{ path('novora_user_center_show', {id: record.id}) }}">{{ 'directory.view'|trans }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td>
                             </tr>
                         {% else %}
-                            <tr><td class="uc-empty" colspan="{{ configuration.columns|length + 1 }}">{{ 'directory.empty'|trans }}</td></tr>
+                            <tr><td class="uc-empty" colspan="{{ configuration.columns|length + 1 + (activity_visible|default(false) ? 2 : 0) }}">{{ 'directory.empty'|trans }}</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>

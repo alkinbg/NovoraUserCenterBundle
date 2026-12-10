@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Novora\UserCenterBundle\Activity;
+
+use Novora\UserCenterBundle\Directory\UserRecord;
+use Psr\Log\LoggerInterface;
+
+final readonly class ActivityReader
+{
+    public function __construct(
+        private ActivityStore $store,
+        private ActivityConfiguration $configuration,
+        private ?LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * @param list<UserRecord> $records
+     *
+     * @return array<array-key, array{status: string, last_seen: ?int}>|null null means unavailable
+     */
+    public function presence(array $records, int $now): ?array
+    {
+        try {
+            $seen = $this->store->lastSeen(array_map(static fn (UserRecord $record): string => $record->id, $records), $now);
+            $result = [];
+            foreach ($records as $record) {
+                $lastSeen = $seen[ActivityIdentity::key($record->id)] ?? null;
+                $result[$record->id] = [
+                    'status' => null === $lastSeen || $lastSeen > $now ? 'unknown' : ($lastSeen >= $now - $this->configuration->onlineWindow ? 'online' : 'offline'),
+                    'last_seen' => $lastSeen,
+                ];
+            }
+
+            return $result;
+        } catch (\Exception $exception) {
+            $this->logger?->warning('Novora activity read unavailable.', ['exception_type' => $exception::class]);
+
+            return null;
+        }
+    }
+
+    /** @return list<array{type: string, occurred_at: int, actor_id: ?string}>|null */
+    public function history(string $id, int $now): ?array
+    {
+        try {
+            return $this->store->history($id, $now);
+        } catch (\Exception $exception) {
+            $this->logger?->warning('Novora activity read unavailable.', ['exception_type' => $exception::class]);
+
+            return null;
+        }
+    }
+}

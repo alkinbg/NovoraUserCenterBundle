@@ -45,12 +45,20 @@ novora_user_center:
 | editing.handler | Optional host service implementing UserEditHandlerInterface; disabled by default |
 | impersonation.adapter | Optional host service implementing ImpersonationAdapterInterface; Symfony 8.2+ only |
 | impersonation.landing_route | Trusted route to show after entering impersonation; required with an adapter |
+| activity.identity_resolver | Optional host identity resolver; disabled by default |
+| activity.source | Stable source namespace |
+| activity.connection | Explicit DBAL connection service |
+| activity.firewalls | Explicit list of monitored firewall names |
+| activity.online_window | Recent activity threshold in seconds (default 300) |
+| activity.write_interval | Minimum seconds between presence writes (default 60) |
+| activity.retention_days | Retention in days (default 30) |
+| activity.history_limit | Maximum events displayed (default 25) |
 | design.theme | auto, light or dark |
 | design.layout | Trusted Twig layout with a body block |
 | design.title | Directory title or translation key |
 
 Use `php bin/console config:dump-reference novora_user_center` for the installed version's configuration definition. The source definition takes precedence if documentation becomes stale.
 
-See [Account Actions](Account-Actions.md) for role, form and firewall requirements.
+See [Activity and Presence](Activity-and-Presence.md) and [Account Actions](Account-Actions.md) for role, form and firewall requirements.
 
 [Back to home](Home.md)

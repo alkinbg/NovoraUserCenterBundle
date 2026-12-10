@@ -1,6 +1,6 @@
 # Architecture and integration
 
-The host application owns users, business rules, validation, authentication, and access scope. UserCenter owns presentation and, in later milestones, optional security metadata. No `BaseUser`, traits, or extra interfaces are required on the host entity.
+The host application owns users, business rules, validation, authentication, and access scope. UserCenter owns presentation and optional security activity metadata. No `BaseUser`, traits, or extra interfaces are required on the host entity.
 
 ## Directory contract
 
@@ -14,8 +14,12 @@ Each key is a stable public grid column name. `field` is the mapped Doctrine pro
 
 ## Security boundary
 
-The initial directory exposes GET routes only. Every action requires full authentication, a dedicated configured role and no active impersonation. The default adapter grants an authorized administrator access to the whole selected user directory; use a scoped custom adapter for per-user/per-tenant limits. Disable or omit route import until configured. No HTTP cache, password hashes, token data, or sensitive automatic discovery.
+The directory exposes read-only GET routes; separately enabled account actions are protected by CSRF and host-specific policies. Every action requires full authentication, a dedicated configured role and no active impersonation. The default adapter grants an authorized administrator access to the whole selected user directory; use a scoped custom adapter for per-user/per-tenant limits. Disable or omit route import until configured. No HTTP cache, password hashes, token data, or sensitive automatic discovery.
 
-## Roadmap (proposals, not implemented)
+## Activity boundary
+
+The optional [activity module](wiki/Activity-and-Presence.md) requires an explicit stable identity resolver and DBAL connection. It records only configured authentication events and recent authenticated presence, without touching host user tables. The directory uses one batched presence lookup for a page. Viewing requires a dedicated role, and the host must maintain matching source and tenant scope.
+
+## Roadmap
 
 See [roadmap](roadmap.md) for staged implementation and acceptance gates.

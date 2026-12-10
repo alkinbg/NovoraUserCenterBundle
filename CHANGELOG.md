@@ -16,6 +16,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Opt-in host-owned profile editing and native Symfony 8.2+ impersonation controls with an exit banner.
 
+- Opt-in presence tracking and authentication/impersonation history with isolated DBAL storage, dedicated permissions and retention tools.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

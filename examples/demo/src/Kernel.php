@@ -12,11 +12,11 @@ use Novora\Demo\Account\DemoLifecycleHandler;
 use Novora\Demo\Account\DemoPasswordChangeHandler;
 use Novora\Demo\Account\DemoUserChecker;
 use Novora\Demo\Command\SeedCommand;
+use Novora\Demo\Controller\LoginController;
+use Novora\Demo\Entity\DemoAccount;
 use Novora\Demo\Recovery\DemoMailbox;
 use Novora\Demo\Recovery\DemoRecoveryAccountHandler;
 use Novora\Demo\Recovery\DemoResetPasswordRepository;
-use Novora\Demo\Controller\LoginController;
-use Novora\Demo\Entity\DemoAccount;
 use Novora\UserCenterBundle\Account\AccountActionVoter;
 use Novora\UserCenterBundle\NovoraUserCenterBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
@@ -145,7 +145,8 @@ final class Kernel extends BaseKernel
                 ],
             ],
             'access_control' => [
-                ['path' => '^/login
+                ['path' => '^/login$', 'roles' => 'PUBLIC_ACCESS'],
+                ['path' => '^/reset-password/', 'roles' => 'PUBLIC_ACCESS'],
                 ['path' => '^/admin(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
                 ['path' => '^/account(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
             ],
@@ -237,86 +238,5 @@ final class Kernel extends BaseKernel
         $routes->import('@NovoraUserCenterBundle/config/password_routes.php');
         $routes->import('@NovoraUserCenterBundle/config/avatar_routes.php');
         $routes->import('@NovoraUserCenterBundle/config/recovery_routes.php');
-    }
-}
-, 'roles' => 'PUBLIC_ACCESS'],
-                ['path' => '^/reset-password/', 'roles' => 'PUBLIC_ACCESS'],
-                ['path' => '^/admin(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
-                ['path' => '^/account(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
-            ],
-        ]);
-
-        $container->extension('novora_user_center', [
-            'user_class' => DemoAccount::class,
-            'page_size' => 12,
-            'status_column' => 'status',
-            'columns' => [
-                'name' => [
-                    'field' => 'displayName',
-                    'label' => 'Name',
-                    'searchable' => true,
-                    'sortable' => true,
-                    'template' => 'name-cell.html.twig',
-                ],
-                'email' => ['label' => 'Email', 'searchable' => true, 'sortable' => true],
-                'department' => ['label' => 'Department', 'searchable' => true, 'sortable' => true],
-                'roles' => ['field' => 'roles', 'label' => 'Roles', 'type' => 'list'],
-                'status' => ['field' => 'enabled', 'label' => 'Account status', 'type' => 'boolean'],
-                'registeredAt' => ['label' => 'Registered', 'type' => 'datetime', 'sortable' => true],
-            ],
-            'activity' => [
-                'identity_resolver' => DemoActivityIdentityResolver::class,
-                'source' => 'novora-demo',
-                'connection' => 'doctrine.dbal.activity_connection',
-                'firewalls' => ['main'],
-            ],
-            'password' => [
-                'change_handler' => DemoPasswordChangeHandler::class,
-                'rate_limiter' => 'limiter.novora_password_change',
-                'login_route' => 'demo_login',
-            ],
-            'avatar' => [
-                'name_column' => 'name',
-                'storage_directory' => '%kernel.project_dir%/var/avatars',
-                'source' => 'novora-demo',
-                'identity_resolver' => DemoAvatarIdentityResolver::class,
-                'rate_limiter' => 'limiter.novora_avatar_change',
-            ],
-            'lifecycle' => [
-                'handler' => DemoLifecycleHandler::class,
-                'operations' => ['create', 'roles', 'enable', 'disable', 'delete'],
-            ],
-            'editing' => ['handler' => DemoAccountActions::class],
-            ...($supportsSwitch ? ['impersonation' => [
-                'adapter' => DemoAccountActions::class,
-                'landing_route' => 'demo_account',
-            ]] : []),
-            'design' => [
-                'layout' => 'host_layout.html.twig',
-                'theme' => 'auto',
-            ],
-        ]);
-
-        $services = $container->services()
-            ->defaults()
-                ->autowire()
-                ->autoconfigure()
-        ;
-        $services->set(LoginController::class)->tag('controller.service_arguments');
-        $services->set(SeedCommand::class);
-        $services->set(DemoAccountActions::class);
-        $services->set(DemoActivityIdentityResolver::class);
-        $services->set(DemoAvatarIdentityResolver::class);
-        $services->set(DemoPasswordChangeHandler::class);
-        $services->set(DemoLifecycleHandler::class);
-        $services->set(DemoUserChecker::class);
-    }
-
-    private function configureRoutes(RoutingConfigurator $routes): void
-    {
-        $routes->import(__DIR__.'/Controller/', 'attribute');
-        $routes->import('@NovoraUserCenterBundle/config/routes.php')->prefix('/admin');
-        $routes->import('@NovoraUserCenterBundle/config/password_routes.php');
-        $routes->import('@NovoraUserCenterBundle/config/avatar_routes.php');
     }
 }

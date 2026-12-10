@@ -30,6 +30,7 @@ final readonly class DemoRecoveryAccountHandler implements RecoveryAccountHandle
         if (!$user instanceof DemoAccount || !$this->canRecover($user)) {
             return null;
         }
+
         // The local-only synthetic addresses are treated as verified fixtures.
         return new RecoveryRecipient($user, $user->getUserIdentifier());
     }

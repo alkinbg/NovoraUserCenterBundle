@@ -68,6 +68,8 @@ novora_user_center:
 | avatar.source | Stable source namespace for local storage |
 | avatar.identity_resolver | Host AvatarIdentityResolverInterface service for self-service |
 | avatar.rate_limiter | Required limiter service for avatar writes |
+| lifecycle.handler | Optional host UserLifecycleHandlerInterface service |
+| lifecycle.operations | Explicit enabled operations: create, roles, enable, disable, delete (default empty) |
 | design.theme | auto, light or dark |
 | design.layout | Trusted Twig layout with a body block |
 | design.title | Directory title or translation key |
@@ -79,5 +81,7 @@ See [Activity and Presence](Activity-and-Presence.md) and [Account Actions](Acco
 See [Password Management](Password-Management.md) for the separate password route and recovery hooks.
 
 See [Avatar Management](Avatar-Management.md) for upload and provider requirements.
+
+See [User Lifecycle and Roles](User-Lifecycle.md) for transactional write policies and permissions.
 
 [Back to home](Home.md)

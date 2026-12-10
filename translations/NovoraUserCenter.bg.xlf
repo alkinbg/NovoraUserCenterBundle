@@ -76,6 +76,25 @@
       <trans-unit id="404"><source>avatar.invalid</source><target>Изображението е невалидно, твърде голямо или неподдържано.</target></trans-unit>
       <trans-unit id="405"><source>avatar.upload</source><target>Качи аватар</target></trans-unit>
       <trans-unit id="406"><source>avatar.remove</source><target>Премахни аватара</target></trans-unit>
+      <trans-unit id="500"><source>lifecycle.create</source><target>Създай потребител</target></trans-unit>
+      <trans-unit id="501"><source>lifecycle.roles</source><target>Управление на роли</target></trans-unit>
+      <trans-unit id="502"><source>lifecycle.enable</source><target>Активирай акаунта</target></trans-unit>
+      <trans-unit id="503"><source>lifecycle.disable</source><target>Деактивирай акаунта</target></trans-unit>
+      <trans-unit id="504"><source>lifecycle.delete</source><target>Изтрий акаунта</target></trans-unit>
+      <trans-unit id="505"><source>lifecycle.description.create</source><target>Създайте акаунт според разрешените полета и правила на приложението.</target></trans-unit>
+      <trans-unit id="506"><source>lifecycle.description.roles</source><target>Изберете само ролите, които имате право да делегирате.</target></trans-unit>
+      <trans-unit id="507"><source>lifecycle.description.enable</source><target>Потвърдете активирането на този акаунт.</target></trans-unit>
+      <trans-unit id="508"><source>lifecycle.description.disable</source><target>Потвърдете деактивирането. Прекратяването на сесиите зависи от приложението.</target></trans-unit>
+      <trans-unit id="509"><source>lifecycle.description.delete</source><target>Тази операция може окончателно да премахне акаунта. Проверете внимателно избрания потребител.</target></trans-unit>
+      <trans-unit id="510"><source>lifecycle.target</source><target>Избран акаунт</target></trans-unit>
+      <trans-unit id="511"><source>lifecycle.confirm_delete</source><target>Потвърждавам изтриването на този акаунт.</target></trans-unit>
+      <trans-unit id="512"><source>lifecycle.confirm_required</source><target>Изтриването изисква изрично потвърждение.</target></trans-unit>
+      <trans-unit id="513"><source>lifecycle.conflict</source><target>Операцията не е записана. Обновете акаунта или проверете въведените стойности.</target></trans-unit>
+      <trans-unit id="514"><source>activity.account_created</source><target>Създаден акаунт</target></trans-unit>
+      <trans-unit id="515"><source>activity.roles_changed</source><target>Променени роли</target></trans-unit>
+      <trans-unit id="516"><source>activity.account_enabled</source><target>Активиран акаунт</target></trans-unit>
+      <trans-unit id="517"><source>activity.account_disabled</source><target>Деактивиран акаунт</target></trans-unit>
+      <trans-unit id="518"><source>activity.account_deleted</source><target>Изтрит акаунт</target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -25,7 +25,10 @@
                     {% if switch_identifier|default(null) is not null %}
                         {% include '@NovoraUserCenter/account/switch_form.html.twig' with {identifier: switch_identifier, label: 'action.impersonate'|trans} only %}
                     {% endif %}
-                    {% if not can_edit|default(false) and switch_identifier|default(null) is null %}
+                    {% for operation in lifecycle_operations|default([]) %}
+                        {% include '@NovoraUserCenter/lifecycle/action_link.html.twig' with {operation: operation, record: record} only %}
+                    {% endfor %}
+                    {% if not can_edit|default(false) and switch_identifier|default(null) is null and lifecycle_operations|default([]) is empty %}
                         <span class="uc-tag">{{ 'directory.read_only'|trans }}</span>
                     {% endif %}
                 </div>

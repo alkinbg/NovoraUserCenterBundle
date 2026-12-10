@@ -22,10 +22,15 @@ use Novora\UserCenterBundle\Command\ActivityMaintenanceCommand;
 use Novora\UserCenterBundle\Controller\AvatarImageController;
 use Novora\UserCenterBundle\Controller\DirectoryController;
 use Novora\UserCenterBundle\Controller\EditController;
+use Novora\UserCenterBundle\Controller\LifecycleController;
 use Novora\UserCenterBundle\Controller\SwitchController;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
+use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
+use Novora\UserCenterBundle\Lifecycle\LifecycleActivityRecorder;
+use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
+use Novora\UserCenterBundle\Lifecycle\LifecycleVoter;
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordChangeController;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
@@ -99,6 +104,12 @@ final class NovoraUserCenterBundle extends AbstractBundle
                         ->scalarNode('source')->defaultNull()->end()
                         ->scalarNode('identity_resolver')->defaultNull()->end()
                         ->scalarNode('rate_limiter')->defaultNull()->end()
+                    ->end()
+                ->end()
+                ->arrayNode('lifecycle')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('handler')->defaultNull()->end()
+                        ->arrayNode('operations')->scalarPrototype()->end()->defaultValue([])->end()
                     ->end()
                 ->end()
                 ->arrayNode('editing')->addDefaultsIfNotSet()
@@ -251,8 +262,27 @@ final class NovoraUserCenterBundle extends AbstractBundle
         $services->set(AvatarImageController::class)
             ->args([service(AccountActions::class), service(UserDirectoryInterface::class), $avatarStore])
             ->tag('controller.service_arguments');
+        $lifecycle = $config['lifecycle'];
+        $operations = $lifecycle['operations'];
+        $lifecycleHandler = $lifecycle['handler'];
+        if (!array_is_list($operations) || array_diff($operations, array_column(LifecycleOperation::cases(), 'value'))
+            || count(array_unique($operations)) !== count($operations)
+            || (null !== $lifecycleHandler && (!is_string($lifecycleHandler) || '' === $lifecycleHandler))
+            || ([] !== $operations && null === $lifecycleHandler)) {
+            throw new \InvalidArgumentException('Lifecycle operations require a host handler and an explicit, distinct operation list.');
+        }
+        $lifecycleRef = null === $lifecycleHandler || [] === $operations ? null : service($lifecycleHandler);
+        $services->set(LifecycleActions::class)->args([service('security.authorization_checker'), $operations]);
+        $services->set(LifecycleVoter::class)
+            ->args([service('novora_user_center.configuration'), service('security.access.decision_manager'), $lifecycleRef, $operations])
+            ->tag('security.voter');
+        $services->set(LifecycleActivityRecorder::class)
+            ->args([null === $activityReader ? null : service(ActivityStore::class), null === $activityReader ? null : service($activity['identity_resolver']), service('logger')->nullOnInvalid()]);
+        $services->set(LifecycleController::class)
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service(AccountActions::class), service(LifecycleActions::class), service(LifecycleActivityRecorder::class), service('twig'), service('security.firewall.map'), $lifecycleRef, null === $lifecycleRef ? null : service('security.csrf.token_manager')])
+            ->tag('controller.service_arguments');
         $services->set(DirectoryController::class)
-            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader, $avatarPresenter])
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader, $avatarPresenter, service(LifecycleActions::class)])
             ->tag('controller.service_arguments');
     }
 

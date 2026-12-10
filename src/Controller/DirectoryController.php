@@ -10,6 +10,9 @@ use Novora\UserCenterBundle\Avatar\AvatarPresenter;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
+use Novora\UserCenterBundle\Lifecycle\LifecycleAction;
+use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
+use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -28,6 +31,7 @@ final readonly class DirectoryController
         private ?AccountActions $actions = null,
         private ?ActivityReader $activity = null,
         private ?AvatarPresenter $avatars = null,
+        private ?LifecycleActions $lifecycle = null,
     ) {
     }
 
@@ -44,6 +48,7 @@ final readonly class DirectoryController
             'query' => $query,
             'params' => $query->parameters(),
             'page' => $page,
+            'create_operation' => $this->lifecycle?->canPerform(new LifecycleAction(LifecycleOperation::Create)) ? LifecycleOperation::Create : null,
             'avatar_column' => $this->avatars?->nameColumn,
             'avatars' => $this->avatars?->page($page->items) ?? [],
             'activity_visible' => $activityVisible,
@@ -66,6 +71,7 @@ final readonly class DirectoryController
 
         return $this->render('directory/show.html.twig', [
             'record' => $record,
+            'lifecycle_operations' => $this->lifecycle?->available($record) ?? [],
             'avatar' => $this->avatars?->present($record),
             'can_edit' => $this->actions?->canEdit($record) ?? false,
             'switch_identifier' => $this->actions?->switchIdentifier($record),

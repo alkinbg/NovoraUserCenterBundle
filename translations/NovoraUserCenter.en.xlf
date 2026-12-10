@@ -76,6 +76,25 @@
       <trans-unit id="404"><source>avatar.invalid</source><target>The image is invalid, too large or unsupported.</target></trans-unit>
       <trans-unit id="405"><source>avatar.upload</source><target>Upload avatar</target></trans-unit>
       <trans-unit id="406"><source>avatar.remove</source><target>Remove avatar</target></trans-unit>
+      <trans-unit id="500"><source>lifecycle.create</source><target>Create user</target></trans-unit>
+      <trans-unit id="501"><source>lifecycle.roles</source><target>Manage roles</target></trans-unit>
+      <trans-unit id="502"><source>lifecycle.enable</source><target>Enable account</target></trans-unit>
+      <trans-unit id="503"><source>lifecycle.disable</source><target>Disable account</target></trans-unit>
+      <trans-unit id="504"><source>lifecycle.delete</source><target>Delete account</target></trans-unit>
+      <trans-unit id="505"><source>lifecycle.description.create</source><target>Create an account using the application's approved fields and rules.</target></trans-unit>
+      <trans-unit id="506"><source>lifecycle.description.roles</source><target>Select only the roles you are permitted to delegate.</target></trans-unit>
+      <trans-unit id="507"><source>lifecycle.description.enable</source><target>Confirm that this account may be enabled.</target></trans-unit>
+      <trans-unit id="508"><source>lifecycle.description.disable</source><target>Confirm that this account must be disabled. Session revocation depends on the application.</target></trans-unit>
+      <trans-unit id="509"><source>lifecycle.description.delete</source><target>This operation may permanently remove the account. Review the target carefully.</target></trans-unit>
+      <trans-unit id="510"><source>lifecycle.target</source><target>Target account</target></trans-unit>
+      <trans-unit id="511"><source>lifecycle.confirm_delete</source><target>I confirm deletion of this account.</target></trans-unit>
+      <trans-unit id="512"><source>lifecycle.confirm_required</source><target>Deletion requires explicit confirmation.</target></trans-unit>
+      <trans-unit id="513"><source>lifecycle.conflict</source><target>The operation was not committed. Refresh the account or review the submitted values.</target></trans-unit>
+      <trans-unit id="514"><source>activity.account_created</source><target>Account created</target></trans-unit>
+      <trans-unit id="515"><source>activity.roles_changed</source><target>Roles changed</target></trans-unit>
+      <trans-unit id="516"><source>activity.account_enabled</source><target>Account enabled</target></trans-unit>
+      <trans-unit id="517"><source>activity.account_disabled</source><target>Account disabled</target></trans-unit>
+      <trans-unit id="518"><source>activity.account_deleted</source><target>Account deleted</target></trans-unit>
     </body>
   </file>
 </xliff>

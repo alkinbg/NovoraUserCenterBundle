@@ -44,8 +44,13 @@ final class SeedCommand extends Command
         $metadata = $this->manager->getClassMetadata(DemoAccount::class);
         (new SchemaTool($this->manager))->createSchema([$metadata]);
 
+        // A demo-only sequence row is the serialization point for lifecycle writes.
+        // Never reuse an account ID after deletion.
+        $this->manager->getConnection()->executeStatement('CREATE TABLE demo_lifecycle_guard (id INTEGER PRIMARY KEY, next_id INTEGER NOT NULL)');
+        $this->manager->getConnection()->executeStatement('INSERT INTO demo_lifecycle_guard (id, next_id) VALUES (1, 39)');
+
         $registered = new \DateTimeImmutable('2026-01-01T10:00:00+00:00');
-        $admin = new DemoAccount(1, 'admin@example.test', 'Demo Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN', 'ROLE_USER_CENTER_EDITOR', 'ROLE_USER_CENTER_IMPERSONATOR', 'ROLE_USER_CENTER_ACTIVITY'], true, $registered);
+        $admin = new DemoAccount(1, 'admin@example.test', 'Demo Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN', 'ROLE_USER_CENTER_EDITOR', 'ROLE_USER_CENTER_IMPERSONATOR', 'ROLE_USER_CENTER_ACTIVITY', 'ROLE_USER_CENTER_CREATOR', 'ROLE_USER_CENTER_ROLE_MANAGER', 'ROLE_USER_CENTER_STATUS_MANAGER', 'ROLE_USER_CENTER_DELETER'], true, $registered);
         $viewer = new DemoAccount(2, 'viewer@example.test', 'Demo Viewer', 'Operations', ['ROLE_USER'], true, $registered);
 
         $directory = new DemoAccount(3, 'directory@example.test', 'Directory Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN'], true, $registered);

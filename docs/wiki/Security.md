@@ -11,3 +11,7 @@ Do not post credentials, session tokens, reset tokens, password hashes, IP addre
 The opt-in activity module uses a dedicated viewing role, explicit firewall and identity scope, bounded reads, and configurable retention. It records best-effort observational events rather than a compliance-grade audit trail. See [Activity and Presence](Activity-and-Presence.md). The optional password-change route requires full authentication, a stateful firewall, no impersonation, per-account throttling and CSRF. The host owns atomic verification and persistence. See [Password Management](Password-Management.md). Complete recovery and risk detection remain outside the current bundle.
 
 [Back to home](Home.md)
+
+## Lifecycle writes
+
+Creation, role assignment, enable/disable and deletion are independently opt-in. The bundle requires a dedicated permission, full authentication, a stateful firewall, no impersonation, an object-level host policy, per-operation/target CSRF and a named validated form. Deletion also requires explicit confirmation. The host must enforce permission and tenant scope again inside a serialized write transaction, restrict delegated roles and protect the last usable administrator. No generic role/property writes or universal session revocation are provided. See [User Lifecycle and Roles](User-Lifecycle.md).

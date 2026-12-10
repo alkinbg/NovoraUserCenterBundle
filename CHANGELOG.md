@@ -22,6 +22,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Optional avatar presentation with initials, private normalized uploads, custom providers and opt-in Gravatar.
 
+- Independently enabled user creation, role management, activation, deactivation and confirmed deletion through a host-owned lifecycle handler, with activity events.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

@@ -1,0 +1,43 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    {% set return_path = record is null ? path('novora_user_center_index') : path('novora_user_center_show', {id: record.id}) %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <a class="uc-back" href="{{ return_path }}">← {{ 'action.cancel'|trans }}</a>
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                <h1 id="uc-title">{{ ('lifecycle.' ~ operation.value)|trans }}</h1>
+                <p class="uc-description">{{ ('lifecycle.description.' ~ operation.value)|trans }}</p>
+            </div>
+        </header>
+        {% if record is not null %}
+            <div class="uc-panel uc-profile uc-lifecycle-target">
+                <h2>{{ 'lifecycle.target'|trans }}</h2>
+                <dl>
+                    {% for column in configuration.columns %}
+                        <div class="uc-profile-field"><dt>{{ column.label|trans }}</dt><dd>{% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}</dd></div>
+                    {% endfor %}
+                </dl>
+            </div>
+        {% endif %}
+        <div class="uc-panel uc-form">
+            {% if conflict %}<p role="alert" class="uc-lifecycle-warning">{{ 'lifecycle.conflict'|trans }}</p>{% endif %}
+            {% if confirmation_missing %}<p role="alert" class="uc-lifecycle-warning">{{ 'lifecycle.confirm_required'|trans }}</p>{% endif %}
+            {% block lifecycle_form %}
+                {{ form_start(form, {action: path('novora_user_center_lifecycle', record is null ? {operation: operation.value} : {operation: operation.value, id: record.id}), method: 'POST'}) }}
+                <input type="hidden" name="_novora_lifecycle_csrf" value="{{ lifecycle_csrf }}">
+                {{ form_widget(form) }}
+                {% if operation.value == 'delete' %}
+                    <label class="uc-delete-confirm"><input type="checkbox" name="confirm_delete" value="yes" required> {{ 'lifecycle.confirm_delete'|trans }}</label>
+                {% endif %}
+                <div class="uc-actions">
+                    <button class="uc-button {{ operation.value == 'delete' ? 'uc-danger' : 'uc-primary' }}" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{{ ('lifecycle.' ~ operation.value)|trans }}</button>
+                    <a class="uc-button" href="{{ return_path }}">{{ 'action.cancel'|trans }}</a>
+                </div>
+                {{ form_end(form) }}
+            {% endblock %}
+        </div>
+    </section>
+{% endblock %}

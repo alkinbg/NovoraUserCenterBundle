@@ -10,7 +10,12 @@
                     <h1 id="uc-title">{{ configuration.title|trans }}</h1>
                     <p class="uc-description">{{ 'directory.description'|trans }}</p>
                 </div>
-                <div class="uc-stat"><span class="uc-stat-label">{{ 'directory.results'|trans }}</span><strong>{{ page.total }}</strong></div>
+                <div class="uc-actions">
+                    {% if create_operation|default(null) is not null %}
+                        {% include '@NovoraUserCenter/lifecycle/action_link.html.twig' with {operation: create_operation, record: null} only %}
+                    {% endif %}
+                    <div class="uc-stat"><span class="uc-stat-label">{{ 'directory.results'|trans }}</span><strong>{{ page.total }}</strong></div>
+                </div>
             </header>
         {% endblock %}
         <div class="uc-panel">

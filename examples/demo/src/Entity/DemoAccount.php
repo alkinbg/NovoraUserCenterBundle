@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace Novora\Demo\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /** A host-owned model; it does not extend or implement a Novora-specific contract. */
 #[ORM\Entity]
 #[ORM\Table(name: 'demo_accounts')]
-class DemoAccount implements UserInterface, PasswordAuthenticatedUserInterface
+class DemoAccount implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     /** @param list<string> $roles */
     public function __construct(
@@ -69,6 +70,28 @@ class DemoAccount implements UserInterface, PasswordAuthenticatedUserInterface
     public function getRoles(): array
     {
         return array_values(array_unique([...$this->roles, 'ROLE_USER']));
+    }
+
+    /** @param list<string> $roles */
+    public function replaceRoles(array $roles): void
+    {
+        $this->roles = array_values(array_unique($roles));
+    }
+
+    public function setEnabled(bool $enabled): void
+    {
+        $this->enabled = $enabled;
+    }
+
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self
+            && $this->id === $user->id
+            && $this->enabled && $user->enabled
+            && $this->email === $user->email
+            && $this->passwordHash === $user->passwordHash
+            && count($this->getRoles()) === count($user->getRoles())
+            && [] === array_diff($this->getRoles(), $user->getRoles());
     }
 
     public function getPassword(): ?string

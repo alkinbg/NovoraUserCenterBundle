@@ -18,7 +18,7 @@ Length is measured in Unicode codepoints, with a hard maximum of 4096 bytes. No 
 
 Inject PasswordPolicy into a registration or recovery form type and apply `$policy->constraints($user)` to its new-password field. The policy returns a Symfony Sequentially constraint, so basic length checks run before more expensive checks. The host must apply the same policy to every relevant password write; existing application routes are not intercepted automatically.
 
-The optional Symfony NotCompromisedPassword constraint uses an external breach service and transmits a partial hash prefix, not the plaintext password. It is disabled by default. Review the external data policy, enable Symfony's HTTP client and uncompromised-password validator, and test the integration before enabling it. Network errors must not be interpreted as a successful validation. The bundle does not test the live external service.
+The optional Symfony NotCompromisedPassword constraint uses an external breach service and transmits a partial hash prefix, not the plaintext password. It is disabled by default. Review the external data policy, install Symfony's HTTP client and explicitly enable `framework.validation.not_compromised_password: true`, and test the integration before enabling it. Network errors must not be interpreted as a successful validation. The host must not disable the Symfony validator while relying on this policy. The bundle does not test the live external service.
 
 ## Self-service change
 
@@ -50,7 +50,7 @@ Link to route `novora_user_center_change_password`. Full authentication, a state
 
 Implement PasswordChangeHandlerInterface. Return a stable source-scoped account key for throttling. Verify the current password against fresh persisted state using Symfony's UserPasswordHasherInterface, enforce account eligibility again at write time, and commit using a transaction/lock or an atomic compare-and-swap operation. Do not bind arbitrary fields, log credentials or use an unprotected update. Return true only after a committed change. False means rejection or a concurrent change.
 
-The current session is invalidated on success and the user is redirected to the configured login route. The host must separately handle remember-me cookies, API credentials, other sessions, reset-token invalidation and any custom user-refresh behavior. Do not claim that the current-session invalidation alone revokes every credential. Use HTTPS, turn off production profiling, and redact password request bodies and parameters in monitoring systems.
+The current session is invalidated on success and the user is redirected to the configured local login route. The route must resolve to a local path before the password can be changed. The host must separately handle remember-me cookies, API credentials, other sessions, reset-token invalidation and any custom user-refresh behavior. Do not claim that the current-session invalidation alone revokes every credential. Use HTTPS, turn off production profiling, and redact password request bodies and parameters in monitoring systems.
 
 The [demo handler](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/demo/src/Account/DemoPasswordChangeHandler.php) uses SQLite and Symfony's configured hasher; it is not a universal write adapter.
 

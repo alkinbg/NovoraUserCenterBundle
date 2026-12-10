@@ -172,7 +172,7 @@ new_password="$(php -r 'echo bin2hex(random_bytes(16));')"
 
 change_password() {
     local token="$1" current="$2" first="$3" second="$4"
-    status --cookie "$work/viewer.cookies" --cookie-jar "$work/viewer.cookies" \
+    curl --silent --show-error --output "$work/password-response.html" --write-out '%{http_code}' --cookie "$work/viewer.cookies" --cookie-jar "$work/viewer.cookies" \
         --data-urlencode "password[_token]=$token" \
         --data-urlencode "password[current]=$current" \
         --data-urlencode "password[new][first]=$first" \
@@ -180,6 +180,10 @@ change_password() {
 }
 [[ "$(change_password invalid "$DEMO_PASSWORD" "$new_password" "$new_password")" == 403 ]]
 [[ "$(change_password "$password_token" "$DEMO_PASSWORD" "$new_password" 'mismatch')" == 422 ]]
+if grep -Fq "$new_password" "$work/password-response.html" || grep -Fq "$DEMO_PASSWORD" "$work/password-response.html"; then
+    echo "Credential reflected in invalid password form." >&2
+    exit 1
+fi
 [[ "$(change_password "$password_token" "$DEMO_PASSWORD" 'short' 'short')" == 422 ]]
 [[ "$(change_password "$password_token" 'wrong-current-password' "$new_password" "$new_password")" == 422 ]]
 [[ "$(change_password "$password_token" "$DEMO_PASSWORD" "$DEMO_PASSWORD" "$DEMO_PASSWORD")" == 422 ]]

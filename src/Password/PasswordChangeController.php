@@ -102,6 +102,11 @@ final readonly class PasswordChangeController
             if (!is_string($current) || !is_string($new)) {
                 throw new \LogicException('A valid password form must contain strings.');
             }
+            // Resolve the destination before a host handler can commit a change.
+            $loginPath = $this->urls->generate($this->loginRoute);
+            if (!str_starts_with($loginPath, '/') || str_starts_with($loginPath, '//') || str_starts_with($loginPath, '/\\')) {
+                throw new \LogicException('The password change login route must be local.');
+            }
             if ($current === $new) {
                 $form->get('new')->addError(new FormError($this->translator->trans('password.same', domain: 'NovoraUserCenter')));
             } elseif (!$this->handler->change($user, $current, $new)) {
@@ -111,7 +116,7 @@ final readonly class PasswordChangeController
                 $request->getSession()->invalidate();
                 $this->tokens->setToken(null);
 
-                return $this->privateResponse(new RedirectResponse($this->urls->generate($this->loginRoute), Response::HTTP_SEE_OTHER));
+                return $this->privateResponse(new RedirectResponse($loginPath, Response::HTTP_SEE_OTHER));
             }
         }
 

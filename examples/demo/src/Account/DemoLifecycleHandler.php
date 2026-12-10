@@ -7,6 +7,7 @@ namespace Novora\Demo\Account;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Novora\Demo\Entity\DemoAccount;
+use Novora\Demo\Recovery\DemoResetPasswordRepository;
 use Novora\UserCenterBundle\Lifecycle\LifecycleAction;
 use Novora\UserCenterBundle\Lifecycle\LifecycleConflictException;
 use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
@@ -41,6 +42,7 @@ final readonly class DemoLifecycleHandler implements UserLifecycleHandlerInterfa
         private UserPasswordHasherInterface $hasher,
         private PasswordPolicy $policy,
         private ValidatorInterface $validator,
+        private DemoResetPasswordRepository $resetRequests,
     ) {
     }
 
@@ -157,6 +159,8 @@ final readonly class DemoLifecycleHandler implements UserLifecycleHandlerInterfa
                 if (null === $target) {
                     throw new AccessDeniedException();
                 }
+                // Invalidate outstanding links when account privileges or eligibility change.
+                $this->resetRequests->removeRequests($target);
                 switch ($action->operation) {
                     case LifecycleOperation::Roles:
                         $roles = $form->get('roles')->getData();

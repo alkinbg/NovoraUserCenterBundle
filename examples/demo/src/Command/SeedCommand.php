@@ -7,6 +7,7 @@ namespace Novora\Demo\Command;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Novora\Demo\Entity\DemoAccount;
+use Novora\Demo\Entity\DemoResetPasswordRequest;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -42,7 +43,7 @@ final class SeedCommand extends Command
         }
 
         $metadata = $this->manager->getClassMetadata(DemoAccount::class);
-        (new SchemaTool($this->manager))->createSchema([$metadata]);
+        (new SchemaTool($this->manager))->createSchema([$metadata, $this->manager->getClassMetadata(DemoResetPasswordRequest::class)]);
 
         // A demo-only sequence row is the serialization point for lifecycle writes.
         // Never reuse an account ID after deletion.

@@ -1,0 +1,12 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <div class="uc-panel uc-form">
+            <h1 id="uc-title">{{ 'recovery.invalid.title'|trans }}</h1>
+            <p role="alert" class="uc-description">{{ 'recovery.invalid.description'|trans }}</p>
+            <a class="uc-back" href="{{ path('novora_user_center_recovery_request') }}">← {{ 'recovery.request.title'|trans }}</a>
+        </div>
+    </section>
+{% endblock %}

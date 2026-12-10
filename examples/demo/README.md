@@ -15,6 +15,7 @@ echo
 export DEMO_PASSWORD
 php bin/console demo:seed
 php bin/console novora:activity:maintenance install
+php bin/console messenger:setup-transports
 unset DEMO_PASSWORD
 php bin/console assets:install public
 php -S 127.0.0.1:8080 -t public
@@ -38,7 +39,7 @@ The demo is intentionally limited to the PHP development server and loopback req
 - CSS overrides in `public/demo.css`, with automatic dark mode.
 - Anonymous and regular-user access denial.
 
-Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. The separate lifecycle module now manages ordinary accounts. Administrative passwords remain outside its scope. Presence and authentication activity are stored in a separate SQLite database and are visible only to administrators with the activity role. Own-password changes now use the bundle's shared policy, Symfony Forms, a rate limiter and a host-owned compare-and-swap handler. The demo exposes a Change password link for authenticated users. Password history is recorded in the existing activity database. Local avatar self-service is enabled, with private files under `var/avatars`. A complete password-recovery UI and risk detection remain planned.
+Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. The separate lifecycle module now manages ordinary accounts. Administrative passwords remain outside its scope. Presence and authentication activity are stored in a separate SQLite database and are visible only to administrators with the activity role. Own-password changes now use the bundle's shared policy, Symfony Forms, a rate limiter and a host-owned compare-and-swap handler. The demo exposes a Change password link for authenticated users. Password history is recorded in the existing activity database. Local avatar self-service is enabled, with private files under `var/avatars`. The complete recovery UI is enabled for eligible synthetic regular accounts. Risk detection remains planned.
 
 The demo requires a fresh synthetic database to seed the new administrator roles (including lifecycle permissions) and its lifecycle sequence; it deliberately does not update an existing database.
 
@@ -57,3 +58,7 @@ Use the Manage avatar link to upload a JPEG or PNG or remove your local avatar. 
 ## User lifecycle
 
 The full administrator can create a regular user with an initial password satisfying the shared policy. New accounts are disabled until explicitly enabled. The only delegatable role is `ROLE_DEMO_REPORTS`; the demo does not grant administrator permissions. All privileged accounts and the acting administrator are protected. Deletion is allowed only for disabled ordinary accounts, with explicit confirmation. SQLite lifecycle writes serialize on a dedicated sequence row, allocate non-reused numeric IDs and recheck fresh account state inside the transaction. The firewall checker rejects disabled logins, and the demo's security equality check invalidates refreshed sessions when status, roles or the password change. This is demo-specific, not a universal session-revocation mechanism. Deletion retains separate avatar files and activity history until the host's cleanup/retention process runs. Never use real accounts in the demo.
+
+## Password recovery
+
+Use Forgot your password? on the signed-out login page and request a link for `viewer@example.test`. In another terminal, with the same APP_SECRET, run `php bin/console messenger:consume novora_recovery --limit=1 --time-limit=15`. The demo never sends network mail; it writes the HTML and text bodies into a private `var/mailbox/message-*` fixture. Read the local text body and use the `/reset-password/verify?token=...` path on your loopback server instead of the synthetic configured origin `https://demo.example.test`. Do not publish mailbox files, links or request logs. The reset token is one-time, expires after one hour and is bound to the account's current credential/address state. Administrator accounts are excluded by demo policy. Request rows and password writes share the SQLite transaction and lifecycle guard. The smoke test exercises the real worker, token storage and reset routes. No real SMTP delivery is tested. For a fresh demo, seed and set up transports before using the workflow; do not overwrite an existing demo database.

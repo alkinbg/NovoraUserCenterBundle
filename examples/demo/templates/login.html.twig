@@ -23,6 +23,7 @@
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
                 <button class="uc-button uc-primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
             </form>
+            <p><a class="uc-back" href="{{ path('novora_user_center_recovery_request') }}">Forgot your password?</a></p>
             <aside class="demo-help">
                 <strong>Demo accounts</strong>
                 <p>Administrator: admin@example.test</p>

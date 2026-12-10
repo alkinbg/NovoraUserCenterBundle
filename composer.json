@@ -53,7 +53,12 @@
         "ext-gd": "*",
         "phpunit/phpunit": "^12.0",
         "symfony/cache": "^7.4 || ^8.1",
-        "symfony/runtime": "^7.4 || ^8.1"
+        "symfony/clock": "^7.4 || ^8.1",
+        "symfony/mailer": "^7.4 || ^8.1",
+        "symfony/messenger": "^7.4 || ^8.1",
+        "symfony/mime": "^7.4 || ^8.1",
+        "symfony/runtime": "^7.4 || ^8.1",
+        "symfonycasts/reset-password-bundle": "^1.25"
     },
     "autoload": {
         "psr-4": {
@@ -84,6 +89,9 @@
     },
     "suggest": {
         "symfony/http-client": "Required by Symfony's optional compromised-password check when the host does not already provide an HTTP client.",
-        "ext-gd": "Required only for local avatar upload and normalization (JPEG/PNG)."
+        "ext-gd": "Required only for local avatar upload and normalization (JPEG/PNG).",
+        "symfonycasts/reset-password-bundle": "Required only for the optional complete password recovery module (token lifecycle).",
+        "symfony/mailer": "Required for the optional recovery email delivery.",
+        "symfony/messenger": "Required for the optional asynchronous recovery request processing."
     }
 }

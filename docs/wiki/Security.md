@@ -8,6 +8,6 @@ The host owns firewall placement, role assignment, the user provider, and author
 
 Do not post credentials, session tokens, reset tokens, password hashes, IP addresses associated with real users, or private logs in public issues. Report vulnerabilities through an available private maintainer channel.
 
-Future security-event and password features require additional threat modeling, retention policies, rate limiting, CSRF, object-level authorization and tests. They are not enabled in the current snapshot.
+The opt-in activity module uses a dedicated viewing role, explicit firewall and identity scope, bounded reads, and configurable retention. It records best-effort observational events rather than a compliance-grade audit trail. See [Activity and Presence](Activity-and-Presence.md). Password workflows and risk detection remain planned and require additional threat modeling and tests.
 
 [Back to home](Home.md)

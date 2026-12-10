@@ -19,3 +19,7 @@ The repository foundation updates (routing attributes, prefixed configuration, C
 [Fourth CI run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48587471339): all five matrix jobs succeeded, including Composer audit. The 21 smoke checks and 17 PHPUnit tests passed. The lowest-dependency job still reported 29 vendor deprecations. No advisories or abandoned packages were reported. The new quality checks and installed demo have their own acceptance gates; see the associated pull request for their results.
 
 [Initial quality run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48588968425): PHPStan level 6 and the installed Symfony demo passed. PHPUnit reported 17 tests, 56 assertions and 84.38% line coverage. PHP CS Fixer identified two formatting changes; these have been addressed. The expanded HTTP and contract tests require a new successful run.
+
+## Presence and security activity
+
+[Initial compatibility run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48595101232): all five dependency configurations passed. [Initial quality run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48595101116): both installed Symfony HTTP demos passed; 63 PHPUnit tests and 136 assertions passed, with 65.20% line coverage. PHP CS Fixer passed. PHPStan flagged an overly narrow firewall-list annotation, which has been corrected without removing runtime validation. Additional focused listener and configuration tests are included in the follow-up commit. See the pull request for final verification.

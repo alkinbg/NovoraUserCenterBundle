@@ -6,7 +6,7 @@ namespace Novora\UserCenterBundle\Activity;
 
 final readonly class ActivityConfiguration
 {
-    /** @param list<string> $firewalls */
+    /** @param array<array-key, string> $firewalls */
     public function __construct(
         public string $source,
         public array $firewalls,

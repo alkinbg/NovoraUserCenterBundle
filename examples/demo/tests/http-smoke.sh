@@ -139,6 +139,8 @@ if php -r 'require "vendor/autoload.php"; exit(\Symfony\Component\HttpKernel\Ker
     [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 403 ]]
     [[ "$(status --cookie "$work/admin.cookies" "$edit")" == 403 ]]
     [[ "$(status --cookie "$work/admin.cookies" "$base/account/password")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" "$base/account/avatar")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" "$base/account/avatar/image")" == 403 ]]
     exit_token="$(form_field "$work/impersonated.html" '/users/switch' '_csrf_token')"
     [[ -n "$exit_token" ]]
     [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=_exit' --data-urlencode '_csrf_token=invalid' "$switch")" == 403 ]]
@@ -162,6 +164,33 @@ logout_token="$(php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_content
 [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 302 ]]
 
 php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["logout", hash("sha256", "1")]); if ((int) $stmt->fetchColumn() !== 1) exit(1); $stmt->execute(["login_failed", hash("sha256", "unknown@example.test")]); if ((int) $stmt->fetchColumn() !== 0) exit(1);'
+echo "Checking private avatar upload, retrieval and removal."
+avatar_url="$base/account/avatar"
+[[ "$(status "$avatar_url")" == 302 ]]
+[[ "$(status --cookie "$work/viewer.cookies" "$base/admin/users/avatar/image?id=1")" == 403 ]]
+curl --silent --show-error --fail --cookie "$work/viewer.cookies" --cookie-jar "$work/viewer.cookies" "$avatar_url" > "$work/avatar.html"
+avatar_token="$(form_field "$work/avatar.html" '/account/avatar' '_csrf_token')"
+[[ -n "$avatar_token" ]]
+php -r '$im=imagecreatetruecolor(400,200); imagefill($im,0,0,imagecolorallocate($im,12,100,180)); imagejpeg($im,$argv[1]);' "$work/avatar.jpg"
+printf '<svg xmlns="http://www.w3.org/2000/svg"></svg>' > "$work/avatar.svg"
+[[ "$(status --cookie "$work/viewer.cookies" --form '_csrf_token=invalid' --form 'operation=upload' --form "avatar=@$work/avatar.jpg" "$avatar_url")" == 403 ]]
+[[ "$(status --cookie "$work/viewer.cookies" --form "_csrf_token=$avatar_token" --form 'operation=upload' --form "avatar=@$work/avatar.svg;type=image/jpeg" "$avatar_url")" == 422 ]]
+[[ "$(status --cookie "$work/viewer.cookies" --form "_csrf_token=$avatar_token" --form 'operation=upload' --form 'id=1' --form "avatar=@$work/avatar.jpg" "$avatar_url")" == 400 ]]
+[[ "$(status --cookie "$work/viewer.cookies" --form "_csrf_token=$avatar_token" --form 'operation=upload' --form "avatar=@$work/avatar.jpg" "$avatar_url")" == 303 ]]
+curl --silent --show-error --fail --cookie "$work/viewer.cookies" --dump-header "$work/avatar.headers" "$base/account/avatar/image" > "$work/normalized.png"
+grep -qi '^Content-Type: image/png' "$work/avatar.headers"
+grep -qi '^Cache-Control:.*no-store' "$work/avatar.headers"
+php -r '$i=getimagesize($argv[1]); if (!$i || $i[0]!==256 || $i[1]!==256 || $i[2]!==IMAGETYPE_PNG) exit(1);' "$work/normalized.png"
+login admin@example.test "$work/avatar-admin.cookies"
+curl --silent --show-error --fail --cookie "$work/avatar-admin.cookies" "$base/admin/users/avatar/image?id=2" > "$work/admin-avatar.png"
+cmp "$work/normalized.png" "$work/admin-avatar.png"
+[[ "$(status --cookie "$work/avatar-admin.cookies" "$base/admin/users/avatar/image?id=1")" == 404 ]]
+curl --silent --show-error --fail --cookie "$work/avatar-admin.cookies" "$base/admin/users/detail?id=2" > "$work/avatar-profile.html"
+grep -q 'users/avatar/image?id=2' "$work/avatar-profile.html"
+[[ "$(status --cookie "$work/viewer.cookies" --data-urlencode "_csrf_token=$avatar_token" --data-urlencode 'operation=remove' "$avatar_url")" == 303 ]]
+[[ "$(status --cookie "$work/viewer.cookies" "$base/account/avatar/image")" == 404 ]]
+[[ "$(status --cookie "$work/avatar-admin.cookies" "$base/admin/users/avatar/image?id=2")" == 404 ]]
+
 echo "Checking password change authorization, policy and persistence."
 password_url="$base/account/password"
 [[ "$(status "$password_url")" == 302 ]]
@@ -211,4 +240,4 @@ fi
 php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["password_changed", hash("sha256", "2")]); if ((int) $stmt->fetchColumn() !== 1) exit(1);'
 unset new_password
 php bin/console novora:activity:maintenance purge --no-interaction
-echo "HTTP smoke passed: directory, account actions, activity history, presence, logout and password change."
+echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management and password change."

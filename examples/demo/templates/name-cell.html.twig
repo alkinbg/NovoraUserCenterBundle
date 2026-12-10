@@ -1,8 +1,6 @@
+{# The directory renders the avatar; this host template customizes the label. #}
 {% if value is not null %}
-    <span class="uc-person">
-        <span class="uc-avatar" aria-hidden="true">{{ value|slice(0, 2)|upper }}</span>
-        {{ value }}
-    </span>
+    <strong>{{ value }}</strong>
 {% else %}
     <span class="uc-muted">—</span>
 {% endif %}

@@ -50,6 +50,7 @@ final class Kernel extends BaseKernel
             'validation' => ['enabled' => true],
             'rate_limiter' => [
                 'novora_password_change' => ['policy' => 'sliding_window', 'limit' => 6, 'interval' => '10 minutes'],
+                'novora_avatar_change' => ['policy' => 'sliding_window', 'limit' => 10, 'interval' => '10 minutes'],
             ],
             'session' => [
                 'handler_id' => null,
@@ -151,6 +152,13 @@ final class Kernel extends BaseKernel
                 'rate_limiter' => 'limiter.novora_password_change',
                 'login_route' => 'demo_login',
             ],
+            'avatar' => [
+                'name_column' => 'name',
+                'storage_directory' => '%kernel.project_dir%/var/avatars',
+                'source' => 'novora-demo',
+                'identity_resolver' => DemoActivityIdentityResolver::class,
+                'rate_limiter' => 'limiter.novora_avatar_change',
+            ],
             'editing' => ['handler' => DemoAccountActions::class],
             ...($supportsSwitch ? ['impersonation' => [
                 'adapter' => DemoAccountActions::class,
@@ -179,5 +187,6 @@ final class Kernel extends BaseKernel
         $routes->import(__DIR__.'/Controller/', 'attribute');
         $routes->import('@NovoraUserCenterBundle/config/routes.php')->prefix('/admin');
         $routes->import('@NovoraUserCenterBundle/config/password_routes.php');
+        $routes->import('@NovoraUserCenterBundle/config/avatar_routes.php');
     }
 }

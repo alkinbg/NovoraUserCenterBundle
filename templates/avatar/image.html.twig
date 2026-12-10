@@ -1,0 +1,6 @@
+<span class="uc-avatar uc-avatar-photo" aria-hidden="true">
+    <span>{{ avatar.initials }}</span>
+    {% if avatar.url is not null %}
+        <img src="{{ avatar.url }}" alt="" width="40" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+    {% endif %}
+</span>

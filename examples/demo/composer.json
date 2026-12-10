@@ -17,9 +17,10 @@
     ],
     "require": {
         "php": "^8.4",
+        "alkinbg/novora-user-center-bundle": "0.1.x-dev",
+        "ext-gd": "*",
         "ext-pdo": "*",
         "ext-pdo_sqlite": "*",
-        "alkinbg/novora-user-center-bundle": "0.1.x-dev",
         "symfony/console": "^7.4 || ^8.1",
         "symfony/password-hasher": "^7.4 || ^8.1",
         "symfony/runtime": "^7.4 || ^8.1",

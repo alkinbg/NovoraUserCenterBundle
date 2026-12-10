@@ -1,0 +1,38 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                <h1 id="uc-title">{{ 'avatar.title'|trans }}</h1>
+                <p class="uc-description">{{ 'avatar.description'|trans }}</p>
+            </div>
+        </header>
+        <div class="uc-panel uc-form uc-avatar-editor">
+            {% if has_avatar %}
+                <img class="uc-avatar-preview" src="{{ path('novora_user_center_own_avatar_image') }}" alt="{{ 'avatar.current'|trans }}" width="128" height="128">
+            {% endif %}
+            {% if invalid %}<p role="alert" class="uc-avatar-error">{{ 'avatar.invalid'|trans }}</p>{% endif %}
+            {% block avatar_upload %}
+                <form method="post" enctype="multipart/form-data" action="{{ path('novora_user_center_avatar_manage') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ avatar_csrf }}">
+                    <input type="hidden" name="operation" value="upload">
+                    <label for="uc-avatar-file">{{ 'avatar.file'|trans }}</label>
+                    <input type="file" id="uc-avatar-file" name="avatar" accept="image/png,image/jpeg" required>
+                    <button class="uc-button uc-primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>{{ 'avatar.upload'|trans }}</button>
+                </form>
+            {% endblock %}
+            {% if has_avatar %}
+                {% block avatar_remove %}
+                    <form method="post" action="{{ path('novora_user_center_avatar_manage') }}">
+                        <input type="hidden" name="_csrf_token" value="{{ avatar_csrf }}">
+                        <input type="hidden" name="operation" value="remove">
+                        <button class="uc-button" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v7m4-7v7"/></svg>{{ 'avatar.remove'|trans }}</button>
+                    </form>
+                {% endblock %}
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}

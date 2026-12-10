@@ -20,6 +20,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Reusable Symfony password constraints, optional self-service password change, and password history summaries with explicit recovery hooks.
 
+- Optional avatar presentation with initials, private normalized uploads, custom providers and opt-in Gravatar.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

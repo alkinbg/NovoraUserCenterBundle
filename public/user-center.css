@@ -94,3 +94,13 @@
 .uc-password-summary strong{font-size:16px;overflow-wrap:anywhere;}
 .uc-password-summary time{font-size:13px;font-variant-numeric:tabular-nums;}
 .uc-password-summary+.uc-description{font-size:12px;margin:8px 0 20px;}
+
+.uc-avatar-photo{position:relative;overflow:hidden;border-radius:var(--uc-avatar-radius,50%);width:var(--uc-avatar-size,40px);height:var(--uc-avatar-size,40px);}
+.uc-avatar-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.uc-profile-heading{display:flex;align-items:center;gap:14px;}
+.uc-profile-heading .uc-avatar-photo{--uc-avatar-size:64px;font-size:21px;}
+.uc-avatar-editor{display:grid;gap:16px;}
+.uc-avatar-preview{width:128px;height:128px;object-fit:cover;border-radius:var(--uc-avatar-radius,50%);}
+.uc-avatar-editor form{display:grid;gap:10px;justify-items:start;}
+.uc-avatar-editor input[type=file]{height:auto;max-width:100%;}
+.uc-avatar-error{border-left:3px solid #b91c1c;padding:8px 12px;color:var(--uc-text);}

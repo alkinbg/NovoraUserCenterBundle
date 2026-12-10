@@ -69,6 +69,13 @@
       <trans-unit id="315"><source>activity.password_reset_requested</source><target>Заявено възстановяване на парола</target></trans-unit>
       <trans-unit id="316"><source>activity.password_reset_issued</source><target>Издаден токен за възстановяване</target></trans-unit>
       <trans-unit id="317"><source>activity.password_reset_completed</source><target>Завършено възстановяване на парола</target></trans-unit>
+      <trans-unit id="400"><source>avatar.title</source><target>Управление на аватар</target></trans-unit>
+      <trans-unit id="401"><source>avatar.description</source><target>Качете JPEG или PNG до 2 MB и 2048 × 2048 пиксела. Изображението се изрязва в квадрат.</target></trans-unit>
+      <trans-unit id="402"><source>avatar.current</source><target>Текущ аватар</target></trans-unit>
+      <trans-unit id="403"><source>avatar.file</source><target>Изберете изображение</target></trans-unit>
+      <trans-unit id="404"><source>avatar.invalid</source><target>Изображението е невалидно, твърде голямо или неподдържано.</target></trans-unit>
+      <trans-unit id="405"><source>avatar.upload</source><target>Качи аватар</target></trans-unit>
+      <trans-unit id="406"><source>avatar.remove</source><target>Премахни аватара</target></trans-unit>
     </body>
   </file>
 </xliff>

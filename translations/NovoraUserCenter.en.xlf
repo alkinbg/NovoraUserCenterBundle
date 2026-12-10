@@ -128,7 +128,7 @@
       <trans-unit id="716"><source>sessions.device.unknown</source><target>Unknown device</target></trans-unit>
       <trans-unit id="717"><source>activity.session_revoked</source><target>Session revoked</target></trans-unit>
       <trans-unit id="718"><source>activity.session_others_revoked</source><target>Other sessions revoked</target></trans-unit>
-      <trans-unit id="718"><source>sessions.revoke_all</source><target>Revoke all sessions</target></trans-unit>
+      <trans-unit id="719"><source>sessions.revoke_all</source><target>Revoke all sessions</target></trans-unit>
     </body>
   </file>
 </xliff>

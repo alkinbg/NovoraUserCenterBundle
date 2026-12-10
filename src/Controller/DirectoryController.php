@@ -13,6 +13,7 @@ use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Lifecycle\LifecycleAction;
 use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
 use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterAccess;
 use Novora\UserCenterBundle\Session\SessionAdminAccess;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +35,7 @@ final readonly class DirectoryController
         private ?AvatarPresenter $avatars = null,
         private ?LifecycleActions $lifecycle = null,
         private ?SessionAdminAccess $sessionAdmin = null,
+        private ?SecurityCenterAccess $securityCenter = null,
     ) {
     }
 
@@ -47,6 +49,7 @@ final readonly class DirectoryController
         $activityVisible = $this->activityVisible();
 
         return $this->render('directory/index.html.twig', [
+            'can_view_security_center' => $this->securityCenter?->canView() ?? false,
             'query' => $query,
             'params' => $query->parameters(),
             'page' => $page,
@@ -72,6 +75,7 @@ final readonly class DirectoryController
         $now = time();
 
         return $this->render('directory/show.html.twig', [
+            'can_view_security_center' => $this->securityCenter?->canView() ?? false,
             'record' => $record,
             'lifecycle_operations' => $this->lifecycle?->available($record) ?? [],
             'avatar' => $this->avatars?->present($record),

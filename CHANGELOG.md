@@ -30,6 +30,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Optional alert-only authentication risk engine with keyed correlations, bounded retention, configurable thresholds and scores, custom detectors, optional geolocation and impossible-travel estimates.
 
+- Optional read-only Security Center with account, presence, session and risk summaries, bounded activity and alert lists, period/severity filters, account drill-down, section permissions and responsive themed templates.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

@@ -1,0 +1,42 @@
+{% trans_default_domain 'NovoraUserCenter' %}
+<section class="uc-panel uc-sc-panel" aria-labelledby="uc-sc-alerts">
+    <header class="uc-sc-panel-heading">
+        <div><h2 id="uc-sc-alerts">{{ 'security_center.alerts'|trans }}</h2><p>{{ 'security_center.alert_note'|trans }}</p></div>
+        <span class="uc-tag">{{ 'security_center.limit'|trans({'%limit%': limit}) }}</span>
+    </header>
+    {% if not sections.risk.available %}
+        <p class="uc-sc-unavailable" role="status">{{ 'security_center.unavailable'|trans }}</p>
+    {% else %}
+        {% set risk = sections.risk.data %}
+        <p class="uc-sc-caption">{{ 'security_center.since'|trans }} {{ risk.since|date('Y-m-d H:i:s', 'UTC') }} UTC</p>
+        <dl class="uc-sc-observations">
+            <div><dt>{{ 'security_center.accepted_logins'|trans }}</dt><dd>{{ risk.success }}</dd></div>
+            <div><dt>{{ 'security_center.failed_logins'|trans }}</dt><dd>{{ risk.failure }}</dd></div>
+            {% if target is null %}<div><dt>{{ 'security_center.recovery_requests'|trans }}</dt><dd>{{ risk.recovery }}</dd></div>{% endif %}
+        </dl>
+        {% if risk.alerts is empty %}
+            <p class="uc-description">{{ 'security_center.no_alerts'|trans }}</p>
+        {% else %}
+            <div class="uc-sc-alert-list">
+                {% for alert in risk.alerts %}
+                    <article class="uc-sc-alert">
+                        <div class="uc-sc-alert-main">
+                            <div class="uc-sc-alert-title">
+                                <span class="uc-sc-severity uc-sc-{{ alert.severity }}">{{ ('security_center.severity.' ~ alert.severity)|trans }} · {{ alert.score }}/100</span>
+                                <h3>{{ ('risk.' ~ alert.detector)|trans }}</h3>
+                            </div>
+                            <div class="uc-sc-meta">
+                                <span>{{ (alert.account_linked ? 'security_center.account_linked' : 'security_center.unattributed')|trans }}</span>
+                                {% if alert.country is not null %}<span>{% if alert.previous_country is not null %}{{ alert.previous_country }} → {% endif %}{{ alert.country }}</span>{% endif %}
+                            </div>
+                            {% if alert.observed is not null %}
+                                <p class="uc-sc-caption">{{ 'security_center.observed'|trans }}: {{ alert.observed }}{% if alert.threshold is not null %} · {{ 'security_center.threshold'|trans }}: {{ alert.threshold }}{% endif %}{% if alert.detector == 'impossible_travel' %} km/h{% endif %}</p>
+                            {% endif %}
+                        </div>
+                        <time datetime="{{ alert.occurred_at|date('c', 'UTC') }}">{{ alert.occurred_at|date('Y-m-d H:i:s', 'UTC') }} UTC</time>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endif %}
+</section>

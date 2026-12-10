@@ -49,6 +49,10 @@ Symfony's standard template override path is `templates/bundles/NovoraUserCenter
 
 A column can set `template: admin/user-name.html.twig`. It receives only `column` (metadata) and `value` (projected display value), not the user entity. See `examples/name-cell.html.twig` for an initials-based presentation. That is a rendering example, not avatar upload functionality. Avoid `|raw` or untrusted HTML. The default styles are only a convenience: developers can provide their own Twig/CSS entirely.
 
+## Security Center
+
+The optional dashboard uses the same theme and host layout. Its summary, alerts and activity blocks can be overridden independently. The uc-sc-* classes are scoped to the dashboard, with additional severity tokens on .uc-security-center (high/medium/low background and text). Preserve text labels and visible focus; color alone must not encode severity. See [Security Center](wiki/Security-Center.md).
+
 ## Preview
 
 `examples/preview.html` is a self-contained HTML design preview, with synthetic records, functional client-side sorting/filtering, theme switching and profile navigation. The real bundle uses server-side queries; the preview illustrates the UI, not the backend or security behavior.

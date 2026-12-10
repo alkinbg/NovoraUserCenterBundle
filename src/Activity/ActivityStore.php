@@ -156,6 +156,54 @@ final readonly class ActivityStore
         return $summary;
     }
 
+    /**
+     * Source-scoped, bounded read model. Authorization belongs to the caller.
+     *
+     * @return array{since: int, online: int, counts: array<string, int>, recent: list<array{type: string, occurred_at: int}>}
+     */
+    public function overview(int $now, int $since, int $limit, ?string $subjectId = null): array
+    {
+        $this->requireIndependentWrite();
+        if ($limit < 1 || $limit > 100 || $since > $now) {
+            throw new \InvalidArgumentException('Invalid activity overview bounds.');
+        }
+        $since = max($since, $this->configuration->cutoff($now));
+        $query = $this->connection->createQueryBuilder()
+            ->from(ActivitySchema::EVENTS)
+            ->where('source = :source AND occurred_at >= :since AND occurred_at <= :now')
+            ->setParameter('source', $this->configuration->source)
+            ->setParameter('since', $since)
+            ->setParameter('now', $now);
+        $presence = $this->connection->createQueryBuilder()
+            ->select('COUNT(*)')
+            ->from(ActivitySchema::PRESENCE)
+            ->where('source = :source AND last_seen >= :cutoff AND last_seen <= :now')
+            ->setParameter('source', $this->configuration->source)
+            ->setParameter('cutoff', $now - $this->configuration->onlineWindow)
+            ->setParameter('now', $now);
+        if (null !== $subjectId) {
+            $key = ActivityIdentity::key($subjectId);
+            $query->andWhere('subject_key = :subject')->setParameter('subject', $key);
+            $presence->andWhere('subject_key = :subject')->setParameter('subject', $key);
+        }
+
+        $counts = [];
+        foreach ((clone $query)->select('event_type', 'COUNT(*) AS event_count')->groupBy('event_type')->executeQuery()->fetchAllAssociative() as $row) {
+            $counts[(string) $row['event_type']] = (int) $row['event_count'];
+        }
+        $recent = [];
+        foreach ($query->select('event_type', 'occurred_at')->orderBy('occurred_at', 'DESC')->addOrderBy('event_id', 'DESC')->setMaxResults($limit)->executeQuery()->fetchAllAssociative() as $row) {
+            $recent[] = ['type' => (string) $row['event_type'], 'occurred_at' => (int) $row['occurred_at']];
+        }
+
+        return [
+            'since' => $since,
+            'online' => (int) $presence->executeQuery()->fetchOne(),
+            'counts' => $counts,
+            'recent' => $recent,
+        ];
+    }
+
     public function purge(int $now): int
     {
         $this->requireIndependentWrite();

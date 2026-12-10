@@ -20,6 +20,10 @@ The directory exposes read-only GET routes; separately enabled account actions a
 
 The optional [activity module](wiki/Activity-and-Presence.md) requires an explicit stable identity resolver and DBAL connection. It records only configured authentication events and recent authenticated presence, without touching host user tables. The directory uses one batched presence lookup for a page. Viewing requires a dedicated role, and the host must maintain matching source and tenant scope.
 
+## Security Center boundary
+
+The optional [Security Center](wiki/Security-Center.md) is a source-wide, read-only view over the existing directory and optional activity, risk and session stores. The explicit global security role and separate section permissions are required; selected account access remains scoped by the directory and session policy. Aggregates use bounded-time, source-filtered SQL, while the directory totals use its existing matching-count contract. No dashboard-specific persistence or new account mutation path is introduced.
+
 ## Roadmap
 
 See [roadmap](roadmap.md) for staged implementation and acceptance gates.

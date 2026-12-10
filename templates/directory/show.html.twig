@@ -17,6 +17,9 @@
             </div>
             {% block profile_actions %}
                 <div class="uc-actions">
+                    {% if can_view_security_center|default(false) %}
+                        <a class="uc-button" href="{{ path('novora_user_center_security', {id: record.id}) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2 4 5v7c0 5 4 8 8 10 4-2 8-5 8-10V5l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>{{ 'security_center.account_title'|trans }}</a>
+                    {% endif %}
                     {% if can_edit|default(false) %}
                         <a class="uc-button uc-primary" href="{{ path('novora_user_center_edit', {id: record.id}) }}">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L20 8l-4-4L5 15z"/></svg>{{ 'action.edit'|trans }}

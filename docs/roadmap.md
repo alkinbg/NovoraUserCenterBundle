@@ -8,7 +8,7 @@ The project must remain maintainable by a small team. Each milestone should be i
 | 0.2 | Account actions and safe impersonation | Host-owned mutation handlers; CSRF, explicit permissions, role assignment allowlist, protected users; native POST/CSRF Symfony 8.2 switch_user integration where available; safe exit control |
 | 0.3 | Security activity and presence | Separate storage keyed by source + stable identity, login and impersonation audit, bounded last-seen updates, retention/purge, no raw credentials |
 | 0.4 | Password & avatar integrations (incremental) | Existing Symfony hashers, constraints, reset tokens; explicit success/request events, pluggable avatar sources, no duplicate password logic |
-| 0.5 | Managed sessions, risk rules and Security Center | Alert-only mode by default, configurable failed-login/reset thresholds, optional local GeoIP, explicit uncertainty; false-positive and privacy tests |
+| 0.5 | Managed sessions, risk rules and Security Center | Alert-only mode by default, configurable failed-login/reset thresholds, optional local GeoIP, explicit uncertainty; false-positive and privacy tests; source-wide and section authorization for the dashboard; browser QA |
 
 ## Architectural principles for later features
 

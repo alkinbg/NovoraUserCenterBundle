@@ -137,19 +137,23 @@ final readonly class RiskStore implements RiskHistoryInterface
      *
      * @return list<array{id: string, detector: string, score: int, subject_key: ?string, occurred_at: int, observed: ?int, threshold: ?int, country: ?string, previous_country: ?string}>
      */
-    public function recentAlerts(int $now, int $limit = 50, ?string $subjectId = null): array
+    public function recentAlerts(int $now, int $limit = 50, ?string $subjectId = null, ?int $since = null, int $minimumScore = 1, int $maximumScore = 100): array
     {
         $this->requireIndependentConnection();
-        if ($limit < 1 || $limit > 100) {
-            throw new \InvalidArgumentException('Alert reads are limited to 100 records.');
+        if ($limit < 1 || $limit > 100 || (null !== $since && $since > $now)
+            || $minimumScore < 1 || $maximumScore > 100 || $minimumScore > $maximumScore) {
+            throw new \InvalidArgumentException('Invalid alert read bounds.');
         }
         $query = $this->connection->createQueryBuilder()
             ->select('alert_id', 'detector', 'score', 'subject_key', 'occurred_at', 'observed_value', 'threshold_value', 'country', 'previous_country')
             ->from(RiskSchema::ALERTS)
             ->where('source = :source AND occurred_at >= :cutoff AND occurred_at <= :now')
             ->setParameter('source', $this->configuration->source)
-            ->setParameter('cutoff', $this->configuration->cutoff($now))
+            ->setParameter('cutoff', max($since ?? 0, $this->configuration->cutoff($now)))
             ->setParameter('now', $now)
+            ->andWhere('score >= :minimum AND score <= :maximum')
+            ->setParameter('minimum', $minimumScore)
+            ->setParameter('maximum', $maximumScore)
             ->orderBy('occurred_at', 'DESC')
             ->addOrderBy('alert_id', 'DESC')
             ->setMaxResults($limit);
@@ -172,6 +176,63 @@ final readonly class RiskStore implements RiskHistoryInterface
         }
 
         return $result;
+    }
+
+    /**
+     * Counts are independent of the alert-list severity filter.
+     *
+     * @return array{since: int, success: int, failure: int, recovery: int, low: int, medium: int, high: int}
+     */
+    public function overview(int $now, int $since, ?string $subjectId = null): array
+    {
+        $this->requireIndependentConnection();
+        if ($since > $now) {
+            throw new \InvalidArgumentException('Invalid risk overview bounds.');
+        }
+        $since = max($since, $this->configuration->cutoff($now));
+        $summary = ['since' => $since, 'success' => 0, 'failure' => 0, 'recovery' => 0, 'low' => 0, 'medium' => 0, 'high' => 0];
+        $events = $this->connection->createQueryBuilder()
+            ->select('event_type', 'COUNT(*) AS event_count')
+            ->from(RiskSchema::EVENTS)
+            ->where('source = :source AND occurred_at >= :since AND occurred_at <= :now')
+            ->setParameter('source', $this->configuration->source)
+            ->setParameter('since', $since)
+            ->setParameter('now', $now)
+            ->groupBy('event_type');
+        $alerts = $this->connection->createQueryBuilder()
+            ->select('CASE WHEN score >= 70 THEN 3 WHEN score >= 40 THEN 2 ELSE 1 END AS severity', 'COUNT(*) AS alert_count')
+            ->from(RiskSchema::ALERTS)
+            ->where('source = :source AND occurred_at >= :since AND occurred_at <= :now')
+            ->setParameter('source', $this->configuration->source)
+            ->setParameter('since', $since)
+            ->setParameter('now', $now)
+            ->groupBy('CASE WHEN score >= 70 THEN 3 WHEN score >= 40 THEN 2 ELSE 1 END');
+        if (null !== $subjectId) {
+            $key = ActivityIdentity::key($subjectId);
+            $events->andWhere('subject_key = :subject')->setParameter('subject', $key);
+            $alerts->andWhere('subject_key = :subject')->setParameter('subject', $key);
+        }
+        foreach ($events->executeQuery()->fetchAllAssociative() as $row) {
+            $field = match (RiskEventType::tryFrom((string) $row['event_type'])) {
+                RiskEventType::LoginSucceeded => 'success',
+                RiskEventType::LoginFailed => 'failure',
+                RiskEventType::RecoveryRequested => 'recovery',
+                default => null,
+            };
+            if (null !== $field) {
+                $summary[$field] = (int) $row['event_count'];
+            }
+        }
+        foreach ($alerts->executeQuery()->fetchAllAssociative() as $row) {
+            $field = match ((int) $row['severity']) {
+                3 => 'high',
+                2 => 'medium',
+                default => 'low',
+            };
+            $summary[$field] = (int) $row['alert_count'];
+        }
+
+        return $summary;
     }
 
     public function purge(int $now): int

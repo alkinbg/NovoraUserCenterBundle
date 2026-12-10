@@ -25,7 +25,7 @@ Select `design.theme: light`, `dark` or `auto`. Preserve contrast and visible ke
 
 Set `design.layout: admin/base.html.twig` and supply a `body` block or a small bridge template. Include the stylesheet with Symfony's asset helper. The host remains responsible for navigation and other page chrome.
 
-Override templates in `templates/bundles/NovoraUserCenterBundle/` or use custom cell templates. The directory exposes header, filters, table and pagination blocks; the profile exposes a details block.
+Override templates in `templates/bundles/NovoraUserCenterBundle/` or use custom cell templates. The directory exposes header, filters, table and pagination blocks; the profile exposes a details block. The [Security Center](Security-Center.md) exposes summary, alerts and activity blocks and namespaced uc-sc-* styles.
 
 Read the full [design guide](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/docs/design.md), [stylesheet](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/public/user-center.css) and [preview source](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/preview.html). The preview uses synthetic data and is not a running Symfony application.
 

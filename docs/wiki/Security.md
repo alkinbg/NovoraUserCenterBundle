@@ -23,3 +23,7 @@ The optional registry is an enforcement mechanism for a selected stateful intera
 ## Risk monitoring
 
 Risk detection uses retained interactive authentication and admitted recovery observations. It uses secret-keyed HMAC correlation of canonicalized IP addresses, submitted identifiers and coarse client profiles, plus the existing source-scoped account pseudonym. There is no raw IP, password, reset token, session cookie or full user-agent persistence in these tables. IP geolocation is optional and approximate; provider use and trusted proxies are host responsibilities. No alert blocks an account. Monitor detector/storage failures independently; absence of alerts is not evidence of safety. See [Risk Detection](Risk-Detection.md).
+
+## Security Center
+
+The optional dashboard is restricted to fully authenticated, non-impersonating directory administrators who also have ROLE_USER_CENTER_SECURITY, an explicit source-wide telemetry grant. Additional roles gate activity, risk and managed-session sections; per-account session visibility also requires the existing host policy. The directory adapter must authorize every selected account. Do not assign the global dashboard role to tenant-local administrators or assume a tenant-scoped directory automatically scopes telemetry aggregates. The dashboard is GET-only, private and non-cacheable. It never exposes raw correlation keys, credentials or session references, or supplies new revocation or account-mutation routes. See [Security Center](Security-Center.md).

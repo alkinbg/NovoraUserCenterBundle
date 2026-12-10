@@ -142,6 +142,7 @@ if php -r 'require "vendor/autoload.php"; exit(\Symfony\Component\HttpKernel\Ker
     [[ "$(status --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" --data-urlencode '_novora_switch_user=viewer@example.test' --data-urlencode "_csrf_token=$switch_token" "$switch")" == 302 ]]
     curl --silent --show-error --fail --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" "$base/account" > "$work/impersonated.html"
     grep -q 'You are impersonating viewer@example.test.' "$work/impersonated.html"
+    [[ "$(status --cookie "$work/admin.cookies" "$base/admin/security")" == 403 ]]
     [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 403 ]]
     [[ "$(status --cookie "$work/admin.cookies" "$edit")" == 403 ]]
     [[ "$(status --cookie "$work/admin.cookies" "$base/account/password")" == 403 ]]
@@ -575,6 +576,64 @@ DEMO_PASSWORD="$reset_password" login viewer@example.test "$work/risk-outage.coo
 php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE unavailable_risk_fixture RENAME TO novora_uc_risk_events");'
 php bin/console novora:risk:maintenance purge --no-interaction
 echo "Authentication risk signals, pseudonymous storage and fail-open monitoring checks passed."
+echo "Checking Security Center authorization, filters and partial availability."
+center="$base/admin/security"
+[[ "$(status "$center")" == 302 ]]
+[[ "$(status --cookie "$work/risk-outage.cookies" "$center")" == 403 ]]
+[[ "$(status --cookie "$work/directory.cookies" "$center?id=2")" == 403 ]]
+[[ "$(status --cookie "$work/admin.cookies" --data-urlencode 'operation=revoke' "$center")" == 405 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$center?id=999999")" == 404 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$center?period=365d")" == 400 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$center?severity=critical")" == 400 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$center?id%5B%5D=2")" == 400 ]]
+curl --silent --show-error --fail --cookie "$work/admin.cookies" --dump-header "$work/center.headers" "$center" > "$work/center.html"
+grep -qi '^Cache-Control:.*no-store' "$work/center.headers"
+grep -qi '^Referrer-Policy: no-referrer' "$work/center.headers"
+grep -qi '^X-Robots-Tag: noindex, nofollow' "$work/center.headers"
+grep -q 'Security Center' "$work/center.html"
+grep -q 'Recent presence' "$work/center.html"
+grep -q 'Managed sessions' "$work/center.html"
+grep -q 'Recent risk alerts' "$work/center.html"
+grep -q 'Recent security activity' "$work/center.html"
+grep -q 'Possible password spraying' "$work/center.html"
+grep -q 'Retained alerts in period' "$work/center.html"
+if grep -q 'Data unavailable' "$work/center.html"; then exit 1; fi
+# Verify actual displayed counts against the disposable source, not a hardcoded dashboard mock.
+php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $xp=new DOMXPath($dom); $read=static function(string $heading)use($xp):int{$nodes=$xp->query("//section[@aria-labelledby=\"".$heading."\"]//strong[contains(@class,\"uc-sc-number\")]");if(!$nodes||$nodes->length!==1)exit(1);return (int)$nodes->item(0)->textContent;}; $accounts=new PDO("sqlite:var/demo.sqlite"); $db=new PDO("sqlite:var/activity.sqlite"); if($read("uc-sc-accounts")!==(int)$accounts->query("SELECT COUNT(*) FROM demo_accounts")->fetchColumn())exit(1); if($read("uc-sc-risk")!==(int)$db->query("SELECT COUNT(*) FROM novora_uc_risk_alerts WHERE source=\"novora-demo\"")->fetchColumn())exit(1); $html=file_get_contents($argv[1]); foreach($db->query("SELECT subject_key, scope_key, alert_id FROM novora_uc_risk_alerts")->fetchAll(PDO::FETCH_ASSOC) as $row){foreach($row as $value){if(is_string($value)&&str_contains($html,$value))exit(1);}} foreach($db->query("SELECT session_ref FROM novora_uc_sessions")->fetchAll(PDO::FETCH_COLUMN) as $ref){if(str_contains($html,$ref))exit(1);}' "$work/center.html"
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$center?period=7d&severity=high" > "$work/center-high.html"
+grep -q 'Possible password spraying' "$work/center-high.html"
+grep -q 'High · 75/100' "$work/center-high.html"
+if grep -q 'Repeated failed sign-ins for one target' "$work/center-high.html"; then exit 1; fi
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$center?id=2&period=30d" > "$work/center-account.html"
+grep -q 'Account security' "$work/center-account.html"
+grep -q 'viewer@example.test' "$work/center-account.html"
+grep -q 'Repeated failed sign-ins for one target' "$work/center-account.html"
+grep -q '/admin/users/sessions?id=2' "$work/center-account.html"
+if grep -q 'Possible password spraying' "$work/center-account.html"; then exit 1; fi
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=2" > "$work/center-profile.html"
+grep -q '/admin/security?id=2' "$work/center-profile.html"
+curl --silent --show-error --fail --cookie "$work/directory.cookies" "$base/admin/users" > "$work/center-directory.html"
+if grep -q '/admin/security' "$work/center-directory.html"; then exit 1; fi
+
+# In the disposable fixture, grant only the source-wide dashboard role, not the
+# section roles. Reauthenticate so the host refresh policy sees the new roles.
+php -r '$db=new PDO("sqlite:var/demo.sqlite"); $s=$db->prepare("UPDATE demo_accounts SET roles=? WHERE id=3"); $s->execute([json_encode(["ROLE_USER_CENTER_ADMIN","ROLE_USER_CENTER_SECURITY"],JSON_THROW_ON_ERROR)]); if($s->rowCount()!==1)exit(1);'
+login directory@example.test "$work/center-limited.cookies"
+curl --silent --show-error --fail --cookie "$work/center-limited.cookies" "$center" > "$work/center-limited.html"
+grep -q 'Security Center' "$work/center-limited.html"
+grep -q 'In directory scope' "$work/center-limited.html"
+grep -q 'No additional security telemetry' "$work/center-limited.html"
+for hidden in 'uc-sc-alerts' 'uc-sc-activity' 'uc-sc-sessions' 'uc-sc-presence' 'uc-sc-severity'; do
+    if grep -q "$hidden" "$work/center-limited.html"; then exit 1; fi
+done
+
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE novora_uc_risk_alerts RENAME TO unavailable_risk_alerts_fixture");'
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$center" > "$work/center-unavailable.html"
+grep -q 'Data unavailable' "$work/center-unavailable.html"
+grep -q 'In directory scope' "$work/center-unavailable.html"
+grep -q 'Recent security activity' "$work/center-unavailable.html"
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE unavailable_risk_alerts_fixture RENAME TO novora_uc_risk_alerts");'
+echo "Security Center authorization, filters, source counts, privacy and outage checks passed."
 unset previous_viewer_password reset_password first_token second_token tampered_token token_prefix
 php bin/console novora:activity:maintenance purge --no-interaction
-echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management, complete recovery, managed sessions and authentication risk monitoring."
+echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management, complete recovery, managed sessions, authentication risk monitoring and Security Center."

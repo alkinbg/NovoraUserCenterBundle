@@ -67,6 +67,7 @@ final readonly class DirectoryController
             'activity_visible' => $activityVisible,
             'presence' => $activityVisible ? $this->activity?->presence([$record], $now) : null,
             'activity_history' => $activityVisible ? $this->activity?->history($record->id, $now) : null,
+            'password_summary' => $activityVisible ? $this->activity?->passwordSummary($record->id, $now) : null,
         ]);
     }
 

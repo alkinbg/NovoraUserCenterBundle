@@ -53,6 +53,14 @@ novora_user_center:
 | activity.write_interval | Minimum seconds between presence writes (default 60) |
 | activity.retention_days | Retention in days (default 30) |
 | activity.history_limit | Maximum events displayed (default 25) |
+| password.min_length | Minimum Unicode codepoints (default 15) |
+| password.max_length | Maximum Unicode codepoints (default 128; hard byte limit 4096) |
+| password.min_strength | Symfony PasswordStrength score 1–4 (default 3) |
+| password.check_compromised | Explicit opt-in external breach check, default false |
+| password.additional_constraints | Optional host constraint provider service |
+| password.change_handler | Optional host password change service |
+| password.rate_limiter | Required limiter service when change handler is enabled |
+| password.login_route | Required trusted login route after a successful change |
 | design.theme | auto, light or dark |
 | design.layout | Trusted Twig layout with a body block |
 | design.title | Directory title or translation key |
@@ -60,5 +68,7 @@ novora_user_center:
 Use `php bin/console config:dump-reference novora_user_center` for the installed version's configuration definition. The source definition takes precedence if documentation becomes stale.
 
 See [Activity and Presence](Activity-and-Presence.md) and [Account Actions](Account-Actions.md) for role, form and firewall requirements.
+
+See [Password Management](Password-Management.md) for the separate password route and recovery hooks.
 
 [Back to home](Home.md)

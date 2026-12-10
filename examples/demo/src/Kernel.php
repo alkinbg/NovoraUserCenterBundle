@@ -7,6 +7,7 @@ namespace Novora\Demo;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Novora\Demo\Account\DemoAccountActions;
 use Novora\Demo\Account\DemoActivityIdentityResolver;
+use Novora\Demo\Account\DemoPasswordChangeHandler;
 use Novora\Demo\Command\SeedCommand;
 use Novora\Demo\Controller\LoginController;
 use Novora\Demo\Entity\DemoAccount;
@@ -47,6 +48,9 @@ final class Kernel extends BaseKernel
             'csrf_protection' => true,
             'form' => ['enabled' => true],
             'validation' => ['enabled' => true],
+            'rate_limiter' => [
+                'novora_password_change' => ['policy' => 'sliding_window', 'limit' => 6, 'interval' => '10 minutes'],
+            ],
             'session' => [
                 'handler_id' => null,
                 'cookie_secure' => 'auto',
@@ -114,7 +118,7 @@ final class Kernel extends BaseKernel
             'access_control' => [
                 ['path' => '^/login$', 'roles' => 'PUBLIC_ACCESS'],
                 ['path' => '^/admin(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
-                ['path' => '^/account$', 'roles' => 'IS_AUTHENTICATED_FULLY'],
+                ['path' => '^/account(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
             ],
         ]);
 
@@ -142,6 +146,11 @@ final class Kernel extends BaseKernel
                 'connection' => 'doctrine.dbal.activity_connection',
                 'firewalls' => ['main'],
             ],
+            'password' => [
+                'change_handler' => DemoPasswordChangeHandler::class,
+                'rate_limiter' => 'limiter.novora_password_change',
+                'login_route' => 'demo_login',
+            ],
             'editing' => ['handler' => DemoAccountActions::class],
             ...($supportsSwitch ? ['impersonation' => [
                 'adapter' => DemoAccountActions::class,
@@ -162,11 +171,13 @@ final class Kernel extends BaseKernel
         $services->set(SeedCommand::class);
         $services->set(DemoAccountActions::class);
         $services->set(DemoActivityIdentityResolver::class);
+        $services->set(DemoPasswordChangeHandler::class);
     }
 
     private function configureRoutes(RoutingConfigurator $routes): void
     {
         $routes->import(__DIR__.'/Controller/', 'attribute');
         $routes->import('@NovoraUserCenterBundle/config/routes.php')->prefix('/admin');
+        $routes->import('@NovoraUserCenterBundle/config/password_routes.php');
     }
 }

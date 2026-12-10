@@ -37,7 +37,7 @@
         {% endblock %}
         {% if activity_visible|default(false) %}
             {% block profile_activity %}
-                {% include '@NovoraUserCenter/activity/history.html.twig' with {observation: presence[record.id] ?? null, history: activity_history} only %}
+                {% include '@NovoraUserCenter/activity/history.html.twig' with {observation: presence[record.id] ?? null, history: activity_history, password_summary: password_summary|default(null)} only %}
             {% endblock %}
         {% endif %}
     </section>

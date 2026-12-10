@@ -12,4 +12,9 @@ enum ActivityType: string
     case ImpersonationStarted = 'impersonation_started';
     case ImpersonationEnded = 'impersonation_ended';
     case ImpersonationLogout = 'impersonation_logout';
+    case PasswordChanged = 'password_changed';
+    case PasswordAdminChanged = 'password_admin_changed';
+    case PasswordResetRequested = 'password_reset_requested';
+    case PasswordResetIssued = 'password_reset_issued';
+    case PasswordResetCompleted = 'password_reset_completed';
 }

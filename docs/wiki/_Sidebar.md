@@ -7,6 +7,7 @@
 - [Design and Theming](Design-and-Theming.md)
 - [Account Actions](Account-Actions.md)
 - [Activity and Presence](Activity-and-Presence.md)
+- [Password Management](Password-Management.md)
 - [Security](Security.md)
 - [Development](Development.md)
 - [Troubleshooting](Troubleshooting.md)

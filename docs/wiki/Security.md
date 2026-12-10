@@ -8,6 +8,6 @@ The host owns firewall placement, role assignment, the user provider, and author
 
 Do not post credentials, session tokens, reset tokens, password hashes, IP addresses associated with real users, or private logs in public issues. Report vulnerabilities through an available private maintainer channel.
 
-The opt-in activity module uses a dedicated viewing role, explicit firewall and identity scope, bounded reads, and configurable retention. It records best-effort observational events rather than a compliance-grade audit trail. See [Activity and Presence](Activity-and-Presence.md). Password workflows and risk detection remain planned and require additional threat modeling and tests.
+The opt-in activity module uses a dedicated viewing role, explicit firewall and identity scope, bounded reads, and configurable retention. It records best-effort observational events rather than a compliance-grade audit trail. See [Activity and Presence](Activity-and-Presence.md). The optional password-change route requires full authentication, a stateful firewall, no impersonation, per-account throttling and CSRF. The host owns atomic verification and persistence. See [Password Management](Password-Management.md). Complete recovery and risk detection remain outside the current bundle.
 
 [Back to home](Home.md)

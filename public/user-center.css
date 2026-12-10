@@ -87,3 +87,10 @@
 .uc-activity-list time,.uc-last-seen{font-variant-numeric:tabular-nums;color:var(--uc-muted);white-space:nowrap;font-size:12px;}
 .uc-activity-actor{display:block;color:var(--uc-muted);font-size:12px;overflow-wrap:anywhere;}
 .uc-activity-kind{font-weight:600;}
+
+.uc-password-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:16px 0 0;}
+.uc-password-summary>div{border:1px solid var(--uc-border);border-radius:var(--uc-control-radius);padding:12px;}
+.uc-password-summary span{display:block;color:var(--uc-muted);font-size:12px;margin-bottom:6px;}
+.uc-password-summary strong{font-size:16px;overflow-wrap:anywhere;}
+.uc-password-summary time{font-size:13px;font-variant-numeric:tabular-nums;}
+.uc-password-summary+.uc-description{font-size:12px;margin:8px 0 20px;}

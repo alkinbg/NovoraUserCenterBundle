@@ -17,6 +17,9 @@
         {% if app.user %}
             <form method="post" action="{{ path('demo_logout') }}" class="demo-account">
                 <span>{{ app.user.userIdentifier }}</span>
+                {% if not is_granted('IS_IMPERSONATOR') %}
+                    <a class="demo-password-link" href="{{ path('novora_user_center_change_password') }}">Change password</a>
+                {% endif %}
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                 <button type="submit">Sign out <span aria-hidden="true">↗</span></button>
             </form>

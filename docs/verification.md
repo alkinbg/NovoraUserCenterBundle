@@ -23,3 +23,7 @@ The repository foundation updates (routing attributes, prefixed configuration, C
 ## Presence and security activity
 
 [Initial compatibility run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48595101232): all five dependency configurations passed. [Initial quality run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48595101116): both installed Symfony HTTP demos passed; 63 PHPUnit tests and 136 assertions passed, with 65.20% line coverage. PHP CS Fixer passed. PHPStan flagged an overly narrow firewall-list annotation, which has been corrected without removing runtime validation. Additional focused listener and configuration tests are included in the follow-up commit. See the pull request for final verification.
+
+## Password management
+
+[Initial compatibility run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48621523709): all five dependency configurations passed. [Initial quality run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48621523701): both real HTTP demos passed; 87 PHPUnit tests, 180 assertions and 73.16% line coverage. PHP CS Fixer passed. PHPStan flagged the unconstrained strength property type; the validated property now declares its precise score range. The follow-up also resolves the login destination before persistence and checks that invalid form responses do not reflect credentials. See the pull request for final verification. No live external breach check or end-to-end forgotten-password flow has been tested.

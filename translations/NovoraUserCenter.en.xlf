@@ -51,6 +51,24 @@
       <trans-unit id="213"><source>activity.impersonation_started</source><target>Impersonation started</target></trans-unit>
       <trans-unit id="214"><source>activity.impersonation_ended</source><target>Impersonation ended</target></trans-unit>
       <trans-unit id="215"><source>activity.impersonation_logout</source><target>Impersonation ended by logout</target></trans-unit>
+      <trans-unit id="300"><source>password.title</source><target>Change password</target></trans-unit>
+      <trans-unit id="301"><source>password.description</source><target>Choose a new password. You will need to sign in again after saving.</target></trans-unit>
+      <trans-unit id="302"><source>password.current</source><target>Current password</target></trans-unit>
+      <trans-unit id="303"><source>password.new</source><target>New password</target></trans-unit>
+      <trans-unit id="304"><source>password.confirm</source><target>Confirm new password</target></trans-unit>
+      <trans-unit id="305"><source>password.mismatch</source><target>The new passwords do not match.</target></trans-unit>
+      <trans-unit id="306"><source>password.invalid_current</source><target>Password change was not accepted. Check your current password.</target></trans-unit>
+      <trans-unit id="307"><source>password.same</source><target>Choose a different password.</target></trans-unit>
+      <trans-unit id="308"><source>password.last_changed</source><target>Last observed password change (UTC)</target></trans-unit>
+      <trans-unit id="309"><source>password.reset_requests</source><target>Reset requests</target></trans-unit>
+      <trans-unit id="310"><source>password.reset_issued</source><target>Reset tokens issued</target></trans-unit>
+      <trans-unit id="311"><source>password.reset_completed</source><target>Completed resets</target></trans-unit>
+      <trans-unit id="312"><source>password.observed_only</source><target>Recorded events within the retention window only. Zero does not establish that no event ever occurred.</target></trans-unit>
+      <trans-unit id="313"><source>activity.password_changed</source><target>Password changed</target></trans-unit>
+      <trans-unit id="314"><source>activity.password_admin_changed</source><target>Administrator changed password</target></trans-unit>
+      <trans-unit id="315"><source>activity.password_reset_requested</source><target>Password reset requested</target></trans-unit>
+      <trans-unit id="316"><source>activity.password_reset_issued</source><target>Password reset token issued</target></trans-unit>
+      <trans-unit id="317"><source>activity.password_reset_completed</source><target>Password reset completed</target></trans-unit>
     </body>
   </file>
 </xliff>

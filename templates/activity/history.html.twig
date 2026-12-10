@@ -6,6 +6,17 @@
         {% include '@NovoraUserCenter/activity/presence.html.twig' with {observation: observation} only %}
         <span>{{ 'activity.last_seen'|trans }}: {% include '@NovoraUserCenter/activity/last_seen.html.twig' with {observation: observation} only %}</span>
     </div>
+    {% block password_summary %}
+        {% if password_summary is not null %}
+            <div class="uc-password-summary">
+                <div><span>{{ 'password.last_changed'|trans }}</span><strong>{% if password_summary.last_changed is not null %}<time datetime="{{ password_summary.last_changed|date('c', 'UTC') }}">{{ password_summary.last_changed|date('Y-m-d H:i:s', 'UTC') }}</time>{% else %}{{ 'activity.unknown'|trans }}{% endif %}</strong></div>
+                <div><span>{{ 'password.reset_requests'|trans }}</span><strong>{{ password_summary.reset_requests }}</strong></div>
+                <div><span>{{ 'password.reset_issued'|trans }}</span><strong>{{ password_summary.reset_issued }}</strong></div>
+                <div><span>{{ 'password.reset_completed'|trans }}</span><strong>{{ password_summary.reset_completed }}</strong></div>
+            </div>
+            <p class="uc-description">{{ 'password.observed_only'|trans }}</p>
+        {% endif %}
+    {% endblock %}
     {% if history is null %}
         <p class="uc-muted">{{ 'activity.unavailable'|trans }}</p>
     {% elseif history is empty %}

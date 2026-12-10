@@ -18,6 +18,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Opt-in presence tracking and authentication/impersonation history with isolated DBAL storage, dedicated permissions and retention tools.
 
+- Reusable Symfony password constraints, optional self-service password change, and password history summaries with explicit recovery hooks.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

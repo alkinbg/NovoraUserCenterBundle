@@ -37,6 +37,7 @@
         "symfony/framework-bundle": "^7.4 || ^8.1",
         "symfony/http-foundation": "^7.4 || ^8.1",
         "symfony/http-kernel": "^7.4 || ^8.1",
+        "symfony/rate-limiter": "^7.4 || ^8.1",
         "symfony/routing": "^7.4 || ^8.1",
         "symfony/security-bundle": "^7.4 || ^8.1",
         "symfony/security-core": "^7.4 || ^8.1",
@@ -79,5 +80,8 @@
         "source": "https://github.com/alkinbg/NovoraUserCenterBundle",
         "docs": "https://github.com/alkinbg/NovoraUserCenterBundle/tree/main/docs",
         "security": "https://github.com/alkinbg/NovoraUserCenterBundle/security"
+    },
+    "suggest": {
+        "symfony/http-client": "Required by Symfony's optional compromised-password check when the host does not already provide an HTTP client."
     }
 }

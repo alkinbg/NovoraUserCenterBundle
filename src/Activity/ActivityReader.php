@@ -53,4 +53,16 @@ final readonly class ActivityReader
             return null;
         }
     }
+
+    /** @return array{last_changed: ?int, reset_requests: int, reset_issued: int, reset_completed: int}|null */
+    public function passwordSummary(string $id, int $now): ?array
+    {
+        try {
+            return $this->store->passwordSummary($id, $now);
+        } catch (\Exception $exception) {
+            $this->logger?->warning('Novora activity read unavailable.', ['exception_type' => $exception::class]);
+
+            return null;
+        }
+    }
 }

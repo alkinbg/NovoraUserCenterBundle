@@ -51,6 +51,24 @@
       <trans-unit id="213"><source>activity.impersonation_started</source><target>Начало на impersonation</target></trans-unit>
       <trans-unit id="214"><source>activity.impersonation_ended</source><target>Край на impersonation</target></trans-unit>
       <trans-unit id="215"><source>activity.impersonation_logout</source><target>Impersonation прекратен чрез изход</target></trans-unit>
+      <trans-unit id="300"><source>password.title</source><target>Смяна на парола</target></trans-unit>
+      <trans-unit id="301"><source>password.description</source><target>Изберете нова парола. След запис ще трябва да влезете отново.</target></trans-unit>
+      <trans-unit id="302"><source>password.current</source><target>Текуща парола</target></trans-unit>
+      <trans-unit id="303"><source>password.new</source><target>Нова парола</target></trans-unit>
+      <trans-unit id="304"><source>password.confirm</source><target>Потвърдете новата парола</target></trans-unit>
+      <trans-unit id="305"><source>password.mismatch</source><target>Новите пароли не съвпадат.</target></trans-unit>
+      <trans-unit id="306"><source>password.invalid_current</source><target>Промяната не е приета. Проверете текущата си парола.</target></trans-unit>
+      <trans-unit id="307"><source>password.same</source><target>Изберете различна парола.</target></trans-unit>
+      <trans-unit id="308"><source>password.last_changed</source><target>Последна наблюдавана смяна на парола (UTC)</target></trans-unit>
+      <trans-unit id="309"><source>password.reset_requests</source><target>Заявки за възстановяване</target></trans-unit>
+      <trans-unit id="310"><source>password.reset_issued</source><target>Издадени токени за възстановяване</target></trans-unit>
+      <trans-unit id="311"><source>password.reset_completed</source><target>Успешни възстановявания</target></trans-unit>
+      <trans-unit id="312"><source>password.observed_only</source><target>Само записани събития в периода на съхранение. Нулата не доказва, че никога не е имало събитие.</target></trans-unit>
+      <trans-unit id="313"><source>activity.password_changed</source><target>Сменена парола</target></trans-unit>
+      <trans-unit id="314"><source>activity.password_admin_changed</source><target>Парола, сменена от администратор</target></trans-unit>
+      <trans-unit id="315"><source>activity.password_reset_requested</source><target>Заявено възстановяване на парола</target></trans-unit>
+      <trans-unit id="316"><source>activity.password_reset_issued</source><target>Издаден токен за възстановяване</target></trans-unit>
+      <trans-unit id="317"><source>activity.password_reset_completed</source><target>Завършено възстановяване на парола</target></trans-unit>
     </body>
   </file>
 </xliff>

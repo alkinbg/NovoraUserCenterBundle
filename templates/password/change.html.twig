@@ -1,0 +1,22 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                <h1 id="uc-title">{{ 'password.title'|trans }}</h1>
+                <p class="uc-description">{{ 'password.description'|trans }}</p>
+            </div>
+        </header>
+        <div class="uc-panel uc-form">
+            {% block password_form %}
+                {{ form_start(form, {action: path('novora_user_center_change_password'), method: 'POST'}) }}
+                {{ form_widget(form) }}
+                <button class="uc-button uc-primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{{ 'action.save'|trans }}</button>
+                {{ form_end(form) }}
+            {% endblock %}
+        </div>
+    </section>
+{% endblock %}

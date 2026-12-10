@@ -20,6 +20,9 @@ use Novora\UserCenterBundle\Controller\SwitchController;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
+use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
+use Novora\UserCenterBundle\Password\PasswordChangeController;
+use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -67,6 +70,18 @@ final class NovoraUserCenterBundle extends AbstractBundle
                         ->integerNode('write_interval')->min(10)->max(3599)->defaultValue(60)->end()
                         ->integerNode('retention_days')->min(1)->max(365)->defaultValue(30)->end()
                         ->integerNode('history_limit')->min(1)->max(100)->defaultValue(25)->end()
+                    ->end()
+                ->end()
+                ->arrayNode('password')->addDefaultsIfNotSet()
+                    ->children()
+                        ->integerNode('min_length')->min(8)->max(1024)->defaultValue(15)->end()
+                        ->integerNode('max_length')->min(64)->max(1024)->defaultValue(128)->end()
+                        ->integerNode('min_strength')->min(1)->max(4)->defaultValue(3)->end()
+                        ->booleanNode('check_compromised')->defaultFalse()->end()
+                        ->scalarNode('additional_constraints')->defaultNull()->end()
+                        ->scalarNode('change_handler')->defaultNull()->end()
+                        ->scalarNode('rate_limiter')->defaultNull()->end()
+                        ->scalarNode('login_route')->defaultNull()->end()
                     ->end()
                 ->end()
                 ->arrayNode('editing')->addDefaultsIfNotSet()
@@ -158,6 +173,25 @@ final class NovoraUserCenterBundle extends AbstractBundle
                     ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'logout', 'dispatcher' => $dispatcher]);
             }
             $activityReader = service(ActivityReader::class);
+        }
+        $password = $config['password'];
+        if ($password['min_length'] > $password['max_length']) {
+            throw new \InvalidArgumentException('Password minimum length cannot exceed maximum length.');
+        }
+        $additional = $password['additional_constraints'];
+        $services->set(PasswordPolicy::class)
+            ->args([$password['min_length'], $password['max_length'], $password['min_strength'], $password['check_compromised'], null === $additional ? null : service($additional)]);
+        $services->set(PasswordActivityRecorder::class)
+            ->args([null === $activityReader ? null : service(ActivityStore::class), null === $activityReader ? null : service($activity['identity_resolver']), service('logger')->nullOnInvalid()]);
+        $handler = $password['change_handler'];
+        if (null !== $handler) {
+            if (!is_string($handler) || '' === $handler || !is_string($password['rate_limiter']) || '' === $password['rate_limiter']
+                || !is_string($password['login_route']) || '' === $password['login_route']) {
+                throw new \InvalidArgumentException('Password change requires a host handler, a rate limiter and a trusted login route.');
+            }
+            $services->set(PasswordChangeController::class)
+                ->args([service('novora_user_center.configuration'), service('security.authorization_checker'), service('security.token_storage'), service('form.factory'), service(PasswordPolicy::class), service($handler), service($password['rate_limiter']), service(PasswordActivityRecorder::class), service('twig'), service('router'), $password['login_route'], service('security.csrf.token_manager'), service('security.firewall.map'), service('translator')])
+                ->tag('controller.service_arguments');
         }
         $services->set(DirectoryController::class)
             ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader])

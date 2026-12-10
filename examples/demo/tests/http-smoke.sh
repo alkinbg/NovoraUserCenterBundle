@@ -138,6 +138,7 @@ if php -r 'require "vendor/autoload.php"; exit(\Symfony\Component\HttpKernel\Ker
     grep -q 'You are impersonating viewer@example.test.' "$work/impersonated.html"
     [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 403 ]]
     [[ "$(status --cookie "$work/admin.cookies" "$edit")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" "$base/account/password")" == 403 ]]
     exit_token="$(form_field "$work/impersonated.html" '/users/switch' '_csrf_token')"
     [[ -n "$exit_token" ]]
     [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=_exit' --data-urlencode '_csrf_token=invalid' "$switch")" == 403 ]]
@@ -161,5 +162,49 @@ logout_token="$(php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_content
 [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 302 ]]
 
 php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["logout", hash("sha256", "1")]); if ((int) $stmt->fetchColumn() !== 1) exit(1); $stmt->execute(["login_failed", hash("sha256", "unknown@example.test")]); if ((int) $stmt->fetchColumn() !== 0) exit(1);'
+echo "Checking password change authorization, policy and persistence."
+password_url="$base/account/password"
+[[ "$(status "$password_url")" == 302 ]]
+curl --silent --show-error --fail --cookie "$work/viewer.cookies" --cookie-jar "$work/viewer.cookies" "$password_url" > "$work/password.html"
+password_token="$(form_field "$work/password.html" '/account/password' 'password[_token]')"
+[[ -n "$password_token" ]]
+new_password="$(php -r 'echo bin2hex(random_bytes(16));')"
+
+change_password() {
+    local token="$1" current="$2" first="$3" second="$4"
+    status --cookie "$work/viewer.cookies" --cookie-jar "$work/viewer.cookies" \
+        --data-urlencode "password[_token]=$token" \
+        --data-urlencode "password[current]=$current" \
+        --data-urlencode "password[new][first]=$first" \
+        --data-urlencode "password[new][second]=$second" "$password_url"
+}
+[[ "$(change_password invalid "$DEMO_PASSWORD" "$new_password" "$new_password")" == 403 ]]
+[[ "$(change_password "$password_token" "$DEMO_PASSWORD" "$new_password" 'mismatch')" == 422 ]]
+[[ "$(change_password "$password_token" "$DEMO_PASSWORD" 'short' 'short')" == 422 ]]
+[[ "$(change_password "$password_token" 'wrong-current-password' "$new_password" "$new_password")" == 422 ]]
+[[ "$(change_password "$password_token" "$DEMO_PASSWORD" "$DEMO_PASSWORD" "$DEMO_PASSWORD")" == 422 ]]
+[[ "$(change_password "$password_token" "$DEMO_PASSWORD" "$new_password" "$new_password")" == 303 ]]
+[[ "$(status --cookie "$work/viewer.cookies" "$base/account")" == 302 ]]
+
+# Old password must fail; the new one must authenticate.
+login viewer@example.test "$work/old-password.cookies"
+[[ "$(status --cookie "$work/old-password.cookies" "$base/account")" == 302 ]]
+DEMO_PASSWORD="$new_password" login viewer@example.test "$work/viewer.cookies"
+[[ "$(status --cookie "$work/viewer.cookies" "$base/account")" == 200 ]]
+curl --silent --show-error --fail --cookie "$work/viewer.cookies" --cookie-jar "$work/viewer.cookies" "$password_url" > "$work/password-new.html"
+password_token="$(form_field "$work/password-new.html" '/account/password' 'password[_token]')"
+[[ "$(change_password "$password_token" "$new_password" "$new_password" "$new_password")" == 429 ]]
+
+# The administrator can see the successful change, not the submitted values.
+login admin@example.test "$work/admin.cookies"
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=2" > "$work/password-profile.html"
+grep -q 'Last observed password change (UTC)' "$work/password-profile.html"
+grep -q 'Password changed' "$work/password-profile.html"
+if grep -Fq "$new_password" "$work/password-profile.html" || grep -Fq "$DEMO_PASSWORD" "$work/password-profile.html"; then
+    echo "Credential exposed in profile." >&2
+    exit 1
+fi
+php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["password_changed", hash("sha256", "2")]); if ((int) $stmt->fetchColumn() !== 1) exit(1);'
+unset new_password
 php bin/console novora:activity:maintenance purge --no-interaction
-echo "HTTP smoke passed: directory, account actions, activity history, presence and logout."
+echo "HTTP smoke passed: directory, account actions, activity history, presence, logout and password change."

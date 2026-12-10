@@ -11,10 +11,10 @@ final class DemoProfile
     public function __construct(
         #[Assert\NotBlank]
         #[Assert\Length(max: 120)]
-        public string $displayName,
+        public ?string $displayName,
         #[Assert\NotBlank]
         #[Assert\Length(max: 100)]
-        public string $department,
+        public ?string $department,
     ) {
     }
 }

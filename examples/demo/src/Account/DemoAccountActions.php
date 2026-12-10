@@ -65,7 +65,8 @@ final readonly class DemoAccountActions implements UserEditHandlerInterface, Imp
     public function save(UserInterface $actor, UserRecord $target, FormInterface $form): void
     {
         $profile = $form->getData();
-        if (!$profile instanceof DemoProfile || !$form->isSubmitted() || !$form->isValid()) {
+        if (!$profile instanceof DemoProfile || !$form->isSubmitted() || !$form->isValid()
+            || null === $profile->displayName || null === $profile->department) {
             throw new \LogicException('The profile form must be valid.');
         }
 

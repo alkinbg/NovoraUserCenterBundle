@@ -62,7 +62,7 @@ final readonly class EditController
         }
         $form->handleRequest($request);
 
-        if ($request->isMethod('POST') && $form->isSubmitted() && $form->isValid()) {
+        if ($request->isMethod('POST') && $form->isSubmitted() && $form->isValid() && [] === $form->getExtraData()) {
             $this->editor->save($this->actions->actor(), $record, $form);
             $response = new RedirectResponse($urls->generate('novora_user_center_show', ['id' => $record->id]), Response::HTTP_SEE_OTHER);
         } else {

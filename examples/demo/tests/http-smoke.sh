@@ -76,6 +76,7 @@ grep -q 'Page 2 of 4' "$work/page2.html"
 form_field() {
     php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $xpath=new DOMXPath($dom); foreach($xpath->query("//form") as $form){if(!str_contains($form->getAttribute("action"),$argv[2]))continue; foreach($xpath->query(".//input",$form) as $input){if($input->getAttribute("name")===$argv[3]){echo $input->getAttribute("value");exit;}}}exit(1);' "$1" "$2" "$3"
 }
+echo "Checking edit authorization and form validation."
 edit="$base/admin/users/edit?id=2"
 [[ "$(status --cookie "$work/viewer.cookies" "$edit")" == 403 ]]
 [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/edit?id=1")" == 403 ]]
@@ -95,6 +96,7 @@ grep -q 'Engineering' "$work/edited.html"
 [[ "$(status --cookie "$work/viewer.cookies" "$base/admin/users")" == 403 ]]
 
 if php -r 'require "vendor/autoload.php"; exit(\Symfony\Component\HttpKernel\Kernel::VERSION_ID >= 80200 ? 0 : 1);'; then
+    echo "Checking native impersonation and CSRF protection."
     switch="$base/admin/users/switch"
     switch_token="$(form_field "$work/edited.html" '/users/switch' '_csrf_token')"
     [[ -n "$switch_token" ]]

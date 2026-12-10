@@ -31,7 +31,6 @@ final readonly class UserRecord
                     }
                 }
             }
-            /** @var string|int|float|bool|\DateTimeInterface|list<string>|null $value */
             $validated[$key] = $value;
         }
         $this->values = $validated;

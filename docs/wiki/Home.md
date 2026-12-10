@@ -4,7 +4,7 @@
 
 Novora UserCenter is a standalone Symfony bundle for user administration and account security visibility. The host application owns its user model, authentication, and business rules.
 
-> Development status: experimental, unreleased, read-only directory. Account mutation, password management, presence, session management, impersonation controls, avatars and security detection are planned, not implemented.
+> Development status: experimental, unreleased, read-only by default, with opt-in profile editing and native Symfony 8.2+ impersonation. User creation/deletion, password management, presence, session management, role management, avatar uploads and risk detection remain planned.
 
 ## Start here
 
@@ -12,6 +12,7 @@ Novora UserCenter is a standalone Symfony bundle for user administration and acc
 - [Configuration](Configuration.md)
 - [Custom User Models](Custom-User-Models.md)
 - [Design and Theming](Design-and-Theming.md)
+- [Account Actions](Account-Actions.md)
 - [Security](Security.md)
 - [Development](Development.md)
 - [Troubleshooting](Troubleshooting.md)

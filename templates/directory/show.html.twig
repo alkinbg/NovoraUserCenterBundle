@@ -10,7 +10,21 @@
                 <h1 id="uc-title">{{ 'directory.profile'|trans }}</h1>
                 <p class="uc-description">{{ 'directory.profile_description'|trans }}</p>
             </div>
-            <span class="uc-tag">{{ 'directory.read_only'|trans }}</span>
+            {% block profile_actions %}
+                <div class="uc-actions">
+                    {% if can_edit|default(false) %}
+                        <a class="uc-button uc-primary" href="{{ path('novora_user_center_edit', {id: record.id}) }}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1L20 8l-4-4L5 15z"/></svg>{{ 'action.edit'|trans }}
+                        </a>
+                    {% endif %}
+                    {% if switch_identifier|default(null) is not null %}
+                        {% include '@NovoraUserCenter/account/switch_form.html.twig' with {identifier: switch_identifier, label: 'action.impersonate'|trans} only %}
+                    {% endif %}
+                    {% if not can_edit|default(false) and switch_identifier|default(null) is null %}
+                        <span class="uc-tag">{{ 'directory.read_only'|trans }}</span>
+                    {% endif %}
+                </div>
+            {% endblock %}
         </header>
         {% block profile_details %}
             <div class="uc-panel uc-profile">

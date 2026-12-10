@@ -1,0 +1,7 @@
+<form method="post" action="{{ path('novora_user_center_switch') }}">
+    <input type="hidden" name="_novora_switch_user" value="{{ identifier }}">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token('novora_user_center_switch') }}">
+    <button class="uc-button" type="submit">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M3 19v-2a6 6 0 0 1 11-3m2 1 3 3-3 3m-3-3h8"/></svg>{{ label }}
+    </button>
+</form>

@@ -22,6 +22,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "composer-runtime-api": "^2.2",
         "doctrine/dbal": "^3.10 || ^4.0",
         "doctrine/doctrine-bundle": "^2.14 || ^3.0",
         "doctrine/orm": "^3.3",
@@ -29,15 +30,20 @@
         "symfony/asset": "^7.4 || ^8.1",
         "symfony/config": "^7.4 || ^8.1",
         "symfony/dependency-injection": "^7.4 || ^8.1",
+        "symfony/event-dispatcher": "^7.4 || ^8.1",
+        "symfony/form": "^7.4 || ^8.1",
         "symfony/framework-bundle": "^7.4 || ^8.1",
         "symfony/http-foundation": "^7.4 || ^8.1",
         "symfony/http-kernel": "^7.4 || ^8.1",
         "symfony/routing": "^7.4 || ^8.1",
         "symfony/security-bundle": "^7.4 || ^8.1",
         "symfony/security-core": "^7.4 || ^8.1",
+        "symfony/security-csrf": "^7.4 || ^8.1",
+        "symfony/security-http": "^7.4 || ^8.1",
         "symfony/translation": "^7.4 || ^8.1",
         "symfony/twig-bridge": "^7.4 || ^8.1",
         "symfony/twig-bundle": "^7.4 || ^8.1",
+        "symfony/validator": "^7.4 || ^8.1",
         "twig/twig": "^3.15"
     },
     "require-dev": {

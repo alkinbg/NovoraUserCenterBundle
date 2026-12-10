@@ -45,7 +45,7 @@ final class SeedCommand extends Command
         (new SchemaTool($this->manager))->createSchema([$metadata]);
 
         $registered = new \DateTimeImmutable('2026-01-01T10:00:00+00:00');
-        $admin = new DemoAccount(1, 'admin@example.test', 'Demo Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN'], true, $registered);
+        $admin = new DemoAccount(1, 'admin@example.test', 'Demo Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN', 'ROLE_USER_CENTER_EDITOR', 'ROLE_USER_CENTER_IMPERSONATOR'], true, $registered);
         $viewer = new DemoAccount(2, 'viewer@example.test', 'Demo Viewer', 'Operations', ['ROLE_USER'], true, $registered);
 
         foreach ([$admin, $viewer] as $account) {

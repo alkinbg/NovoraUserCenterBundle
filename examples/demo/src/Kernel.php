@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Novora\Demo;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Novora\Demo\Account\DemoAccountActions;
 use Novora\Demo\Command\SeedCommand;
 use Novora\Demo\Controller\LoginController;
 use Novora\Demo\Entity\DemoAccount;
+use Novora\UserCenterBundle\Account\AccountActionVoter;
 use Novora\UserCenterBundle\NovoraUserCenterBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
@@ -42,6 +44,8 @@ final class Kernel extends BaseKernel
             'default_locale' => 'en',
             'translator' => ['fallbacks' => ['en']],
             'csrf_protection' => true,
+            'form' => ['enabled' => true],
+            'validation' => ['enabled' => true],
             'session' => [
                 'handler_id' => null,
                 'cookie_secure' => 'auto',
@@ -71,6 +75,7 @@ final class Kernel extends BaseKernel
             ],
         ]);
 
+        $supportsSwitch = self::VERSION_ID >= 80200;
         $container->extension('security', [
             'password_hashers' => [DemoAccount::class => 'auto'],
             'providers' => [
@@ -87,6 +92,14 @@ final class Kernel extends BaseKernel
                         'default_target_path' => 'novora_user_center_index',
                         'always_use_default_target_path' => true,
                     ],
+                    ...($supportsSwitch ? ['switch_user' => [
+                        'path' => 'novora_user_center_switch',
+                        'role' => AccountActionVoter::IMPERSONATE,
+                        'parameter' => '_novora_switch_user',
+                        'enable_csrf' => true,
+                        'csrf_parameter' => '_csrf_token',
+                        'csrf_token_id' => 'novora_user_center_switch',
+                    ]] : []),
                     'logout' => [
                         'path' => 'demo_logout',
                         'target' => 'demo_login',
@@ -97,6 +110,7 @@ final class Kernel extends BaseKernel
             'access_control' => [
                 ['path' => '^/login$', 'roles' => 'PUBLIC_ACCESS'],
                 ['path' => '^/admin(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
+                ['path' => '^/account$', 'roles' => 'IS_AUTHENTICATED_FULLY'],
             ],
         ]);
 
@@ -118,6 +132,11 @@ final class Kernel extends BaseKernel
                 'status' => ['field' => 'enabled', 'label' => 'Account status', 'type' => 'boolean'],
                 'registeredAt' => ['label' => 'Registered', 'type' => 'datetime', 'sortable' => true],
             ],
+            'editing' => ['handler' => DemoAccountActions::class],
+            ...($supportsSwitch ? ['impersonation' => [
+                'adapter' => DemoAccountActions::class,
+                'landing_route' => 'demo_account',
+            ]] : []),
             'design' => [
                 'layout' => 'host_layout.html.twig',
                 'theme' => 'auto',
@@ -131,6 +150,7 @@ final class Kernel extends BaseKernel
         ;
         $services->set(LoginController::class)->tag('controller.service_arguments');
         $services->set(SeedCommand::class);
+        $services->set(DemoAccountActions::class);
     }
 
     private function configureRoutes(RoutingConfigurator $routes): void

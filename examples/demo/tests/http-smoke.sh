@@ -72,9 +72,60 @@ grep -q 'uc-status-disabled' "$work/disabled.html"
 curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users?page=2" > "$work/page2.html"
 grep -q 'Page 2 of 4' "$work/page2.html"
 
+# Extract the exact form field by its form action, even when logout is also present.
+form_field() {
+    php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $xpath=new DOMXPath($dom); foreach($xpath->query("//form") as $form){if(!str_contains($form->getAttribute("action"),$argv[2]))continue; foreach($xpath->query(".//input",$form) as $input){if($input->getAttribute("name")===$argv[3]){echo $input->getAttribute("value");exit;}}}exit(1);' "$1" "$2" "$3"
+}
+echo "Checking edit authorization and form validation."
+edit="$base/admin/users/edit?id=2"
+[[ "$(status --cookie "$work/viewer.cookies" "$edit")" == 403 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/edit?id=1")" == 403 ]]
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$edit" > "$work/edit.html"
+edit_token="$(form_field "$work/edit.html" '/users/edit' '_novora_edit_csrf')"
+form_token="$(form_field "$work/edit.html" '/users/edit' 'profile[_token]')"
+[[ -n "$edit_token" && -n "$form_token" ]]
+[[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_edit_csrf=invalid' --data-urlencode "profile[_token]=$form_token" --data-urlencode 'profile[displayName]=Invalid CSRF' --data-urlencode 'profile[department]=Operations' "$edit")" == 403 ]]
+[[ "$(status --cookie "$work/admin.cookies" --data-urlencode "_novora_edit_csrf=$edit_token" --data-urlencode "profile[_token]=$form_token" --data-urlencode 'profile[displayName]=Role Injection' --data-urlencode 'profile[department]=Operations' --data-urlencode 'profile[roles][]=ROLE_ADMIN' "$edit")" == 422 ]]
+[[ "$(status --cookie "$work/admin.cookies" --data-urlencode "_novora_edit_csrf=$edit_token" --data-urlencode "profile[_token]=$form_token" --data-urlencode 'profile[displayName]=' --data-urlencode 'profile[department]=Operations' "$edit")" == 422 ]]
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=2" > "$work/before-edit.html"
+grep -q 'Demo Viewer' "$work/before-edit.html"
+[[ "$(status --cookie "$work/admin.cookies" --data-urlencode "_novora_edit_csrf=$edit_token" --data-urlencode "profile[_token]=$form_token" --data-urlencode 'profile[displayName]=Updated Viewer' --data-urlencode 'profile[department]=Engineering' "$edit")" == 303 ]]
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=2" > "$work/edited.html"
+grep -q 'Updated Viewer' "$work/edited.html"
+grep -q 'Engineering' "$work/edited.html"
+[[ "$(status --cookie "$work/viewer.cookies" "$base/admin/users")" == 403 ]]
+
+if php -r 'require "vendor/autoload.php"; exit(\Symfony\Component\HttpKernel\Kernel::VERSION_ID >= 80200 ? 0 : 1);'; then
+    echo "Checking native impersonation and CSRF protection."
+    switch="$base/admin/users/switch"
+    switch_token="$(form_field "$work/edited.html" '/users/switch' '_csrf_token')"
+    [[ -n "$switch_token" ]]
+    [[ "$(status --cookie "$work/admin.cookies" "$switch?_novora_switch_user=viewer@example.test")" == 405 ]]
+    [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=viewer@example.test' --data-urlencode '_csrf_token=invalid' "$switch")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=viewer@example.test' --data-urlencode "_csrf_token=$switch_token" --data-urlencode '_target_path=https://example.test' "$switch")" == 400 ]]
+    [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=admin@example.test' --data-urlencode "_csrf_token=$switch_token" "$switch")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=account05@example.test' --data-urlencode "_csrf_token=$switch_token" "$switch")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" --data-urlencode '_novora_switch_user=viewer@example.test' --data-urlencode "_csrf_token=$switch_token" "$switch")" == 302 ]]
+    curl --silent --show-error --fail --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" "$base/account" > "$work/impersonated.html"
+    grep -q 'You are impersonating viewer@example.test.' "$work/impersonated.html"
+    [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" "$edit")" == 403 ]]
+    exit_token="$(form_field "$work/impersonated.html" '/users/switch' '_csrf_token')"
+    [[ -n "$exit_token" ]]
+    [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=_exit' --data-urlencode '_csrf_token=invalid' "$switch")" == 403 ]]
+    [[ "$(status --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" --data-urlencode '_novora_switch_user=_exit' --data-urlencode "_csrf_token=$exit_token" "$switch")" == 302 ]]
+    [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 200 ]]
+    echo "Native impersonation and exit passed."
+else
+    [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=viewer@example.test' "$base/admin/users/switch")" == 404 ]]
+    if grep -q '_novora_switch_user' "$work/edited.html"; then exit 1; fi
+    echo "Impersonation remains unavailable before Symfony 8.2."
+fi
+
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=1" > "$work/profile.html"
 logout_token="$(php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $nodes=(new DOMXPath($dom))->query("//input[@name=\"_csrf_token\"]"); if(!$nodes || !$nodes->length){exit(1);} echo $nodes->item(0)->getAttribute("value");' "$work/profile.html")"
 [[ -n "$logout_token" ]]
 [[ "$(status --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" --data-urlencode "_csrf_token=$logout_token" "$base/logout")" == 302 ]]
 [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 302 ]]
 
-echo "HTTP smoke passed: login CSRF, access control, assets, search, status, pagination, profile, missing user, and logout."
+echo "HTTP smoke passed: directory, authorized edit, invalid inputs, protected accounts, impersonation capability, and logout."

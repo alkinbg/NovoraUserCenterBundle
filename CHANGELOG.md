@@ -14,10 +14,13 @@ All notable changes are documented here. This project intends to follow [Semanti
 - Test fixtures, CI matrix, and contributor documentation.
 - PHPStan and PHP CS Fixer configurations, test coverage artifacts, and a local Symfony demo with an HTTP smoke test.
 
+- Opt-in host-owned profile editing and native Symfony 8.2+ impersonation controls with an exit banner.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.
 - Access denied during impersonation.
+- Separate edit and impersonation permissions, explicit host target policy, named forms, CSRF and a dedicated POST switch route. No GET fallback.
 - Private, non-cacheable responses and explicit display-field allowlist.
 
 No production release or security certification is implied by this changelog.

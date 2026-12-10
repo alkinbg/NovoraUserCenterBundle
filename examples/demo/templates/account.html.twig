@@ -1,0 +1,16 @@
+{% extends 'host_layout.html.twig' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="auto" aria-labelledby="account-title">
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">Demo application / Account</p>
+                <h1 id="account-title">Welcome, {{ app.user.userIdentifier }}</h1>
+                <p class="uc-description">This page belongs to the host application, not the administrative directory.</p>
+            </div>
+        </header>
+        <div class="uc-panel uc-profile">
+            <p>Use the impersonation banner to return to the original administrator account.</p>
+        </div>
+    </section>
+{% endblock %}

@@ -42,10 +42,15 @@ novora_user_center:
 | columns.*.searchable | Explicit opt-in; text columns only |
 | columns.*.sortable | Explicit opt-in; list columns are not sortable |
 | columns.*.template | Optional trusted Twig cell template |
+| editing.handler | Optional host service implementing UserEditHandlerInterface; disabled by default |
+| impersonation.adapter | Optional host service implementing ImpersonationAdapterInterface; Symfony 8.2+ only |
+| impersonation.landing_route | Trusted route to show after entering impersonation; required with an adapter |
 | design.theme | auto, light or dark |
 | design.layout | Trusted Twig layout with a body block |
 | design.title | Directory title or translation key |
 
 Use `php bin/console config:dump-reference novora_user_center` for the installed version's configuration definition. The source definition takes precedence if documentation becomes stale.
+
+See [Account Actions](Account-Actions.md) for role, form and firewall requirements.
 
 [Back to home](Home.md)

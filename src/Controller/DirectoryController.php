@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Controller;
 
+use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
@@ -22,6 +23,7 @@ final readonly class DirectoryController
         private DirectoryConfiguration $configuration,
         private AuthorizationCheckerInterface $authorization,
         private Environment $twig,
+        private ?AccountActions $actions = null,
     ) {
     }
 
@@ -48,7 +50,11 @@ final readonly class DirectoryController
             throw new NotFoundHttpException('User not found.');
         }
 
-        return $this->render('directory/show.html.twig', ['record' => $record]);
+        return $this->render('directory/show.html.twig', [
+            'record' => $record,
+            'can_edit' => $this->actions?->canEdit($record) ?? false,
+            'switch_identifier' => $this->actions?->switchIdentifier($record),
+        ]);
     }
 
     private function denyUnlessAllowed(): void

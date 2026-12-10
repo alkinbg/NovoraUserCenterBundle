@@ -45,8 +45,12 @@ jobs:
           retention-days: 14
 
   demo:
-    name: Install and exercise Symfony demo
+    name: Install and exercise Symfony demo (${{ matrix.symfony }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        symfony: ['7.4.*', '8.2.*']
     defaults:
       run:
         working-directory: examples/demo
@@ -63,8 +67,18 @@ jobs:
       - name: Validate demo metadata
         run: composer validate --strict --no-check-lock
       - name: Install bundle into demo
-        run: composer update --no-interaction --prefer-dist
+        env:
+          SYMFONY_VERSION: ${{ matrix.symfony }}
+        run: |
+          mapfile -t packages < <(php -r '$j=json_decode(file_get_contents("../../composer.json"), true); $d=json_decode(file_get_contents("composer.json"), true); foreach (array_unique(array_merge(array_keys($j["require"]),array_keys($d["require"]))) as $p) if(str_starts_with($p,"symfony/")) echo $p, PHP_EOL;')
+          constraints=()
+          for package in "${packages[@]}"; do
+            constraints+=(--with "${package}:${SYMFONY_VERSION}")
+          done
+          composer update --no-interaction --prefer-dist "${constraints[@]}"
       - name: Audit demo dependencies
         run: composer audit --no-interaction
+      - name: Check demo PHP syntax
+        run: find src public -name '*.php' -print0 | xargs -0 -n 1 php -l
       - name: Run HTTP smoke test
         run: bash tests/http-smoke.sh

@@ -45,10 +45,12 @@ final class SeedCommand extends Command
         (new SchemaTool($this->manager))->createSchema([$metadata]);
 
         $registered = new \DateTimeImmutable('2026-01-01T10:00:00+00:00');
-        $admin = new DemoAccount(1, 'admin@example.test', 'Demo Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN', 'ROLE_USER_CENTER_EDITOR', 'ROLE_USER_CENTER_IMPERSONATOR'], true, $registered);
+        $admin = new DemoAccount(1, 'admin@example.test', 'Demo Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN', 'ROLE_USER_CENTER_EDITOR', 'ROLE_USER_CENTER_IMPERSONATOR', 'ROLE_USER_CENTER_ACTIVITY'], true, $registered);
         $viewer = new DemoAccount(2, 'viewer@example.test', 'Demo Viewer', 'Operations', ['ROLE_USER'], true, $registered);
 
-        foreach ([$admin, $viewer] as $account) {
+        $directory = new DemoAccount(3, 'directory@example.test', 'Directory Administrator', 'Administration', ['ROLE_USER_CENTER_ADMIN'], true, $registered);
+
+        foreach ([$admin, $viewer, $directory] as $account) {
             $account->setPasswordHash($this->passwordHasher->hashPassword($account, $password));
             $this->manager->persist($account);
         }
@@ -57,7 +59,7 @@ final class SeedCommand extends Command
         $lastNames = ['Example', 'Sample', 'Demo', 'Fixture', 'Test'];
         $departments = ['Engineering', 'Logistics', 'Support', 'Finance'];
 
-        for ($id = 3; $id <= 38; ++$id) {
+        for ($id = 4; $id <= 38; ++$id) {
             $this->manager->persist(new DemoAccount(
                 $id,
                 sprintf('account%02d@example.test', $id),

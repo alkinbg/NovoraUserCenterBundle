@@ -8,6 +8,12 @@ use Composer\InstalledVersions;
 use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Account\AccountActionVoter;
 use Novora\UserCenterBundle\Account\SwitchRequestGuard;
+use Novora\UserCenterBundle\Activity\ActivityConfiguration;
+use Novora\UserCenterBundle\Activity\ActivityListener;
+use Novora\UserCenterBundle\Activity\ActivityReader;
+use Novora\UserCenterBundle\Activity\ActivitySchema;
+use Novora\UserCenterBundle\Activity\ActivityStore;
+use Novora\UserCenterBundle\Command\ActivityMaintenanceCommand;
 use Novora\UserCenterBundle\Controller\DirectoryController;
 use Novora\UserCenterBundle\Controller\EditController;
 use Novora\UserCenterBundle\Controller\SwitchController;
@@ -18,6 +24,11 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Security\Http\Event\LoginFailureEvent;
+use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
+use Symfony\Component\Security\Http\Event\LogoutEvent;
+use Symfony\Component\Security\Http\SecurityEvents;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -44,6 +55,18 @@ final class NovoraUserCenterBundle extends AbstractBundle
                             ->booleanNode('sortable')->defaultFalse()->end()
                             ->scalarNode('template')->defaultNull()->end()
                         ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('activity')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('identity_resolver')->defaultNull()->end()
+                        ->scalarNode('source')->defaultNull()->end()
+                        ->scalarNode('connection')->defaultNull()->end()
+                        ->arrayNode('firewalls')->scalarPrototype()->end()->defaultValue([])->end()
+                        ->integerNode('online_window')->min(11)->max(3600)->defaultValue(300)->end()
+                        ->integerNode('write_interval')->min(10)->max(3599)->defaultValue(60)->end()
+                        ->integerNode('retention_days')->min(1)->max(365)->defaultValue(30)->end()
+                        ->integerNode('history_limit')->min(1)->max(100)->defaultValue(25)->end()
                     ->end()
                 ->end()
                 ->arrayNode('editing')->addDefaultsIfNotSet()
@@ -107,8 +130,37 @@ final class NovoraUserCenterBundle extends AbstractBundle
                 ->args([service('security.firewall.map'), service('router'), $landingRoute])
                 ->autoconfigure();
         }
+        $activity = $config['activity'];
+        $activityReader = null;
+        if (null !== $activity['identity_resolver']) {
+            if (!is_string($activity['source']) || !is_string($activity['identity_resolver']) || '' === $activity['identity_resolver']
+                || !is_string($activity['connection']) || '' === $activity['connection']) {
+                throw new \InvalidArgumentException('Activity requires a source, an identity resolver and an explicit DBAL connection service.');
+            }
+            $settings = new ActivityConfiguration($activity['source'], $activity['firewalls'], $activity['online_window'], $activity['write_interval'], $activity['retention_days'], $activity['history_limit']);
+            $services->set(ActivityConfiguration::class)
+                ->args([$settings->source, $settings->firewalls, $settings->onlineWindow, $settings->writeInterval, $settings->retentionDays, $settings->historyLimit]);
+            $services->set(ActivitySchema::class)->args([service($activity['connection'])]);
+            $services->set(ActivityStore::class)->args([service($activity['connection']), service(ActivityConfiguration::class)]);
+            $services->set(ActivityReader::class)->args([service(ActivityStore::class), service(ActivityConfiguration::class), service('logger')->nullOnInvalid()]);
+            $services->set(ActivityMaintenanceCommand::class)
+                ->args([service(ActivitySchema::class), service(ActivityStore::class)])
+                ->tag('console.command');
+            $listener = $services->set(ActivityListener::class)
+                ->args([service(ActivityStore::class), service(ActivityConfiguration::class), service($activity['identity_resolver']), service('security.token_storage'), service('security.authentication.trust_resolver'), service('security.firewall.map'), service('logger')->nullOnInvalid()])
+                ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'response', 'priority' => 8])
+                ->tag('kernel.event_listener', ['event' => SecurityEvents::SWITCH_USER, 'method' => 'switched']);
+            foreach ($settings->firewalls as $firewall) {
+                $dispatcher = 'security.event_dispatcher.'.$firewall;
+                $listener
+                    ->tag('kernel.event_listener', ['event' => LoginSuccessEvent::class, 'method' => 'loginSucceeded', 'dispatcher' => $dispatcher])
+                    ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'loginFailed', 'dispatcher' => $dispatcher])
+                    ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'logout', 'dispatcher' => $dispatcher]);
+            }
+            $activityReader = service(ActivityReader::class);
+        }
         $services->set(DirectoryController::class)
-            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class)])
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader])
             ->tag('controller.service_arguments');
     }
 

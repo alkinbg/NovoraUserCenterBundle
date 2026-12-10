@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Controller;
 
 use Novora\UserCenterBundle\Account\AccountActions;
+use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
@@ -24,6 +25,7 @@ final readonly class DirectoryController
         private AuthorizationCheckerInterface $authorization,
         private Environment $twig,
         private ?AccountActions $actions = null,
+        private ?ActivityReader $activity = null,
     ) {
     }
 
@@ -33,10 +35,15 @@ final readonly class DirectoryController
         $this->denyUnlessAllowed();
         $query = DirectoryQuery::fromInput($request->query->all(), $this->configuration);
 
+        $page = $this->directory->search($query);
+        $activityVisible = $this->activityVisible();
+
         return $this->render('directory/index.html.twig', [
             'query' => $query,
             'params' => $query->parameters(),
-            'page' => $this->directory->search($query),
+            'page' => $page,
+            'activity_visible' => $activityVisible,
+            'presence' => $activityVisible ? $this->activity?->presence($page->items, time()) : null,
         ]);
     }
 
@@ -50,11 +57,22 @@ final readonly class DirectoryController
             throw new NotFoundHttpException('User not found.');
         }
 
+        $activityVisible = $this->activityVisible();
+        $now = time();
+
         return $this->render('directory/show.html.twig', [
             'record' => $record,
             'can_edit' => $this->actions?->canEdit($record) ?? false,
             'switch_identifier' => $this->actions?->switchIdentifier($record),
+            'activity_visible' => $activityVisible,
+            'presence' => $activityVisible ? $this->activity?->presence([$record], $now) : null,
+            'activity_history' => $activityVisible ? $this->activity?->history($record->id, $now) : null,
         ]);
+    }
+
+    private function activityVisible(): bool
+    {
+        return null !== $this->activity && $this->authorization->isGranted('ROLE_USER_CENTER_ACTIVITY');
     }
 
     private function denyUnlessAllowed(): void

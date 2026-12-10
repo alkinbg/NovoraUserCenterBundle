@@ -6,6 +6,7 @@ namespace Novora\Demo;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Novora\Demo\Account\DemoAccountActions;
+use Novora\Demo\Account\DemoActivityIdentityResolver;
 use Novora\Demo\Command\SeedCommand;
 use Novora\Demo\Controller\LoginController;
 use Novora\Demo\Entity\DemoAccount;
@@ -59,8 +60,11 @@ final class Kernel extends BaseKernel
 
         $container->extension('doctrine', [
             'dbal' => [
-                'driver' => 'pdo_sqlite',
-                'path' => '%kernel.project_dir%/var/demo.sqlite',
+                'default_connection' => 'default',
+                'connections' => [
+                    'default' => ['driver' => 'pdo_sqlite', 'path' => '%kernel.project_dir%/var/demo.sqlite'],
+                    'activity' => ['driver' => 'pdo_sqlite', 'path' => '%kernel.project_dir%/var/activity.sqlite'],
+                ],
             ],
             'orm' => [
                 'auto_mapping' => false,
@@ -132,6 +136,12 @@ final class Kernel extends BaseKernel
                 'status' => ['field' => 'enabled', 'label' => 'Account status', 'type' => 'boolean'],
                 'registeredAt' => ['label' => 'Registered', 'type' => 'datetime', 'sortable' => true],
             ],
+            'activity' => [
+                'identity_resolver' => DemoActivityIdentityResolver::class,
+                'source' => 'novora-demo',
+                'connection' => 'doctrine.dbal.activity_connection',
+                'firewalls' => ['main'],
+            ],
             'editing' => ['handler' => DemoAccountActions::class],
             ...($supportsSwitch ? ['impersonation' => [
                 'adapter' => DemoAccountActions::class,
@@ -151,6 +161,7 @@ final class Kernel extends BaseKernel
         $services->set(LoginController::class)->tag('controller.service_arguments');
         $services->set(SeedCommand::class);
         $services->set(DemoAccountActions::class);
+        $services->set(DemoActivityIdentityResolver::class);
     }
 
     private function configureRoutes(RoutingConfigurator $routes): void

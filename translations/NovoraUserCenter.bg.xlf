@@ -35,6 +35,22 @@
       <trans-unit id="105"><source>action.exit_impersonation</source><target>Изход от чуждия профил</target></trans-unit>
       <trans-unit id="106"><source>action.impersonating</source><target>Влезли сте като %user%.</target></trans-unit>
       <trans-unit id="107"><source>action.edit_title</source><target>Редактиране на профил</target></trans-unit>
+      <trans-unit id="200"><source>activity.presence</source><target>Присъствие</target></trans-unit>
+      <trans-unit id="201"><source>activity.last_seen</source><target>Последна активност (UTC)</target></trans-unit>
+      <trans-unit id="202"><source>activity.online</source><target>Онлайн</target></trans-unit>
+      <trans-unit id="203"><source>activity.offline</source><target>Офлайн</target></trans-unit>
+      <trans-unit id="204"><source>activity.unknown</source><target>Няма наблюдение</target></trans-unit>
+      <trans-unit id="205"><source>activity.unavailable</source><target>Недостъпно</target></trans-unit>
+      <trans-unit id="206"><source>activity.title</source><target>Активност и сигурност</target></trans-unit>
+      <trans-unit id="207"><source>activity.description</source><target>Последна удостоверена активност, а не гаранция за активна сесия. Всички времена са UTC.</target></trans-unit>
+      <trans-unit id="208"><source>activity.empty</source><target>Няма записани събития в периода на съхранение.</target></trans-unit>
+      <trans-unit id="209"><source>activity.actor</source><target>Идентификатор на инициатора: %id%</target></trans-unit>
+      <trans-unit id="210"><source>activity.login_succeeded</source><target>Успешен вход</target></trans-unit>
+      <trans-unit id="211"><source>activity.login_failed</source><target>Неуспешен вход</target></trans-unit>
+      <trans-unit id="212"><source>activity.logout</source><target>Изход</target></trans-unit>
+      <trans-unit id="213"><source>activity.impersonation_started</source><target>Начало на impersonation</target></trans-unit>
+      <trans-unit id="214"><source>activity.impersonation_ended</source><target>Край на impersonation</target></trans-unit>
+      <trans-unit id="215"><source>activity.impersonation_logout</source><target>Impersonation прекратен чрез изход</target></trans-unit>
     </body>
   </file>
 </xliff>

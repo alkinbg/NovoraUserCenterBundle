@@ -1,0 +1,28 @@
+{% trans_default_domain 'NovoraUserCenter' %}
+<section class="uc-panel uc-activity" aria-labelledby="uc-activity-title">
+    <h2 id="uc-activity-title">{{ 'activity.title'|trans }}</h2>
+    <p class="uc-description">{{ 'activity.description'|trans }}</p>
+    <div class="uc-activity-summary">
+        {% include '@NovoraUserCenter/activity/presence.html.twig' with {observation: observation} only %}
+        <span>{{ 'activity.last_seen'|trans }}: {% include '@NovoraUserCenter/activity/last_seen.html.twig' with {observation: observation} only %}</span>
+    </div>
+    {% if history is null %}
+        <p class="uc-muted">{{ 'activity.unavailable'|trans }}</p>
+    {% elseif history is empty %}
+        <p class="uc-muted">{{ 'activity.empty'|trans }}</p>
+    {% else %}
+        <ol class="uc-activity-list">
+            {% for event in history %}
+                <li>
+                    <div>
+                        <span class="uc-activity-kind">{{ ('activity.' ~ event.type)|trans }}</span>
+                        {% if event.actor_id is not null %}
+                            <span class="uc-activity-actor">{{ 'activity.actor'|trans({'%id%': event.actor_id}) }}</span>
+                        {% endif %}
+                    </div>
+                    <time datetime="{{ event.occurred_at|date('c', 'UTC') }}">{{ event.occurred_at|date('Y-m-d H:i:s', 'UTC') }}</time>
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+</section>

@@ -35,6 +35,22 @@
       <trans-unit id="105"><source>action.exit_impersonation</source><target>Exit impersonation</target></trans-unit>
       <trans-unit id="106"><source>action.impersonating</source><target>You are impersonating %user%.</target></trans-unit>
       <trans-unit id="107"><source>action.edit_title</source><target>Edit profile</target></trans-unit>
+      <trans-unit id="200"><source>activity.presence</source><target>Presence</target></trans-unit>
+      <trans-unit id="201"><source>activity.last_seen</source><target>Last activity (UTC)</target></trans-unit>
+      <trans-unit id="202"><source>activity.online</source><target>Online</target></trans-unit>
+      <trans-unit id="203"><source>activity.offline</source><target>Offline</target></trans-unit>
+      <trans-unit id="204"><source>activity.unknown</source><target>Not observed</target></trans-unit>
+      <trans-unit id="205"><source>activity.unavailable</source><target>Unavailable</target></trans-unit>
+      <trans-unit id="206"><source>activity.title</source><target>Security activity</target></trans-unit>
+      <trans-unit id="207"><source>activity.description</source><target>Recent authenticated activity; not a live session guarantee. All times are UTC.</target></trans-unit>
+      <trans-unit id="208"><source>activity.empty</source><target>No recorded events in the retention window.</target></trans-unit>
+      <trans-unit id="209"><source>activity.actor</source><target>Actor ID: %id%</target></trans-unit>
+      <trans-unit id="210"><source>activity.login_succeeded</source><target>Successful login</target></trans-unit>
+      <trans-unit id="211"><source>activity.login_failed</source><target>Failed login</target></trans-unit>
+      <trans-unit id="212"><source>activity.logout</source><target>Logout</target></trans-unit>
+      <trans-unit id="213"><source>activity.impersonation_started</source><target>Impersonation started</target></trans-unit>
+      <trans-unit id="214"><source>activity.impersonation_ended</source><target>Impersonation ended</target></trans-unit>
+      <trans-unit id="215"><source>activity.impersonation_logout</source><target>Impersonation ended by logout</target></trans-unit>
     </body>
   </file>
 </xliff>

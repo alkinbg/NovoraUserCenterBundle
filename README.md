@@ -8,18 +8,19 @@ UserCenter is an experimental, standalone Symfony bundle for account administrat
 
 Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This is a development snapshot, not a released package or an audited security product.
 
-## Current milestone: directory and opt-in account actions
+## Current milestone: directory, account actions and activity
 
 - A configurable grid with database-side pagination, literal search, allowlisted sorting, and optional boolean status filtering.
 - User profiles displaying explicitly approved fields, never a serialized entity.
 - Optional host-owned editing with named Symfony forms, object-level policy and CSRF protection.
 - Optional native Symfony 8.2+ impersonation, POST-only entry and exit, with an explicit target policy and banner.
+- Optional presence and authentication history with stable identity mapping, retention and a dedicated viewing role.
 - Default Doctrine ORM adapter, plus a small `UserDirectoryInterface` for nonstandard data sources.
-- No changes to the host's user entity or database schema.
+- No changes to the host's user entity or user table. The optional activity module creates its own tables on an explicitly configured connection.
 - Dedicated access role, full authentication required, access denied during impersonation, private/non-cacheable responses.
 - Twig templates, a scoped CSS theme, optional host layout, per-column templates, English/Bulgarian translations.
 
-**Not implemented yet:** user creation/deletion, role changes, password workflows, live presence, avatar uploads, persistent security event storage, session management, or risk detection. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md).
+**Not implemented yet:** user creation/deletion, role changes, password workflows, avatar uploads, session management, suspicious traffic or risk detection. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md) and [activity and presence](docs/wiki/Activity-and-Presence.md).
 
 ## Requirements (targeted, pending full integration CI)
 

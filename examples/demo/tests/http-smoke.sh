@@ -6,11 +6,13 @@ export APP_SECRET="$(php -r 'echo bin2hex(random_bytes(32));')"
 export DEMO_PASSWORD="$(php -r 'echo bin2hex(random_bytes(16));')"
 
 # CI and manual checks must use a fresh, disposable checkout; never reset existing data.
-if [[ -e var/demo.sqlite ]]; then
+if [[ -e var/demo.sqlite || -e var/activity.sqlite ]]; then
     echo "Refusing to overwrite an existing demo database." >&2
     exit 1
 fi
 php bin/console demo:seed --no-interaction
+php bin/console novora:activity:maintenance install --no-interaction
+php bin/console novora:activity:maintenance install --no-interaction
 php bin/console assets:install public --no-interaction
 php bin/console lint:container
 php bin/console lint:twig templates
@@ -56,10 +58,14 @@ login admin@example.test "$work/admin.cookies"
 curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users?q=Demo%20Administrator" > "$work/grid.html"
 grep -q 'Demo Administrator' "$work/grid.html"
 grep -q 'uc-avatar' "$work/grid.html"
+grep -q 'uc-presence-online' "$work/grid.html"
+grep -q 'Last activity (UTC)' "$work/grid.html"
 grep -q 'demo.css' "$work/grid.html"
 curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=1" > "$work/profile.html"
 grep -q 'admin@example.test' "$work/profile.html"
 grep -q 'Administration' "$work/profile.html"
+grep -q 'Successful login' "$work/profile.html"
+grep -q 'Security activity' "$work/profile.html"
 if grep -q 'passwordHash' "$work/profile.html"; then
     echo "Credential field exposed in the profile." >&2
     exit 1
@@ -77,6 +83,28 @@ form_field() {
     php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $xpath=new DOMXPath($dom); foreach($xpath->query("//form") as $form){if(!str_contains($form->getAttribute("action"),$argv[2]))continue; foreach($xpath->query(".//input",$form) as $input){if($input->getAttribute("name")===$argv[3]){echo $input->getAttribute("value");exit;}}}exit(1);' "$1" "$2" "$3"
 }
 echo "Checking edit authorization and form validation."
+# A directory-only administrator must not see the activity panel.
+login directory@example.test "$work/directory.cookies"
+curl --silent --show-error --fail --cookie "$work/directory.cookies" "$base/admin/users/detail?id=2" > "$work/directory-profile.html"
+if grep -q 'Security activity' "$work/directory-profile.html"; then
+    echo "Activity exposed without its dedicated permission." >&2
+    exit 1
+fi
+
+failure() {
+    local email="$1" token
+    curl --silent --show-error --fail --cookie-jar "$work/failure.cookies" "$base/login" > "$work/failure.html"
+    token="$(form_field "$work/failure.html" '/login' '_csrf_token')"
+    [[ "$(status --cookie "$work/failure.cookies" --cookie-jar "$work/failure.cookies" --data-urlencode "_username=$email" --data-urlencode '_password=deliberately-invalid-password' --data-urlencode "_csrf_token=$token" "$base/login")" == 302 ]]
+}
+failure viewer@example.test
+failure unknown@example.test
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=2" > "$work/activity-profile.html"
+grep -q 'Successful login' "$work/activity-profile.html"
+grep -q 'Failed login' "$work/activity-profile.html"
+grep -q 'uc-presence-online' "$work/activity-profile.html"
+php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["login_failed", hash("sha256", "2")]); if ((int) $stmt->fetchColumn() !== 1) exit(1);'
+
 edit="$base/admin/users/edit?id=2"
 [[ "$(status --cookie "$work/viewer.cookies" "$edit")" == 403 ]]
 [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/edit?id=1")" == 403 ]]
@@ -115,6 +143,10 @@ if php -r 'require "vendor/autoload.php"; exit(\Symfony\Component\HttpKernel\Ker
     [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=_exit' --data-urlencode '_csrf_token=invalid' "$switch")" == 403 ]]
     [[ "$(status --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" --data-urlencode '_novora_switch_user=_exit' --data-urlencode "_csrf_token=$exit_token" "$switch")" == 302 ]]
     [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 200 ]]
+    curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=2" > "$work/activity-switch.html"
+    grep -q 'Impersonation started' "$work/activity-switch.html"
+    grep -q 'Impersonation ended' "$work/activity-switch.html"
+    grep -q 'Actor ID: 1' "$work/activity-switch.html"
     echo "Native impersonation and exit passed."
 else
     [[ "$(status --cookie "$work/admin.cookies" --data-urlencode '_novora_switch_user=viewer@example.test' "$base/admin/users/switch")" == 404 ]]
@@ -128,4 +160,6 @@ logout_token="$(php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_content
 [[ "$(status --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" --data-urlencode "_csrf_token=$logout_token" "$base/logout")" == 302 ]]
 [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 302 ]]
 
-echo "HTTP smoke passed: directory, authorized edit, invalid inputs, protected accounts, impersonation capability, and logout."
+php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["logout", hash("sha256", "1")]); if ((int) $stmt->fetchColumn() !== 1) exit(1); $stmt->execute(["login_failed", hash("sha256", "unknown@example.test")]); if ((int) $stmt->fetchColumn() !== 0) exit(1);'
+php bin/console novora:activity:maintenance purge --no-interaction
+echo "HTTP smoke passed: directory, account actions, activity history, presence and logout."

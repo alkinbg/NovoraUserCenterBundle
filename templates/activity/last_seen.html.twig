@@ -1,0 +1,8 @@
+{% trans_default_domain 'NovoraUserCenter' %}
+{% if observation is null %}
+    <span class="uc-muted">{{ 'activity.unavailable'|trans }}</span>
+{% elseif observation.last_seen is null %}
+    <span class="uc-muted">—</span>
+{% else %}
+    <time class="uc-last-seen" datetime="{{ observation.last_seen|date('c', 'UTC') }}">{{ observation.last_seen|date('Y-m-d H:i:s', 'UTC') }}</time>
+{% endif %}

@@ -14,6 +14,7 @@ read -r -s -p 'Local demo password (at least 12 characters): ' DEMO_PASSWORD
 echo
 export DEMO_PASSWORD
 php bin/console demo:seed
+php bin/console novora:activity:maintenance install
 unset DEMO_PASSWORD
 php bin/console assets:install public
 php -S 127.0.0.1:8080 -t public
@@ -37,12 +38,14 @@ The demo is intentionally limited to the PHP development server and loopback req
 - CSS overrides in `public/demo.css`, with automatic dark mode.
 - Anonymous and regular-user access denial.
 
-Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. Passwords, roles and account status are not editable in this milestone. Presence, avatar uploads, password workflows, persistent audit storage and risk detection remain planned.
+Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. Passwords, roles and account status are not editable in this milestone. Presence and authentication activity are stored in a separate SQLite database and are visible only to administrators with the activity role. Avatar uploads, password workflows and risk detection remain planned.
 
-The demo requires a fresh synthetic database to seed the new administrator roles; it deliberately does not update an existing database.
+The demo requires a fresh synthetic database to seed the new administrator roles (including ROLE_USER_CENTER_ACTIVITY); it deliberately does not update an existing database.
 
 ## HTTP regression test
 
 Run `bash tests/http-smoke.sh` in a fresh disposable demo checkout with its Composer dependencies installed. The script creates synthetic accounts and a random local-only password, starts the PHP development server, performs real CSRF-protected logins, and checks directory access, search and profile rendering. It refuses to overwrite an existing SQLite database. GitHub Actions runs this check on every change.
 
 The HTML-only preview in the parent directory is a design mockup. This application exercises actual Symfony routes and templates.
+
+The activity database is `var/activity.sqlite`, separate from `var/demo.sqlite`. Sign in as `directory@example.test` with the supplied demo password to verify that ordinary directory administrators cannot see security activity. Sign in as the full administrator to see recorded events. Run `php bin/console novora:activity:maintenance purge` to delete expired rows in the configured source.

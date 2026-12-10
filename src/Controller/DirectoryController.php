@@ -13,6 +13,7 @@ use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Lifecycle\LifecycleAction;
 use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
 use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
+use Novora\UserCenterBundle\Session\SessionAdminAccess;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -32,6 +33,7 @@ final readonly class DirectoryController
         private ?ActivityReader $activity = null,
         private ?AvatarPresenter $avatars = null,
         private ?LifecycleActions $lifecycle = null,
+        private ?SessionAdminAccess $sessionAdmin = null,
     ) {
     }
 
@@ -74,6 +76,7 @@ final readonly class DirectoryController
             'lifecycle_operations' => $this->lifecycle?->available($record) ?? [],
             'avatar' => $this->avatars?->present($record),
             'can_edit' => $this->actions?->canEdit($record) ?? false,
+            'can_view_sessions' => $this->sessionAdmin?->canView($record) ?? false,
             'switch_identifier' => $this->actions?->switchIdentifier($record),
             'activity_visible' => $activityVisible,
             'presence' => $activityVisible ? $this->activity?->presence([$record], $now) : null,

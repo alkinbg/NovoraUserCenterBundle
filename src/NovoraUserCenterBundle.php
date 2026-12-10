@@ -19,6 +19,7 @@ use Novora\UserCenterBundle\Avatar\AvatarPresenter;
 use Novora\UserCenterBundle\Avatar\GravatarProvider;
 use Novora\UserCenterBundle\Avatar\LocalAvatarStore;
 use Novora\UserCenterBundle\Command\ActivityMaintenanceCommand;
+use Novora\UserCenterBundle\Command\SessionMaintenanceCommand;
 use Novora\UserCenterBundle\Controller\AvatarImageController;
 use Novora\UserCenterBundle\Controller\DirectoryController;
 use Novora\UserCenterBundle\Controller\EditController;
@@ -39,6 +40,13 @@ use Novora\UserCenterBundle\Recovery\RecoveryMailer;
 use Novora\UserCenterBundle\Recovery\RecoveryRequestHandler;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
+use Novora\UserCenterBundle\Session\SessionAdminAccess;
+use Novora\UserCenterBundle\Session\SessionConfiguration;
+use Novora\UserCenterBundle\Session\SessionController;
+use Novora\UserCenterBundle\Session\SessionGuard;
+use Novora\UserCenterBundle\Session\SessionRevocationRecorder;
+use Novora\UserCenterBundle\Session\SessionSchema;
+use Novora\UserCenterBundle\Session\SessionStore;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
@@ -101,6 +109,20 @@ final class NovoraUserCenterBundle extends AbstractBundle
                         ->scalarNode('change_handler')->defaultNull()->end()
                         ->scalarNode('rate_limiter')->defaultNull()->end()
                         ->scalarNode('login_route')->defaultNull()->end()
+                    ->end()
+                ->end()
+                ->arrayNode('sessions')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('identity_resolver')->defaultNull()->end()
+                        ->scalarNode('connection')->defaultNull()->end()
+                        ->scalarNode('source')->defaultNull()->end()
+                        ->scalarNode('firewall')->defaultNull()->end()
+                        ->scalarNode('login_route')->defaultNull()->end()
+                        ->scalarNode('admin_policy')->defaultNull()->end()
+                        ->integerNode('idle_timeout')->min(60)->max(2592000)->defaultValue(3600)->end()
+                        ->integerNode('maximum_lifetime')->min(60)->max(2592000)->defaultValue(604800)->end()
+                        ->integerNode('write_interval')->min(10)->max(3600)->defaultValue(60)->end()
+                        ->integerNode('list_limit')->min(1)->max(100)->defaultValue(50)->end()
                     ->end()
                 ->end()
                 ->arrayNode('recovery')->addDefaultsIfNotSet()
@@ -223,6 +245,42 @@ final class NovoraUserCenterBundle extends AbstractBundle
             }
             $activityReader = service(ActivityReader::class);
         }
+        $sessions = $config['sessions'];
+        $sessionAdmin = null;
+        if (null !== $sessions['identity_resolver']) {
+            foreach (['identity_resolver', 'connection', 'source', 'firewall', 'login_route'] as $key) {
+                if (!is_string($sessions[$key]) || '' === trim($sessions[$key])) {
+                    throw new \InvalidArgumentException('Managed sessions require a non-empty '.$key.' setting.');
+                }
+            }
+            $policy = $sessions['admin_policy'];
+            if (null !== $policy && (!is_string($policy) || '' === trim($policy))) {
+                throw new \InvalidArgumentException('Invalid session administration policy.');
+            }
+            $sessionSettings = new SessionConfiguration($sessions['source'], $sessions['firewall'], $sessions['idle_timeout'], $sessions['maximum_lifetime'], $sessions['write_interval'], $sessions['list_limit']);
+            $services->set(SessionConfiguration::class)
+                ->args([$sessionSettings->source, $sessionSettings->firewall, $sessionSettings->idleTimeout, $sessionSettings->maximumLifetime, $sessionSettings->writeInterval, $sessionSettings->listLimit]);
+            $services->set(SessionSchema::class)->args([service($sessions['connection'])]);
+            $services->set(SessionStore::class)->args([service($sessions['connection']), service(SessionConfiguration::class)]);
+            $services->set(SessionMaintenanceCommand::class)
+                ->args([service(SessionSchema::class), service(SessionStore::class)])->tag('console.command');
+            $services->set(SessionGuard::class)
+                ->args([service(SessionConfiguration::class), service(SessionStore::class), service($sessions['identity_resolver']), service('security.firewall.map'), service('security.token_storage'), service('security.authentication.trust_resolver'), service('router'), $sessions['login_route'], service('logger')->nullOnInvalid()])
+                ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'beforeFirewall', 'priority' => 10])
+                ->tag('kernel.event_listener', ['event' => KernelEvents::REQUEST, 'method' => 'afterFirewall', 'priority' => 0])
+                ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'method' => 'response', 'priority' => 9])
+                ->tag('kernel.event_listener', ['event' => LoginSuccessEvent::class, 'method' => 'loginSucceeded', 'priority' => -64, 'dispatcher' => 'security.event_dispatcher.'.$sessionSettings->firewall])
+                ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'logout', 'priority' => 64, 'dispatcher' => 'security.event_dispatcher.'.$sessionSettings->firewall])
+                ->tag('kernel.event_listener', ['event' => SecurityEvents::SWITCH_USER, 'method' => 'switched', 'priority' => 64]);
+            $services->set(SessionAdminAccess::class)
+                ->args([service(AccountActions::class), service('security.authorization_checker'), null === $policy ? null : service($policy)]);
+            $sessionAdmin = service(SessionAdminAccess::class);
+            $services->set(SessionRevocationRecorder::class)
+                ->args([null === $activityReader ? null : service(ActivityStore::class), service('logger')->nullOnInvalid()]);
+            $services->set(SessionController::class)
+                ->args([service('novora_user_center.configuration'), service(SessionConfiguration::class), service(SessionGuard::class), service(SessionStore::class), service($sessions['identity_resolver']), $sessionAdmin, service(SessionRevocationRecorder::class), service(UserDirectoryInterface::class), service(AccountActions::class), service('security.authorization_checker'), service('security.csrf.token_manager'), service('router'), service('twig')])
+                ->tag('controller.service_arguments');
+        }
         $password = $config['password'];
         if ($password['min_length'] > $password['max_length']) {
             throw new \InvalidArgumentException('Password minimum length cannot exceed maximum length.');
@@ -328,7 +386,7 @@ final class NovoraUserCenterBundle extends AbstractBundle
             ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service(AccountActions::class), service(LifecycleActions::class), service(LifecycleActivityRecorder::class), service('twig'), service('security.firewall.map'), $lifecycleRef, null === $lifecycleRef ? null : service('security.csrf.token_manager')])
             ->tag('controller.service_arguments');
         $services->set(DirectoryController::class)
-            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader, $avatarPresenter, service(LifecycleActions::class)])
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader, $avatarPresenter, service(LifecycleActions::class), $sessionAdmin])
             ->tag('controller.service_arguments');
     }
 

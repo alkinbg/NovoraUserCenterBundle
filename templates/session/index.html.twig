@@ -1,0 +1,75 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        {% if target is not null %}
+            <a class="uc-back" href="{{ path('novora_user_center_show', {id: target.id}) }}">← {{ 'directory.profile'|trans }}</a>
+        {% endif %}
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                <h1 id="uc-title">{{ (target is null ? 'sessions.own' : 'sessions.title')|trans }}</h1>
+                <p class="uc-description">{{ 'sessions.description'|trans }}</p>
+            </div>
+            {% if can_revoke %}
+                <form method="post" action="{{ action }}">
+                    <input type="hidden" name="operation" value="others">
+                    <input type="hidden" name="_token" value="{{ bulk_token }}">
+                    <button class="uc-button uc-danger" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m11-8h6v16h-6"/></svg>{{ (self_target ? 'sessions.revoke_others' : 'sessions.revoke_all')|trans }}</button>
+                </form>
+            {% endif %}
+        </header>
+        {% if target is not null %}
+            <div class="uc-panel uc-profile uc-lifecycle-target">
+                <h2>{{ 'lifecycle.target'|trans }}</h2>
+                <dl>
+                    {% for column in configuration.columns %}
+                        <div class="uc-profile-field"><dt>{{ column.label|trans }}</dt><dd>{% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: target.values[column.key] ?? null} only %}</dd></div>
+                    {% endfor %}
+                </dl>
+            </div>
+        {% endif %}
+        {% block session_list %}
+            <div class="uc-panel uc-session-list">
+                <div class="uc-session-list-heading">
+                    <h2>{{ 'sessions.active'|trans }}</h2>
+                    <span class="uc-tag">{{ 'sessions.limit'|trans({'%limit%': limit}) }}</span>
+                </div>
+                {% for entry in entries %}
+                    {% set session = entry.record %}
+                    <article class="uc-session-row">
+                        <span class="uc-session-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                                {% if session.client.device == 'Mobile' %}<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M10 18h4"/>
+                                {% elseif session.client.device == 'Tablet' %}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M11 18h2"/>
+                                {% else %}<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/>{% endif %}
+                            </svg>
+                        </span>
+                        <div class="uc-session-details">
+                            <strong>{{ session.client.browser }} · {{ session.client.platform }}</strong>
+                            {% if entry.current %}<span class="uc-tag uc-session-current">{{ 'sessions.current'|trans }}</span>{% endif %}
+                            <p>{{ ('sessions.device.' ~ session.client.device|lower)|trans }}</p>
+                            <dl>
+                                <div><dt>{{ 'sessions.created'|trans }}</dt><dd>{{ session.createdAt|date('Y-m-d H:i:s', 'UTC') }}</dd></div>
+                                <div><dt>{{ 'sessions.last_seen'|trans }}</dt><dd>{{ session.lastSeen|date('Y-m-d H:i:s', 'UTC') }}</dd></div>
+                                <div><dt>{{ 'sessions.expires'|trans }}</dt><dd>{{ session.expiresAt|date('Y-m-d H:i:s', 'UTC') }}</dd></div>
+                            </dl>
+                        </div>
+                        {% if entry.token is not null %}
+                            <form method="post" action="{{ action }}">
+                                <input type="hidden" name="operation" value="one">
+                                <input type="hidden" name="reference" value="{{ session.reference }}">
+                                <input type="hidden" name="_token" value="{{ entry.token }}">
+                                <button class="uc-button" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m11-8h6v16h-6"/></svg>{{ 'sessions.revoke'|trans }}</button>
+                            </form>
+                        {% endif %}
+                    </article>
+                {% else %}
+                    <p class="uc-description">{{ 'sessions.empty'|trans }}</p>
+                {% endfor %}
+            </div>
+        {% endblock %}
+        <p class="uc-description uc-session-note">{{ 'sessions.note'|trans({'%seconds%': idle_timeout}) }}</p>
+    </section>
+{% endblock %}

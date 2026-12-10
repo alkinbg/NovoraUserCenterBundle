@@ -15,3 +15,7 @@ The opt-in activity module uses a dedicated viewing role, explicit firewall and 
 ## Lifecycle writes
 
 Creation, role assignment, enable/disable and deletion are independently opt-in. The bundle requires a dedicated permission, full authentication, a stateful firewall, no impersonation, an object-level host policy, per-operation/target CSRF and a named validated form. Deletion also requires explicit confirmation. The host must enforce permission and tenant scope again inside a serialized write transaction, restrict delegated roles and protect the last usable administrator. No generic role/property writes or universal session revocation are provided. See [User Lifecycle and Roles](User-Lifecycle.md).
+
+## Managed sessions
+
+The optional registry is an enforcement mechanism for a selected stateful interactive firewall, not merely activity telemetry. It rejects revoked, expired and missing registered sessions before the firewall can process their requests, verifies authenticated ownership before controllers, and guards native impersonation transitions. It fails closed when verification is unavailable. Session references are distinct from PHP session IDs and cannot authenticate a client. Do not share the selected security context with an unguarded firewall, use automatic remember-me authentication, or assume API tokens are covered. Review the [deployment contract](Session-Management.md), including forced sign-in on activation, shared consistent storage and session locking, custom request listeners, trusted host policies and independent integration tests.

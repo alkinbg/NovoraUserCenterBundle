@@ -8,7 +8,7 @@ UserCenter is an experimental, standalone Symfony bundle for account administrat
 
 Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This is a development snapshot, not a released package or an audited security product.
 
-## Current milestone: directory, account actions, activity, passwords, recovery, avatars and lifecycle
+## Current milestone: directory, account actions, activity, passwords, recovery, avatars, lifecycle and sessions
 
 - A configurable grid with database-side pagination, literal search, allowlisted sorting, and optional boolean status filtering.
 - User profiles displaying explicitly approved fields, never a serialized entity.
@@ -17,14 +17,15 @@ Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This 
 - Optional presence and authentication history with stable identity mapping, retention and a dedicated viewing role.
 - Reusable password policy, opt-in self-service password changes, observed password history and explicit host recovery integration.
 - Optional complete password recovery using SymfonyCasts reset tokens, asynchronous requests, Symfony Mailer and the shared password policy.
+- Optional managed stateful browser sessions, client labels, idle/absolute expiry and enforceable per-session or bulk revocation.
 - Optional avatar display with initials, private local image uploads, custom providers and opt-in Gravatar.
 - Opt-in user creation, role assignment, activation, deactivation and confirmed deletion through explicit host lifecycle policies.
 - Default Doctrine ORM adapter, plus a small `UserDirectoryInterface` for nonstandard data sources.
-- No changes to the host's user entity or user table. The optional activity module creates its own tables on an explicitly configured connection.
+- No changes to the host's user entity or user table. The optional activity and managed-session modules use separate tables on explicitly configured DBAL connections.
 - Dedicated access role, full authentication required, access denied during impersonation, private/non-cacheable responses.
 - Twig templates, a scoped CSS theme, optional host layout, per-column templates, English/Bulgarian translations.
 
-**Not implemented yet:** administrative password changes, session management, suspicious traffic or risk detection. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md) and [activity and presence](docs/wiki/Activity-and-Presence.md). See [password management](docs/wiki/Password-Management.md) for shared policy and existing-flow hooks. See [password recovery](docs/wiki/Password-Recovery.md) for the complete optional recovery workflow. See [avatar management](docs/wiki/Avatar-Management.md) for provider and upload options. See [user lifecycle](docs/wiki/User-Lifecycle.md) for role delegation, transactional policies and separate operation permissions.
+**Not implemented yet:** administrative password changes, suspicious traffic or risk detection. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md) and [activity and presence](docs/wiki/Activity-and-Presence.md). See [password management](docs/wiki/Password-Management.md) for shared policy and existing-flow hooks. See [password recovery](docs/wiki/Password-Recovery.md) for the complete optional recovery workflow. See [avatar management](docs/wiki/Avatar-Management.md) for provider and upload options. See [user lifecycle](docs/wiki/User-Lifecycle.md) for role delegation, transactional policies and separate operation permissions. See [session management](docs/wiki/Session-Management.md) for enforcement scope and deployment requirements.
 
 ## Requirements (targeted, pending full integration CI)
 

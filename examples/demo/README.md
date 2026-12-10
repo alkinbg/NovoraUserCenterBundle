@@ -15,6 +15,7 @@ echo
 export DEMO_PASSWORD
 php bin/console demo:seed
 php bin/console novora:activity:maintenance install
+php bin/console novora:sessions:maintenance install
 php bin/console messenger:setup-transports
 unset DEMO_PASSWORD
 php bin/console assets:install public
@@ -62,3 +63,7 @@ The full administrator can create a regular user with an initial password satisf
 ## Password recovery
 
 Use Forgot your password? on the signed-out login page and request a link for `viewer@example.test`. In another terminal, with the same APP_SECRET, run `php bin/console messenger:consume novora_recovery --limit=1 --time-limit=15`. The demo never sends network mail; it writes the HTML and text bodies into a private `var/mailbox/message-*` fixture. Read the local text body and use the `/reset-password/verify?token=...` path on your loopback server instead of the synthetic configured origin `https://demo.example.test`. Do not publish mailbox files, links or request logs. The reset token is one-time, expires after one hour and is bound to the account's current credential/address state. Administrator accounts are excluded by demo policy. Request rows and password writes share the SQLite transaction and lifecycle guard. The smoke test exercises the real worker, token storage and reset routes. No real SMTP delivery is tested. For a fresh demo, seed and set up transports before using the workflow; do not overwrite an existing demo database.
+
+## Managed sessions
+
+The demo enables the registry for its interactive main firewall. Open My sessions while signed in, or Managed sessions on a user profile as the full administrator. Sign in using two independent browser profiles to exercise individual or bulk revocation. A revoked managed browser is signed out and redirected to the local sign-in route on its next request. The demo policy permits administrative revocation only for ordinary accounts. The current session is protected from its own revocation controls; use the normal logout link instead. Registry storage lives in the activity SQLite database, on a connection independent of account writes. Install the table before starting the application, and use a fresh disposable checkout after updating demo fixtures. Run novora:sessions:maintenance purge to remove ended/expired records. The registry does not store raw session IDs, IP addresses, or complete user-agent strings. The device labels are untrusted approximations, not unique physical device fingerprints.

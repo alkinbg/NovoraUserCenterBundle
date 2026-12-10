@@ -109,6 +109,26 @@
       <trans-unit id="611"><source>recovery.email.intro</source><target>A password reset was requested for your account. Use the link below to choose a new password.</target></trans-unit>
       <trans-unit id="612"><source>recovery.email.expires</source><target>This link expires at %time% UTC.</target></trans-unit>
       <trans-unit id="613"><source>recovery.email.ignore</source><target>If you did not request this, you can ignore this message. Your password has not been changed.</target></trans-unit>
+      <trans-unit id="700"><source>sessions.title</source><target>Managed sessions</target></trans-unit>
+      <trans-unit id="701"><source>sessions.own</source><target>My sessions</target></trans-unit>
+      <trans-unit id="702"><source>sessions.description</source><target>Review active managed sign-ins and revoke access you no longer need.</target></trans-unit>
+      <trans-unit id="703"><source>sessions.active</source><target>Active managed sign-ins</target></trans-unit>
+      <trans-unit id="704"><source>sessions.current</source><target>Current session</target></trans-unit>
+      <trans-unit id="705"><source>sessions.created</source><target>Signed in (UTC)</target></trans-unit>
+      <trans-unit id="706"><source>sessions.last_seen</source><target>Last activity (UTC)</target></trans-unit>
+      <trans-unit id="707"><source>sessions.expires</source><target>Maximum expiry (UTC)</target></trans-unit>
+      <trans-unit id="708"><source>sessions.revoke</source><target>Revoke session</target></trans-unit>
+      <trans-unit id="709"><source>sessions.revoke_others</source><target>Revoke all other sessions</target></trans-unit>
+      <trans-unit id="710"><source>sessions.empty</source><target>No active managed sessions were found.</target></trans-unit>
+      <trans-unit id="711"><source>sessions.limit</source><target>Showing up to %limit%</target></trans-unit>
+      <trans-unit id="712"><source>sessions.note</source><target>Client labels are approximate. Idle expiry: %seconds% seconds. Revocation takes effect on the next managed request, not on requests already running.</target></trans-unit>
+      <trans-unit id="713"><source>sessions.device.desktop</source><target>Desktop</target></trans-unit>
+      <trans-unit id="714"><source>sessions.device.mobile</source><target>Mobile</target></trans-unit>
+      <trans-unit id="715"><source>sessions.device.tablet</source><target>Tablet</target></trans-unit>
+      <trans-unit id="716"><source>sessions.device.unknown</source><target>Unknown device</target></trans-unit>
+      <trans-unit id="717"><source>activity.session_revoked</source><target>Session revoked</target></trans-unit>
+      <trans-unit id="718"><source>activity.session_others_revoked</source><target>Other sessions revoked</target></trans-unit>
+      <trans-unit id="719"><source>sessions.revoke_all</source><target>Revoke all sessions</target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -109,6 +109,26 @@
       <trans-unit id="611"><source>recovery.email.intro</source><target>За вашия акаунт е заявено възстановяване на паролата. Използвайте връзката по-долу, за да изберете нова парола.</target></trans-unit>
       <trans-unit id="612"><source>recovery.email.expires</source><target>Връзката е валидна до %time% UTC.</target></trans-unit>
       <trans-unit id="613"><source>recovery.email.ignore</source><target>Ако не сте заявили възстановяване, игнорирайте съобщението. Паролата ви не е променена.</target></trans-unit>
+      <trans-unit id="700"><source>sessions.title</source><target>Управлявани сесии</target></trans-unit>
+      <trans-unit id="701"><source>sessions.own</source><target>Моите сесии</target></trans-unit>
+      <trans-unit id="702"><source>sessions.description</source><target>Прегледайте управляваните влизания и прекратете ненужния достъп.</target></trans-unit>
+      <trans-unit id="703"><source>sessions.active</source><target>Активни управлявани влизания</target></trans-unit>
+      <trans-unit id="704"><source>sessions.current</source><target>Текуща сесия</target></trans-unit>
+      <trans-unit id="705"><source>sessions.created</source><target>Влизане (UTC)</target></trans-unit>
+      <trans-unit id="706"><source>sessions.last_seen</source><target>Последна активност (UTC)</target></trans-unit>
+      <trans-unit id="707"><source>sessions.expires</source><target>Крайна валидност (UTC)</target></trans-unit>
+      <trans-unit id="708"><source>sessions.revoke</source><target>Прекрати сесията</target></trans-unit>
+      <trans-unit id="709"><source>sessions.revoke_others</source><target>Прекрати всички останали сесии</target></trans-unit>
+      <trans-unit id="710"><source>sessions.empty</source><target>Няма активни управлявани сесии.</target></trans-unit>
+      <trans-unit id="711"><source>sessions.limit</source><target>Показани до %limit%</target></trans-unit>
+      <trans-unit id="712"><source>sessions.note</source><target>Данните за устройството са приблизителни. Неактивност: %seconds% секунди. Прекратяването действа при следваща управлявана заявка, не върху вече изпълнявани заявки.</target></trans-unit>
+      <trans-unit id="713"><source>sessions.device.desktop</source><target>Компютър</target></trans-unit>
+      <trans-unit id="714"><source>sessions.device.mobile</source><target>Телефон</target></trans-unit>
+      <trans-unit id="715"><source>sessions.device.tablet</source><target>Таблет</target></trans-unit>
+      <trans-unit id="716"><source>sessions.device.unknown</source><target>Неизвестно устройство</target></trans-unit>
+      <trans-unit id="717"><source>activity.session_revoked</source><target>Прекратена сесия</target></trans-unit>
+      <trans-unit id="718"><source>activity.session_others_revoked</source><target>Прекратени останали сесии</target></trans-unit>
+      <trans-unit id="719"><source>sessions.revoke_all</source><target>Прекрати всички сесии</target></trans-unit>
     </body>
   </file>
 </xliff>

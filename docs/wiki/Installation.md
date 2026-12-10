@@ -4,7 +4,7 @@ This project has no stable Packagist release. Use a disposable Symfony developme
 
 ## Requirements
 
-PHP 8.4 or newer, Symfony 7.4 or 8.1+, Doctrine ORM 3, DoctrineBundle 2.14+ or 3.x, Twig and the Symfony translator. The CI matrix defines tested targets; declared constraints are not a certification of compatibility.
+PHP 8.4 or newer, Symfony 7.4 or 8.1+, Doctrine ORM 3, DBAL 3.10+ or 4.x, DoctrineBundle 2.14+ or 3.x, Twig and the Symfony translator. The CI matrix defines tested targets; declared constraints are not a certification of compatibility.
 
 ## Install from a local checkout
 

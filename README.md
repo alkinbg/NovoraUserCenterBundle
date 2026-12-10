@@ -21,7 +21,7 @@ Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This 
 
 ## Requirements (targeted, pending full integration CI)
 
-PHP 8.4+, Symfony 7.4 or 8.1+, Doctrine ORM 3, DoctrineBundle 2.14+ or 3.x, Twig. The CI matrix targets the maintained Symfony 7.4, 8.1 and 8.2 branches, including a lowest-dependency job. No Redis, Node.js, CDN, or extra service is required. Doctrine is currently a Composer dependency even when using a custom adapter. The default adapter supports single integer/string/guid mapped identifiers (including UUID/ULID stored as strings); use a custom adapter for composite keys, native custom UUID/ULID DBAL types, associations, LDAP, external APIs, or tenant-scoped directories.
+PHP 8.4+, Symfony 7.4 or 8.1+, Doctrine ORM 3, DBAL 3.10+ or 4.x, DoctrineBundle 2.14+ or 3.x, Twig. The CI matrix targets the maintained Symfony 7.4, 8.1 and 8.2 branches, including a lowest-dependency job. No Redis, Node.js, CDN, or extra service is required. Doctrine is currently a Composer dependency even when using a custom adapter. The default adapter supports single integer/string/guid mapped identifiers (including UUID/ULID stored as strings); use a custom adapter for composite keys, native custom UUID/ULID DBAL types, associations, LDAP, external APIs, or tenant-scoped directories.
 
 ## Installation from this source checkout
 

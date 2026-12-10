@@ -23,6 +23,7 @@ use Symfony\Component\Form\Forms;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
@@ -113,7 +114,7 @@ final class RecoveryControllerTest extends TestCase
         try {
             $this->controller(queue: $queue)->request($request);
             self::fail('Invalid CSRF accepted.');
-        } catch (AccessDeniedException) {
+        } catch (AccessDeniedHttpException) {
             self::assertTrue(true);
         }
 

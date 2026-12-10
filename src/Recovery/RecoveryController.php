@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
@@ -215,10 +216,10 @@ final readonly class RecoveryController
         $submitted = $request->request->all()[$name] ?? null;
         $token = is_array($submitted) ? ($submitted['_token'] ?? null) : null;
         if (!is_string($token) || !$this->csrf->isTokenValid(new CsrfToken($tokenId, $token))) {
-            throw new AccessDeniedException('Invalid CSRF token.');
+            throw new AccessDeniedHttpException('Invalid CSRF token.');
         }
         if ([$name] !== array_keys($request->request->all()) || [] !== $request->files->all()) {
-            throw new AccessDeniedException('Unexpected recovery input.');
+            throw new AccessDeniedHttpException('Unexpected recovery input.');
         }
     }
 

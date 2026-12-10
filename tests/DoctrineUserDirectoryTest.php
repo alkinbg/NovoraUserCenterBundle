@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Novora\UserCenterBundle\Tests;
+
+use Doctrine\DBAL\DriverManager;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\ORMSetup;
+use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
+use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
+use Novora\UserCenterBundle\Directory\DirectoryQuery;
+use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
+use Novora\UserCenterBundle\Tests\Fixtures\Account;
+use Novora\UserCenterBundle\Tests\Fixtures\Employee;
+use PHPUnit\Framework\TestCase;
+
+final class DoctrineUserDirectoryTest extends TestCase
+{
+    private EntityManager $manager;
+    private ManagerRegistry $registry;
+
+    protected function setUp(): void
+    {
+        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->manager = new EntityManager($connection, ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true));
+        (new SchemaTool($this->manager))->createSchema([$this->manager->getClassMetadata(Account::class), $this->manager->getClassMetadata(Employee::class)]);
+        $this->registry = $this->createStub(ManagerRegistry::class);
+        $this->registry->method('getManagerForClass')->willReturn($this->manager);
+        foreach ([
+            new Account(1, 'alice@example.test', 'Alice', true, ['ROLE_USER']),
+            new Account(2, 'bob@example.test', 'Bob', false, ['ROLE_USER']),
+            new Account(3, 'percent@example.test', '100% literal', true, ['ROLE_ADMIN']),
+            new Employee('bd977ca9-946f-4ad0-91ce-135dd1c39380', '10482', 'Maria Petrova', true, 'Logistics'),
+        ] as $entity) {
+            $this->manager->persist($entity);
+        }
+        $this->manager->flush();
+        $this->manager->clear();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->manager->close();
+        $this->manager->getConnection()->close();
+    }
+
+    public function testIntegerDirectoryWithFiltersPaginationAndExplicitProjection(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'email' => ['label' => 'Email', 'searchable' => true, 'sortable' => true],
+            'name' => ['field' => 'fullName', 'label' => 'Name', 'searchable' => true, 'sortable' => true],
+            'status' => ['field' => 'enabled', 'label' => 'Status', 'type' => 'boolean'],
+            'roles' => ['label' => 'Roles', 'type' => 'list'],
+        ], 2, 'status');
+        $directory = new DoctrineUserDirectory($this->registry, Account::class, $config);
+        $page = $directory->search(DirectoryQuery::fromInput(['sort' => 'email', 'direction' => 'asc'], $config));
+        self::assertSame(3, $page->total);
+        self::assertCount(2, $page->items);
+        self::assertSame('1', $page->items[0]->id);
+        self::assertSame(['email', 'name', 'status', 'roles'], array_keys($page->items[0]->values));
+        self::assertSame(['ROLE_USER'], $page->items[0]->values['roles']);
+        self::assertTrue($page->items[0]->values['status']);
+        $disabled = $directory->search(DirectoryQuery::fromInput(['status' => 'disabled'], $config));
+        self::assertSame(1, $disabled->total);
+        self::assertFalse($disabled->items[0]->values['status']);
+        self::assertSame('2', $disabled->items[0]->id);
+        $literal = $directory->search(DirectoryQuery::fromInput(['q' => '%'], $config));
+        self::assertSame(1, $literal->total);
+        self::assertSame('3', $literal->items[0]->id);
+        self::assertSame(2, $directory->search(DirectoryQuery::fromInput(['page' => 999], $config))->page);
+        self::assertSame('Bob', $directory->find('2')?->values['name']);
+        self::assertNull($directory->find('2 OR 1=1'));
+        self::assertNull($directory->find('999999999999999999999'));
+        self::assertNull($directory->find('999'));
+    }
+
+    public function testCompletelyDifferentMappedUserWithStringIdentifier(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'number' => ['field' => 'personnelNumber', 'label' => 'Number', 'searchable' => true],
+            'name' => ['field' => 'displayName', 'label' => 'Name'],
+            'department' => ['label' => 'Department'],
+            'status' => ['field' => 'active', 'label' => 'Status', 'type' => 'boolean'],
+        ], 25, 'status');
+        $directory = new DoctrineUserDirectory($this->registry, Employee::class, $config);
+        $page = $directory->search(DirectoryQuery::fromInput(['q' => '10482'], $config));
+        self::assertSame(1, $page->total);
+        self::assertSame('bd977ca9-946f-4ad0-91ce-135dd1c39380', $page->items[0]->id);
+        self::assertSame('Logistics', $directory->find($page->items[0]->id)?->values['department']);
+    }
+}

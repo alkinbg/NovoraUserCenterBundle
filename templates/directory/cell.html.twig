@@ -1,0 +1,12 @@
+{% trans_default_domain 'NovoraUserCenter' %}
+{% if value is null %}
+    <span class="uc-muted" aria-label="{{ 'directory.unknown'|trans }}">—</span>
+{% elseif column.type == 'boolean' %}
+    <span class="uc-status {{ value ? 'uc-status-active' : 'uc-status-disabled' }}"><span class="uc-status-dot" aria-hidden="true"></span>{{ (value ? 'directory.active' : 'directory.disabled')|trans }}</span>
+{% elseif column.type == 'datetime' %}
+    <time datetime="{{ value|date('c') }}">{{ value|date('Y-m-d H:i') }}</time>
+{% elseif column.type == 'list' %}
+    <span class="uc-tags">{% for item in value %}<span class="uc-tag">{{ item }}</span>{% else %}<span class="uc-muted">—</span>{% endfor %}</span>
+{% else %}
+    {{ value }}
+{% endif %}

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+/.github export-ignore
+/tests export-ignore
+/examples export-ignore
+/AGENTS.md export-ignore
+/.editorconfig export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/phpunit.xml.dist export-ignore

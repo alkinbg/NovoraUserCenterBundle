@@ -1,5 +1,105 @@
 # Novora UserCenter for Symfony
 
-Your user model. Your rules. Your interface.
+[![CI](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![PHP](https://img.shields.io/badge/PHP-8.4%2B-777bb4.svg)](composer.json)
 
-Experimental Symfony user administration and account security bundle. Initial development is in progress; not a production release.
+**Your user model. Your rules. Your interface.**
+
+UserCenter is an experimental, standalone Symfony bundle for account administration and security visibility. It does not own your users, replace Symfony Security, or require EasyAdmin/Sonata.
+
+Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This is a development snapshot, not a released package or an audited security product.
+
+## Current milestone: read-only user directory
+
+- A configurable grid with database-side pagination, literal search, allowlisted sorting, and optional boolean status filtering.
+- Read-only user profiles displaying explicitly approved fields, never a serialized entity.
+- Default Doctrine ORM adapter, plus a small `UserDirectoryInterface` for nonstandard data sources.
+- No changes to the host's user entity or database schema.
+- Dedicated access role, full authentication required, access denied during impersonation, private/non-cacheable responses.
+- Twig templates, a scoped CSS theme, optional host layout, per-column templates, English/Bulgarian translations.
+
+**Not implemented yet:** user creation/editing/deletion, password workflows, role changes, impersonation controls, live presence, avatars with upload, security event storage, session management, or risk detection. The directory is deliberately read-only while the adapter and authorization boundaries are validated.
+
+## Requirements (targeted, pending full integration CI)
+
+PHP 8.4+, Symfony 7.4 or 8.1+, Doctrine ORM 3, Twig. The CI matrix targets the maintained Symfony 7.4, 8.1 and 8.2 branches, including a lowest-dependency job. No Redis, Node.js, CDN, or extra service is required. Doctrine is currently a Composer dependency even when using a custom adapter. The default adapter supports single integer/string/guid mapped identifiers (including UUID/ULID stored as strings); use a custom adapter for composite keys, native custom UUID/ULID DBAL types, associations, LDAP, external APIs, or tenant-scoped directories.
+
+## Installation from this source checkout
+
+There is no published Packagist release yet. In your existing Symfony application, after extracting/cloning this bundle:
+
+```bash
+composer config repositories.novora-user-center path /absolute/path/to/NovoraUserCenterBundle
+composer require alkinbg/novora-user-center-bundle:@dev
+```
+
+Register the bundle in `config/bundles.php` if Flex did not register it:
+
+```php
+Novora\UserCenterBundle\NovoraUserCenterBundle::class => ['all' => true],
+```
+
+Copy `examples/novora_user_center.yaml` into `config/packages/novora_user_center.yaml`. Explicitly configure the class and the columns for your existing model. All configured fields are visible to authorized administrators; never configure credentials or confidential fields.
+
+Import routes only where the existing application has a suitable authenticated firewall:
+
+```yaml
+# config/routes/novora_user_center.yaml
+novora_user_center:
+    resource: '@NovoraUserCenterBundle/config/routes.php'
+    prefix: /admin
+```
+
+Grant the dedicated `ROLE_USER_CENTER_ADMIN` only to authorized administrators. The host remains responsible for authentication, role assignment, and firewall configuration. Ensure Twig and the Symfony translator are enabled in the host application. Then install static assets and check configuration:
+
+```bash
+php bin/console assets:install public
+php bin/console lint:container
+php bin/console debug:router novora_user_center_index
+```
+
+Open `/admin/users`. Do not deploy to production until the integration and access-control tests pass in your actual application. Existing reverse-proxy and application logs may record search query strings; apply your privacy and retention policy.
+
+## Customization
+
+```yaml
+novora_user_center:
+    user_class: App\Entity\Employee
+    access_role: ROLE_USER_CENTER_ADMIN
+    status_column: enabled
+    columns:
+        number:
+            field: personnelNumber
+            label: Employee number
+            searchable: true
+            sortable: true
+        name:
+            field: displayName
+            label: Name
+            sortable: true
+        enabled:
+            field: active
+            label: Account status
+            type: boolean
+    design:
+        theme: auto
+```
+
+Choose a theme, provide your own layout, add or remove columns, or override Twig templates. See [documentation](docs/index.md), [design guide](docs/design.md), [wiki handbook](docs/wiki/Home.md) and [roadmap](docs/roadmap.md). Open `examples/preview.html` for a standalone, interactive mock-data UI preview; it is not a running Symfony application.
+
+## Development and testing
+
+```bash
+composer install
+composer smoke
+composer test
+```
+
+`tests/smoke.php` runs without Composer and tests the pure PHP contracts. The PHPUnit suite includes real SQLite ORM integration fixtures for two differently named entities, controller authorization checks, and Twig rendering tests. These integration tests require installed dependencies and `pdo_sqlite`. CI is configured but has not yet been executed against this snapshot. See [verification](docs/verification.md).
+
+## Security
+
+See [SECURITY.md](SECURITY.md). Prefer existing Symfony components over new authentication or cryptographic code. Security-sensitive changes must have explicit regression tests. No credentials, real user records, or third-party source files are included in this repository.
+
+## License
+
+MIT. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

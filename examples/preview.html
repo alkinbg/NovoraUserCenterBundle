@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UserCenter - design preview</title>
+<style>
+/* UserCenter: namespaced, dependency-free design tokens. Override on .uc. */
+.uc-standalone{margin:0;background:#f5f7fb;min-height:100vh;}
+.uc{--uc-bg:#f5f7fb;--uc-surface:#fff;--uc-surface-alt:#f8fafc;--uc-text:#182337;--uc-muted:#5b687d;--uc-border:#dde4ed;--uc-primary:#334ec9;--uc-on-primary:#fff;--uc-primary-hover:#293da5;--uc-focus:#4362e8;--uc-success-bg:#e9f8ef;--uc-success-text:#166439;--uc-disabled-bg:#eef1f5;--uc-disabled-text:#526074;--uc-radius:14px;--uc-control-radius:9px;--uc-shadow:0 12px 36px rgba(27,39,66,.055);--uc-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--uc-space:20px;--uc-max-width:1280px;color:var(--uc-text);background:var(--uc-bg);font-family:var(--uc-font);font-size:14px;line-height:1.55;max-width:var(--uc-max-width);margin-inline:auto;padding:clamp(16px,4vw,48px);border-radius:var(--uc-radius);color-scheme:light;}
+.uc[data-uc-theme="dark"]{--uc-bg:#121925;--uc-surface:#1c2635;--uc-surface-alt:#202c3d;--uc-text:#eef3fb;--uc-muted:#b0bfd3;--uc-border:#354459;--uc-primary:#a6b8ff;--uc-on-primary:#14224c;--uc-primary-hover:#c1cdff;--uc-focus:#a6b8ff;--uc-success-bg:#204b39;--uc-success-text:#b7f4ce;--uc-disabled-bg:#344255;--uc-disabled-text:#d6dfed;--uc-shadow:none;color-scheme:dark;}
+@media (prefers-color-scheme:dark){.uc[data-uc-theme="auto"]{--uc-bg:#121925;--uc-surface:#1c2635;--uc-surface-alt:#202c3d;--uc-text:#eef3fb;--uc-muted:#b0bfd3;--uc-border:#354459;--uc-primary:#a6b8ff;--uc-on-primary:#14224c;--uc-primary-hover:#c1cdff;--uc-focus:#a6b8ff;--uc-success-bg:#204b39;--uc-success-text:#b7f4ce;--uc-disabled-bg:#344255;--uc-disabled-text:#d6dfed;--uc-shadow:none;color-scheme:dark;}.uc-standalone:has(.uc[data-uc-theme="auto"]){background:#121925;}}
+.uc-standalone:has(.uc[data-uc-theme="dark"]){background:#121925;}
+.uc *,.uc *::before,.uc *::after{box-sizing:border-box;}
+.uc :where(a,button,input,select,[tabindex]):focus-visible{outline:2px solid var(--uc-focus);outline-offset:3px;}
+.uc a{color:inherit;text-decoration:none;}
+.uc-header{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--uc-space);margin-bottom:26px;flex-wrap:wrap;}
+.uc-eyebrow{font-weight:650;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--uc-muted);margin:0 0 8px;}
+.uc h1{font-size:clamp(25px,3vw,36px);line-height:1.15;letter-spacing:-.035em;margin:0;font-weight:720;}
+.uc-description{color:var(--uc-muted);margin:10px 0 0;}
+.uc-stat{padding:10px 18px;border:1px solid var(--uc-border);background:var(--uc-surface);border-radius:var(--uc-radius);min-width:132px;}
+.uc-stat-label{display:block;color:var(--uc-muted);font-size:12px;}
+.uc-stat strong{font-size:25px;line-height:1.35;letter-spacing:-.04em;font-variant-numeric:tabular-nums;}
+.uc-panel{background:var(--uc-surface);border:1px solid var(--uc-border);border-radius:var(--uc-radius);box-shadow:var(--uc-shadow);min-width:0;}
+.uc-filters{display:flex;align-items:flex-end;gap:12px;padding:var(--uc-space);flex-wrap:wrap;}
+.uc-filters:empty{display:none;}
+.uc-field{display:flex;flex-direction:column;gap:5px;min-width:135px;}
+.uc-field label{font-size:12px;font-weight:650;color:var(--uc-muted);}
+.uc-search{flex:1;min-width:min(100%,240px);}
+.uc-search-input{position:relative;}
+.uc-search-input svg{position:absolute;width:18px;height:18px;left:12px;top:11px;color:var(--uc-muted);pointer-events:none;}
+.uc :where(input,select){border:1px solid var(--uc-border);background:var(--uc-surface);color:var(--uc-text);height:40px;padding:8px 11px;border-radius:var(--uc-control-radius);font:inherit;max-width:100%;}
+.uc-search-input input{width:100%;padding-left:38px;}
+.uc-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--uc-border);background:var(--uc-surface);color:var(--uc-text);padding:8px 13px;min-height:40px;border-radius:var(--uc-control-radius);font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;}
+.uc-button:not(.uc-disabled):hover{background:var(--uc-surface-alt);}
+.uc-primary{background:var(--uc-primary);border-color:var(--uc-primary);color:var(--uc-on-primary);}
+.uc-primary:not(.uc-disabled):hover{background:var(--uc-primary-hover);border-color:var(--uc-primary-hover);}
+.uc-quiet{border-color:transparent;color:var(--uc-muted);}
+.uc-small{min-height:32px;padding:5px 10px;font-size:12px;}
+.uc-button svg{width:16px;height:16px;}
+.uc-disabled{opacity:.55;cursor:default;}
+.uc-table-scroll{overflow:auto;scrollbar-color:var(--uc-border) transparent;}
+.uc-table{width:100%;border-collapse:collapse;text-align:left;}
+.uc-table th{background:var(--uc-surface-alt);font-size:12px;font-weight:650;color:var(--uc-muted);white-space:nowrap;border-top:1px solid var(--uc-border);}
+.uc-table th,.uc-table td{padding:15px 18px;border-bottom:1px solid var(--uc-border);vertical-align:middle;}
+.uc-table td{overflow-wrap:anywhere;}
+.uc-table tr:last-child td{border-bottom:0;}
+.uc-table tbody tr:hover{background:var(--uc-surface-alt);}
+.uc-sort{display:inline-flex;align-items:center;gap:6px;}
+.uc-sort:hover{text-decoration:underline;}
+.uc-sort span{font-size:14px;color:var(--uc-primary);}
+.uc-action-cell{text-align:right;white-space:nowrap;}
+.uc-status,.uc-tag{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;line-height:1.5;overflow-wrap:anywhere;}
+.uc-status-active{color:var(--uc-success-text);background:var(--uc-success-bg);}
+.uc-status-disabled,.uc-tag{color:var(--uc-disabled-text);background:var(--uc-disabled-bg);}
+.uc-status-dot{width:6px;height:6px;background:currentColor;border-radius:50%;flex:none;}
+.uc-tags{display:inline-flex;flex-wrap:wrap;gap:4px;}
+.uc-muted{color:var(--uc-muted);}
+.uc-empty{text-align:center;padding:56px 18px!important;color:var(--uc-muted);}
+.uc-pagination{border-top:1px solid var(--uc-border);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px var(--uc-space);color:var(--uc-muted);font-size:13px;}
+.uc-pagination nav{display:flex;gap:8px;}
+.uc-back{display:inline-block;color:var(--uc-primary)!important;font-weight:650;margin-bottom:20px;}
+.uc-profile{padding:var(--uc-space);}
+.uc-profile dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px;margin:0;}
+.uc-profile-field{padding:8px 0;border-bottom:1px solid var(--uc-border);}
+.uc-profile dt{font-size:12px;color:var(--uc-muted);font-weight:650;margin-bottom:5px;}
+.uc-profile dd{margin:0;font-weight:550;overflow-wrap:anywhere;}
+@media (max-width:600px){.uc{--uc-space:14px;border-radius:0;}.uc-table th,.uc-table td{padding:12px;}.uc-field{flex:1;}.uc-filters .uc-search{flex-basis:100%;}.uc-pagination{align-items:flex-start;}}
+.uc-person{display:inline-flex;align-items:center;gap:10px;font-weight:650;}
+.uc-avatar{display:inline-grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;background:var(--uc-disabled-bg);color:var(--uc-text);font-size:13px;font-weight:700;}
+
+.preview-toolbar{font:13px system-ui,sans-serif;max-width:1280px;margin:0 auto;padding:16px clamp(16px,4vw,48px) 0;color:#526074;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;box-sizing:border-box}.preview-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.preview-toolbar select{border:1px solid #d5dbe5;background:#fff;border-radius:6px;padding:5px 8px;color:#182337;font:inherit}.preview-toolbar strong{color:inherit}.uc-standalone:has(.uc[data-uc-theme="dark"]) .preview-toolbar{color:#b0bfd3}.preview-toolbar .preview-mark{font-weight:700;letter-spacing:.03em}
+.uc[data-uc-accent="teal"][data-uc-theme="light"]{--uc-primary:#087c71;--uc-primary-hover:#06655c;--uc-focus:#087c71}.uc[data-uc-accent="teal"][data-uc-theme="dark"]{--uc-primary:#70d5c6;--uc-primary-hover:#a2e8de;--uc-focus:#70d5c6}.uc[data-uc-accent="rose"][data-uc-theme="light"]{--uc-primary:#a43b68;--uc-primary-hover:#8d2b58;--uc-focus:#a43b68}.uc[data-uc-accent="rose"][data-uc-theme="dark"]{--uc-primary:#f8aac9;--uc-primary-hover:#fbcbe0;--uc-focus:#f8aac9}.uc-email{font-size:13px;color:var(--uc-muted)}.uc-person span:last-child{white-space:nowrap}.uc-table .uc-name{min-width:170px}.uc-table .uc-email{min-width:185px}.uc-table .uc-role{min-width:135px}.uc-preview-note{font-size:12px;color:var(--uc-muted);margin-top:16px}.uc-profile-header{display:flex;gap:15px;align-items:center}.uc-profile-header .uc-avatar{height:56px;width:56px;font-size:21px;border-radius:16px}
+</style>
+</head>
+<body class="uc-standalone">
+<div class="preview-toolbar"><span><span class="preview-mark">USERCENTER</span> &middot; Interactive design preview (synthetic data)</span><div class="preview-controls"><label for="theme">Theme</label><select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select><label for="accent">Accent</label><select id="accent"><option value="default">Indigo</option><option value="teal">Teal</option><option value="rose">Rose</option></select></div></div>
+<main class="uc" data-uc-theme="light" data-uc-accent="default" id="app"></main>
+<script>
+'use strict';
+const users=[
+{id:'101',name:'Maria Petrova',email:'maria@example.test',roles:['ROLE_ADMIN'],department:'Logistics',enabled:true},
+{id:'102',name:'Ivan Dimitrov',email:'ivan@example.test',roles:['ROLE_USER'],department:'Production',enabled:true},
+{id:'103',name:'Elena Georgieva',email:'elena@example.test',roles:['ROLE_EDITOR'],department:'Marketing',enabled:false},
+{id:'104',name:'Daniel Stefanov',email:'daniel@example.test',roles:['ROLE_USER'],department:'Quality',enabled:true},
+{id:'105',name:'Nikolay Ivanov',email:'nikolay@example.test',roles:['ROLE_USER'],department:'Engineering',enabled:true},
+{id:'106',name:'Anna Koleva',email:'anna@example.test',roles:['ROLE_USER'],department:'Logistics',enabled:false},
+{id:'107',name:'Martin Georgiev',email:'martin@example.test',roles:['ROLE_ADMIN'],department:'IT',enabled:true},
+{id:'108',name:'Viktoria Ruseva',email:'viktoria@example.test',roles:['ROLE_USER'],department:'Finance',enabled:true},
+];
+let q='',status='',sort='name',dir='asc',page=1;
+const size=6, app=document.getElementById('app');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tagList=roles=>roles.map(role=>`<span class="uc-tag">${esc(role)}</span>`).join('');
+const statusLabel=enabled=>`<span class="uc-status ${enabled?'uc-status-active':'uc-status-disabled'}"><span class="uc-status-dot" aria-hidden="true"></span>${enabled?'Active':'Disabled'}</span>`;
+const avatar=name=>`<span class="uc-avatar" aria-hidden="true">${esc(name.split(' ').map(n=>n[0]).join(''))}</span>`;
+const sortLink=(field,label)=>`<th scope="col" ${sort===field?`aria-sort="${dir==='asc'?'ascending':'descending'}"`:''}><button type="button" class="uc-sort" data-sort="${field}" style="background:none;border:0;color:inherit;font:inherit;padding:0;cursor:pointer">${label} <span aria-hidden="true">${sort===field?(dir==='asc'?'↑':'↓'):'↕'}</span></button></th>`;
+function renderDirectory(){
+ const filtered=users.filter(u=>(!q||[u.name,u.email,u.department].some(s=>s.toLowerCase().includes(q.toLowerCase())))&&(!status||u.enabled===(status==='active'))).sort((a,b)=>{const x=a[sort],y=b[sort];const v=typeof x==='boolean'?Number(x)-Number(y):String(x).localeCompare(String(y));return dir==='asc'?v:-v});
+ const pages=Math.max(1,Math.ceil(filtered.length/size));page=Math.min(page,pages);
+ const rows=filtered.slice((page-1)*size,page*size);
+ app.innerHTML=`<header class="uc-header"><div><p class="uc-eyebrow">User Center / Directory</p><h1>Users</h1><p class="uc-description">Find and review accounts in your application.</p></div><div class="uc-stat"><span class="uc-stat-label">Matching users</span><strong id="matches">${filtered.length}</strong></div></header>
+ <section class="uc-panel"><form class="uc-filters" id="filters"><div class="uc-field uc-search"><label for="search">Search</label><div class="uc-search-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg><input id="search" type="search" value="${esc(q)}" placeholder="Name, email or department"></div></div><div class="uc-field"><label for="status">Account status</label><select id="status"><option value="" ${!status?'selected':''}>All statuses</option><option value="active" ${status==='active'?'selected':''}>Active</option><option value="disabled" ${status==='disabled'?'selected':''}>Disabled</option></select></div><button class="uc-button uc-primary" type="submit">Apply</button><button type="button" class="uc-button uc-quiet" id="clear">Clear</button></form>
+ <div class="uc-table-scroll" tabindex="0" role="region" aria-label="User directory"><table class="uc-table"><thead><tr>${sortLink('name','Name')}${sortLink('email','Email')}<th scope="col">Roles</th>${sortLink('department','Department')}${sortLink('enabled','Status')}<th class="uc-action-cell" scope="col">Actions</th></tr></thead><tbody>${rows.length?rows.map(u=>`<tr><td class="uc-name"><span class="uc-person">${avatar(u.name)}<span>${esc(u.name)}</span></span></td><td class="uc-email">${esc(u.email)}</td><td class="uc-role"><span class="uc-tags">${tagList(u.roles)}</span></td><td>${esc(u.department)}</td><td>${statusLabel(u.enabled)}</td><td class="uc-action-cell"><button class="uc-button uc-small" type="button" data-id="${esc(u.id)}">View <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></td></tr>`).join(''):'<tr><td class="uc-empty" colspan="6">No users match these filters.</td></tr>'}</tbody></table></div>
+ <footer class="uc-pagination"><span>Page ${page} of ${pages}</span><nav aria-label="Pagination"><button type="button" id="prev" class="uc-button ${page===1?'uc-disabled':''}" ${page===1?'disabled':''}>Previous</button><button type="button" id="next" class="uc-button ${page===pages?'uc-disabled':''}" ${page===pages?'disabled':''}>Next</button></nav></footer></section><p class="uc-preview-note">The production bundle uses server-side pagination and authorization. This preview uses only the example data shown here.</p>`;
+ document.getElementById('filters').addEventListener('submit',e=>{e.preventDefault();q=document.getElementById('search').value.trim();status=document.getElementById('status').value;page=1;renderDirectory()});
+ document.getElementById('clear').addEventListener('click',()=>{q='';status='';page=1;renderDirectory()});
+ document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{dir=sort===b.dataset.sort&&dir==='asc'?'desc':'asc';sort=b.dataset.sort;page=1;renderDirectory()}));
+ document.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>renderProfile(users.find(u=>u.id===b.dataset.id))));
+ document.getElementById('prev').addEventListener('click',()=>{if(page>1){page--;renderDirectory()}});
+ document.getElementById('next').addEventListener('click',()=>{if(page<pages){page++;renderDirectory()}});
+}
+function renderProfile(user){
+ app.innerHTML=`<button class="uc-back" style="background:none;border:0;padding:0;cursor:pointer;font:inherit" id="back">← Back to users</button><header class="uc-header"><div class="uc-profile-header">${avatar(user.name)}<div><p class="uc-eyebrow">User Center / Profile</p><h1>${esc(user.name)}</h1><p class="uc-description">${esc(user.email)}</p></div></div><span class="uc-tag">Read only</span></header><section class="uc-panel uc-profile"><dl><div class="uc-profile-field"><dt>Name</dt><dd>${esc(user.name)}</dd></div><div class="uc-profile-field"><dt>Email</dt><dd>${esc(user.email)}</dd></div><div class="uc-profile-field"><dt>Roles</dt><dd class="uc-tags">${tagList(user.roles)}</dd></div><div class="uc-profile-field"><dt>Department</dt><dd>${esc(user.department)}</dd></div><div class="uc-profile-field"><dt>Status</dt><dd>${statusLabel(user.enabled)}</dd></div></dl></section><p class="uc-preview-note">Only explicitly configured fields are displayed. This is a mock profile, not a live account.</p>`;
+ document.getElementById('back').addEventListener('click',renderDirectory);
+}
+document.getElementById('theme').addEventListener('change',e=>app.dataset.ucTheme=e.target.value);
+document.getElementById('accent').addEventListener('change',e=>app.dataset.ucAccent=e.target.value);
+renderDirectory();
+</script>
+</body>
+</html>

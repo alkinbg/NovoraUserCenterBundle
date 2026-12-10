@@ -1,0 +1,28 @@
+# Copy to config/packages/novora_user_center.yaml and adapt field names.
+novora_user_center:
+    user_class: App\Entity\User
+    access_role: ROLE_USER_CENTER_ADMIN
+    page_size: 25
+    status_column: status
+    columns:
+        name:
+            field: fullName
+            label: Name
+            searchable: true
+            sortable: true
+        email:
+            label: Email
+            searchable: true
+            sortable: true
+        roles:
+            label: Roles
+            type: list
+        status:
+            field: enabled
+            label: Account status
+            type: boolean
+            sortable: true
+    design:
+        theme: auto
+        layout: '@NovoraUserCenter/layout.html.twig'
+        title: directory.title

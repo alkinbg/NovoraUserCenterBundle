@@ -1,0 +1,22 @@
+# Different table, identifier and field names, without entity changes.
+novora_user_center:
+    user_class: App\Entity\Employee
+    access_role: ROLE_USER_CENTER_ADMIN
+    status_column: state
+    columns:
+        number:
+            field: personnelNumber
+            label: Employee number
+            searchable: true
+            sortable: true
+        name:
+            field: displayName
+            label: Name
+            sortable: true
+        department:
+            label: Department
+            searchable: true
+        state:
+            field: active
+            label: Account status
+            type: boolean

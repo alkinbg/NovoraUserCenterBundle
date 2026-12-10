@@ -1,0 +1,13 @@
+# Security and privacy
+
+This is an experimental, unreleased package. Read the [security policy](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/SECURITY.md) before installation.
+
+The initial directory is read-only. It requires a fully authenticated user, the configured dedicated role and no active impersonation. It returns private, non-cacheable responses. Only explicitly configured columns are displayed.
+
+The host owns firewall placement, role assignment, the user provider, and authorization scope. Do not configure sensitive fields, even if a field name passes the bundle's defensive checks. Do not expose an unscoped directory in a multi-tenant application.
+
+Do not post credentials, session tokens, reset tokens, password hashes, IP addresses associated with real users, or private logs in public issues. Report vulnerabilities through an available private maintainer channel.
+
+Future security-event and password features require additional threat modeling, retention policies, rate limiting, CSRF, object-level authorization and tests. They are not enabled in the current snapshot.
+
+[Back to home](Home.md)

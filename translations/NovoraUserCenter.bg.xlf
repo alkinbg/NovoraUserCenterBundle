@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="bg" datatype="plaintext" original="file.ext">
+    <body>
+      <trans-unit id="1"><source>directory.title</source><target>Потребители</target></trans-unit>
+      <trans-unit id="2"><source>directory.eyebrow</source><target>ПОТРЕБИТЕЛСКИ ЦЕНТЪР</target></trans-unit>
+      <trans-unit id="3"><source>directory.description</source><target>Намерете и прегледайте акаунтите във вашето приложение.</target></trans-unit>
+      <trans-unit id="4"><source>directory.results</source><target>Намерени потребители</target></trans-unit>
+      <trans-unit id="5"><source>directory.search</source><target>Търсене</target></trans-unit>
+      <trans-unit id="6"><source>directory.search_placeholder</source><target>Търсене в конфигурираните полета…</target></trans-unit>
+      <trans-unit id="7"><source>directory.status</source><target>Статус на акаунта</target></trans-unit>
+      <trans-unit id="8"><source>directory.all_statuses</source><target>Всички статуси</target></trans-unit>
+      <trans-unit id="9"><source>directory.active</source><target>Активен</target></trans-unit>
+      <trans-unit id="10"><source>directory.disabled</source><target>Деактивиран</target></trans-unit>
+      <trans-unit id="11"><source>directory.apply</source><target>Приложи</target></trans-unit>
+      <trans-unit id="12"><source>directory.clear</source><target>Изчисти</target></trans-unit>
+      <trans-unit id="13"><source>directory.table</source><target>Списък с потребители</target></trans-unit>
+      <trans-unit id="14"><source>directory.actions</source><target>Действия</target></trans-unit>
+      <trans-unit id="15"><source>directory.view</source><target>Преглед</target></trans-unit>
+      <trans-unit id="16"><source>directory.empty</source><target>Няма потребители, отговарящи на филтрите.</target></trans-unit>
+      <trans-unit id="17"><source>directory.page</source><target>Страница %page% от %pages%</target></trans-unit>
+      <trans-unit id="18"><source>directory.pagination</source><target>Страници</target></trans-unit>
+      <trans-unit id="19"><source>directory.previous</source><target>Предишна</target></trans-unit>
+      <trans-unit id="20"><source>directory.next</source><target>Следваща</target></trans-unit>
+      <trans-unit id="21"><source>directory.unknown</source><target>Неизвестно</target></trans-unit>
+      <trans-unit id="22"><source>directory.back</source><target>Към потребителите</target></trans-unit>
+      <trans-unit id="23"><source>directory.profile</source><target>Потребителски профил</target></trans-unit>
+      <trans-unit id="24"><source>directory.profile_description</source><target>Преглед на полетата, предоставени от приложението.</target></trans-unit>
+      <trans-unit id="25"><source>directory.read_only</source><target>Само за четене</target></trans-unit>
+    </body>
+  </file>
+</xliff>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+  <file source-language="en" target-language="en" datatype="plaintext" original="file.ext">
+    <body>
+      <trans-unit id="1"><source>directory.title</source><target>Users</target></trans-unit>
+      <trans-unit id="2"><source>directory.eyebrow</source><target>USER CENTER / DIRECTORY</target></trans-unit>
+      <trans-unit id="3"><source>directory.description</source><target>Find and review accounts in your application.</target></trans-unit>
+      <trans-unit id="4"><source>directory.results</source><target>Matching users</target></trans-unit>
+      <trans-unit id="5"><source>directory.search</source><target>Search</target></trans-unit>
+      <trans-unit id="6"><source>directory.search_placeholder</source><target>Search configured fields…</target></trans-unit>
+      <trans-unit id="7"><source>directory.status</source><target>Account status</target></trans-unit>
+      <trans-unit id="8"><source>directory.all_statuses</source><target>All statuses</target></trans-unit>
+      <trans-unit id="9"><source>directory.active</source><target>Active</target></trans-unit>
+      <trans-unit id="10"><source>directory.disabled</source><target>Disabled</target></trans-unit>
+      <trans-unit id="11"><source>directory.apply</source><target>Apply</target></trans-unit>
+      <trans-unit id="12"><source>directory.clear</source><target>Clear</target></trans-unit>
+      <trans-unit id="13"><source>directory.table</source><target>User directory</target></trans-unit>
+      <trans-unit id="14"><source>directory.actions</source><target>Actions</target></trans-unit>
+      <trans-unit id="15"><source>directory.view</source><target>View</target></trans-unit>
+      <trans-unit id="16"><source>directory.empty</source><target>No users match these filters.</target></trans-unit>
+      <trans-unit id="17"><source>directory.page</source><target>Page %page% of %pages%</target></trans-unit>
+      <trans-unit id="18"><source>directory.pagination</source><target>Pagination</target></trans-unit>
+      <trans-unit id="19"><source>directory.previous</source><target>Previous</target></trans-unit>
+      <trans-unit id="20"><source>directory.next</source><target>Next</target></trans-unit>
+      <trans-unit id="21"><source>directory.unknown</source><target>Unknown</target></trans-unit>
+      <trans-unit id="22"><source>directory.back</source><target>Back to users</target></trans-unit>
+      <trans-unit id="23"><source>directory.profile</source><target>User profile</target></trans-unit>
+      <trans-unit id="24"><source>directory.profile_description</source><target>Review the fields made available by your application.</target></trans-unit>
+      <trans-unit id="25"><source>directory.read_only</source><target>Read only</target></trans-unit>
+    </body>
+  </file>
+</xliff>

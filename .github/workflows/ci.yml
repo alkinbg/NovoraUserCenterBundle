@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }} / Symfony ${{ matrix.symfony }} / ${{ matrix.dependencies }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.4'
+            symfony: '7.4.*'
+            dependencies: lowest
+          - php: '8.4'
+            symfony: '7.4.*'
+            dependencies: highest
+          - php: '8.4'
+            symfony: '8.1.*'
+            dependencies: highest
+          - php: '8.4'
+            symfony: '8.2.*'
+            dependencies: highest
+          - php: '8.5'
+            symfony: '8.2.*'
+            dependencies: highest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: dom, mbstring, pdo_sqlite, intl
+          coverage: none
+          tools: composer:v2
+      - name: Validate metadata
+        run: composer validate --strict --no-check-lock
+      - name: Install dependencies
+        env:
+          SYMFONY_VERSION: ${{ matrix.symfony }}
+          DEPENDENCY_SET: ${{ matrix.dependencies }}
+        run: |
+          mapfile -t packages < <(php -r '$j=json_decode(file_get_contents("composer.json"), true); foreach (array_keys(array_merge($j["require"],$j["require-dev"])) as $p) if(str_starts_with($p,"symfony/")) echo $p, PHP_EOL;')
+          constraints=()
+          for package in "${packages[@]}"; do
+            constraints+=(--with "${package}:${SYMFONY_VERSION}")
+          done
+          if [[ "$DEPENDENCY_SET" == "lowest" ]]; then
+            constraints+=(--prefer-lowest --prefer-stable)
+          fi
+          composer update --no-interaction --prefer-dist "${constraints[@]}"
+      - name: Check PHP syntax
+        run: find src config tests -name '*.php' -print0 | xargs -0 -n 1 php -l
+      - name: Check core contracts
+        run: php tests/smoke.php
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
+      - name: Audit dependencies
+        run: composer audit --no-interaction

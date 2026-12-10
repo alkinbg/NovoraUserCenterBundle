@@ -1,0 +1,51 @@
+# Configuration reference
+
+The configuration key is `novora_user_center`. Configure explicitly allowed display columns; the bundle never automatically exposes all properties of a user.
+
+```yaml
+novora_user_center:
+    user_class: App\Entity\Employee
+    access_role: ROLE_USER_CENTER_ADMIN
+    page_size: 25
+    status_column: enabled
+    columns:
+        number:
+            field: personnelNumber
+            label: Employee number
+            searchable: true
+            sortable: true
+        name:
+            field: displayName
+            label: Name
+            sortable: true
+        enabled:
+            field: active
+            label: Account status
+            type: boolean
+    design:
+        theme: auto
+        title: directory.title
+        layout: '@NovoraUserCenter/layout.html.twig'
+```
+
+| Key | Meaning |
+| --- | --- |
+| user_class | Doctrine ORM entity class, for the default adapter |
+| adapter | Host service ID implementing UserDirectoryInterface, instead of user_class |
+| access_role | Dedicated privileged role; ROLE_USER is rejected |
+| page_size | Integer from 1 to 100 |
+| status_column | Optional key of a configured boolean column |
+| columns | Required mapping of allowed column definitions |
+| columns.*.field | Mapped property name, defaulting to the column key |
+| columns.*.label | Required label or translation key |
+| columns.*.type | text, boolean, datetime or list |
+| columns.*.searchable | Explicit opt-in; text columns only |
+| columns.*.sortable | Explicit opt-in; list columns are not sortable |
+| columns.*.template | Optional trusted Twig cell template |
+| design.theme | auto, light or dark |
+| design.layout | Trusted Twig layout with a body block |
+| design.title | Directory title or translation key |
+
+Use `php bin/console config:dump-reference novora_user_center` for the installed version's configuration definition. The source definition takes precedence if documentation becomes stale.
+
+[Back to home](Home.md)

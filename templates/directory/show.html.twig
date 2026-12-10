@@ -1,0 +1,25 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <a class="uc-back" href="{{ path('novora_user_center_index') }}">← {{ 'directory.back'|trans }}</a>
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                <h1 id="uc-title">{{ 'directory.profile'|trans }}</h1>
+                <p class="uc-description">{{ 'directory.profile_description'|trans }}</p>
+            </div>
+            <span class="uc-tag">{{ 'directory.read_only'|trans }}</span>
+        </header>
+        {% block profile_details %}
+            <div class="uc-panel uc-profile">
+                <dl>
+                    {% for column in configuration.columns %}
+                        <div class="uc-profile-field"><dt>{{ column.label|trans }}</dt><dd>{% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}</dd></div>
+                    {% endfor %}
+                </dl>
+            </div>
+        {% endblock %}
+    </section>
+{% endblock %}

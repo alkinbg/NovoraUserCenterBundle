@@ -1,0 +1,89 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        {% block directory_header %}
+            <header class="uc-header">
+                <div>
+                    <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                    <h1 id="uc-title">{{ configuration.title|trans }}</h1>
+                    <p class="uc-description">{{ 'directory.description'|trans }}</p>
+                </div>
+                <div class="uc-stat"><span class="uc-stat-label">{{ 'directory.results'|trans }}</span><strong>{{ page.total }}</strong></div>
+            </header>
+        {% endblock %}
+        <div class="uc-panel">
+            {% block directory_filters %}
+                <form method="get" action="{{ path('novora_user_center_index') }}" class="uc-filters">
+                    {% if configuration.searchEnabled %}
+                        <div class="uc-field uc-search">
+                            <label for="uc-search">{{ 'directory.search'|trans }}</label>
+                            <div class="uc-search-input">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+                                <input id="uc-search" name="q" type="search" value="{{ query.search }}" maxlength="200" placeholder="{{ 'directory.search_placeholder'|trans }}">
+                            </div>
+                        </div>
+                    {% endif %}
+                    {% if configuration.statusColumn is not null %}
+                        <div class="uc-field">
+                            <label for="uc-status">{{ 'directory.status'|trans }}</label>
+                            <select id="uc-status" name="status">
+                                <option value="">{{ 'directory.all_statuses'|trans }}</option>
+                                <option value="active" {% if query.enabled is same as(true) %}selected{% endif %}>{{ 'directory.active'|trans }}</option>
+                                <option value="disabled" {% if query.enabled is same as(false) %}selected{% endif %}>{{ 'directory.disabled'|trans }}</option>
+                            </select>
+                        </div>
+                    {% endif %}
+                    {% if query.sort is not null %}
+                        <input type="hidden" name="sort" value="{{ query.sort }}">
+                        <input type="hidden" name="direction" value="{{ query.direction }}">
+                    {% endif %}
+                    {% if configuration.searchEnabled or configuration.statusColumn is not null %}
+                        <button class="uc-button uc-primary" type="submit">{{ 'directory.apply'|trans }}</button>
+                        <a class="uc-button uc-quiet" href="{{ path('novora_user_center_index') }}">{{ 'directory.clear'|trans }}</a>
+                    {% endif %}
+                </form>
+            {% endblock %}
+            {% block directory_table %}
+                <div class="uc-table-scroll" tabindex="0" role="region" aria-label="{{ 'directory.table'|trans }}">
+                    <table class="uc-table">
+                        <thead><tr>
+                            {% for column in configuration.columns %}
+                                <th scope="col"{% if query.sort == column.key %} aria-sort="{{ query.direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                    {% if column.sortable %}
+                                        <a class="uc-sort" href="{{ path('novora_user_center_index', params|merge({sort: column.key, direction: query.sort == column.key and query.direction == 'asc' ? 'desc' : 'asc', page: 1})) }}">
+                                            {{ column.label|trans }} <span aria-hidden="true">{{ query.sort == column.key ? (query.direction == 'asc' ? '↑' : '↓') : '↕' }}</span>
+                                        </a>
+                                    {% else %}{{ column.label|trans }}{% endif %}
+                                </th>
+                            {% endfor %}
+                            <th scope="col" class="uc-action-cell">{{ 'directory.actions'|trans }}</th>
+                        </tr></thead>
+                        <tbody>
+                        {% for record in page.items %}
+                            <tr>
+                                {% for column in configuration.columns %}
+                                    <td>{% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}</td>
+                                {% endfor %}
+                                <td class="uc-action-cell"><a class="uc-button uc-small" href="{{ path('novora_user_center_show', {id: record.id}) }}">{{ 'directory.view'|trans }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td>
+                            </tr>
+                        {% else %}
+                            <tr><td class="uc-empty" colspan="{{ configuration.columns|length + 1 }}">{{ 'directory.empty'|trans }}</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endblock %}
+            {% block directory_pagination %}
+                <footer class="uc-pagination">
+                    <span>{{ 'directory.page'|trans({'%page%': page.page, '%pages%': page.pageCount}) }}</span>
+                    <nav aria-label="{{ 'directory.pagination'|trans }}">
+                        {% if page.page > 1 %}<a class="uc-button" rel="prev" href="{{ path('novora_user_center_index', params|merge({page: page.page - 1})) }}">{{ 'directory.previous'|trans }}</a>{% else %}<span class="uc-button uc-disabled" aria-disabled="true">{{ 'directory.previous'|trans }}</span>{% endif %}
+                        {% if page.page < page.pageCount %}<a class="uc-button" rel="next" href="{{ path('novora_user_center_index', params|merge({page: page.page + 1})) }}">{{ 'directory.next'|trans }}</a>{% else %}<span class="uc-button uc-disabled" aria-disabled="true">{{ 'directory.next'|trans }}</span>{% endif %}
+                    </nav>
+                </footer>
+            {% endblock %}
+        </div>
+    </section>
+{% endblock %}

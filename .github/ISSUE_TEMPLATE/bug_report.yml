@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a reproducible defect in Novora UserCenter.
+title: "[Bug]: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Bundle version or commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: PHP, Symfony, Doctrine ORM, database and browser versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal synthetic example. Never include real user records or secrets.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

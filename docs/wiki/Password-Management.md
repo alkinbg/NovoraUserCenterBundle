@@ -1,6 +1,6 @@
 # Password management
 
-The password policy is reusable independently of the self-service route. The host application owns its user model, password hasher selection, persistence, registration and recovery. No additional password field or credential table is required. The bundle does not replace Symfony Security.
+The password policy is reusable independently of the self-service route. The host application owns its user model, password hasher selection, persistence, registration and recovery policies. No additional password field or credential table is required. The bundle does not replace Symfony Security.
 
 ## Policy
 
@@ -56,7 +56,9 @@ The [demo handler](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/e
 
 ## Forgotten password and administrative changes
 
-Reuse a maintained recovery implementation, for example [SymfonyCasts ResetPasswordBundle](https://github.com/SymfonyCasts/reset-password-bundle), rather than generating tokens yourself. This bundle does not supply a public reset controller, token storage, email delivery or an administrative reset form. Those remain host-owned. Implement generic responses that do not reveal whether an account exists, throttling, expiring single-use tokens, safe email delivery and a transactional password update; validate the new password with the same PasswordPolicy.
+The optional [complete password recovery module](Password-Recovery.md) provides public request and reset forms, asynchronous issuance and email delivery through SymfonyCasts ResetPasswordBundle, Messenger and Mailer. It uses this PasswordPolicy and records its own events automatically. The host still owns token persistence, verified recovery addresses, credential writes and session revocation. Administrative reset forms are not provided.
+
+If your application already has a recovery implementation, leave the optional complete workflow disabled and reuse the policy and recording hooks below. Do not emit duplicate events for the built-in workflow.
 
 For a known account, inject PasswordActivityRecorder and report operations at their actual lifecycle boundaries:
 

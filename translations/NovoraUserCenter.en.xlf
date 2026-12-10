@@ -95,6 +95,20 @@
       <trans-unit id="516"><source>activity.account_enabled</source><target>Account enabled</target></trans-unit>
       <trans-unit id="517"><source>activity.account_disabled</source><target>Account disabled</target></trans-unit>
       <trans-unit id="518"><source>activity.account_deleted</source><target>Account deleted</target></trans-unit>
+      <trans-unit id="600"><source>recovery.identifier</source><target>Email address or account identifier</target></trans-unit>
+      <trans-unit id="601"><source>recovery.request.title</source><target>Forgot your password?</target></trans-unit>
+      <trans-unit id="602"><source>recovery.request.description</source><target>Enter your account identifier to request a password reset link.</target></trans-unit>
+      <trans-unit id="603"><source>recovery.request.submit</source><target>Request reset link</target></trans-unit>
+      <trans-unit id="604"><source>recovery.check.title</source><target>Check your email</target></trans-unit>
+      <trans-unit id="605"><source>recovery.check.description</source><target>If the account is eligible, a password reset link will be sent to its registered recovery address. Check your inbox and spam folder.</target></trans-unit>
+      <trans-unit id="606"><source>recovery.invalid.title</source><target>Reset link unavailable</target></trans-unit>
+      <trans-unit id="607"><source>recovery.invalid.description</source><target>This link is invalid, expired or already used. Request a new link to continue.</target></trans-unit>
+      <trans-unit id="608"><source>recovery.complete.title</source><target>Set a new password</target></trans-unit>
+      <trans-unit id="609"><source>recovery.complete.description</source><target>Choose and confirm your new password. You will need to sign in again.</target></trans-unit>
+      <trans-unit id="610"><source>recovery.email.subject</source><target>Reset your password</target></trans-unit>
+      <trans-unit id="611"><source>recovery.email.intro</source><target>A password reset was requested for your account. Use the link below to choose a new password.</target></trans-unit>
+      <trans-unit id="612"><source>recovery.email.expires</source><target>This link expires at %time% UTC.</target></trans-unit>
+      <trans-unit id="613"><source>recovery.email.ignore</source><target>If you did not request this, you can ignore this message. Your password has not been changed.</target></trans-unit>
     </body>
   </file>
 </xliff>

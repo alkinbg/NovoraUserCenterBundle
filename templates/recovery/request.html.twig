@@ -1,0 +1,20 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <header class="uc-header"><div>
+            <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+            <h1 id="uc-title">{{ 'recovery.request.title'|trans }}</h1>
+            <p class="uc-description">{{ 'recovery.request.description'|trans }}</p>
+        </div></header>
+        <div class="uc-panel uc-form">
+            {% block recovery_request_form %}
+                {{ form_start(form, {action: path('novora_user_center_recovery_request'), method: 'POST'}) }}
+                {{ form_widget(form) }}
+                <button class="uc-button uc-primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5h18v14H3zM3 5l9 8 9-8"/></svg>{{ 'recovery.request.submit'|trans }}</button>
+                {{ form_end(form) }}
+            {% endblock %}
+        </div>
+    </section>
+{% endblock %}

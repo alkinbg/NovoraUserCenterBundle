@@ -21,11 +21,17 @@
         "ext-gd": "*",
         "ext-pdo": "*",
         "ext-pdo_sqlite": "*",
+        "symfony/clock": "^7.4 || ^8.1",
         "symfony/console": "^7.4 || ^8.1",
+        "symfony/doctrine-messenger": "^7.4 || ^8.1",
+        "symfony/mailer": "^7.4 || ^8.1",
+        "symfony/messenger": "^7.4 || ^8.1",
+        "symfony/mime": "^7.4 || ^8.1",
         "symfony/password-hasher": "^7.4 || ^8.1",
         "symfony/runtime": "^7.4 || ^8.1",
         "symfony/security-csrf": "^7.4 || ^8.1",
-        "symfony/security-http": "^7.4 || ^8.1"
+        "symfony/security-http": "^7.4 || ^8.1",
+        "symfonycasts/reset-password-bundle": "^1.25"
     },
     "autoload": {
         "psr-4": {

@@ -1,0 +1,9 @@
+{{ 'recovery.email.subject'|trans({}, 'NovoraUserCenter', locale) }}
+
+{{ 'recovery.email.intro'|trans({}, 'NovoraUserCenter', locale) }}
+
+{{ reset_url }}
+
+{{ 'recovery.email.expires'|trans({'%time%': expires_at|date('Y-m-d H:i:s', 'UTC')}, 'NovoraUserCenter', locale) }}
+
+{{ 'recovery.email.ignore'|trans({}, 'NovoraUserCenter', locale) }}

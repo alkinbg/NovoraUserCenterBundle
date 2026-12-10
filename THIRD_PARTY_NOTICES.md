@@ -12,3 +12,7 @@ Related projects considered for later integrations and design research:
 - SymfonyCasts ResetPassword: https://github.com/SymfonyCasts/reset-password-bundle
 
 Before adapting any third-party source, identify its precise upstream version/path, verify the license and retain the original copyright/license text. Use established dependencies instead of maintaining forks whenever possible.
+
+## Optional recovery integration
+
+Password recovery integrates the public APIs of SymfonyCasts ResetPasswordBundle (MIT, supported range ^1.25), Symfony Messenger and Symfony Mailer. The demo uses the package's public ORM request and repository traits as installed dependencies. No upstream implementation files are vendored or copied. See the upstream [license](https://github.com/SymfonyCasts/reset-password-bundle/blob/v1.25.0/LICENSE.md) and [repository](https://github.com/SymfonyCasts/reset-password-bundle/tree/v1.25.0).

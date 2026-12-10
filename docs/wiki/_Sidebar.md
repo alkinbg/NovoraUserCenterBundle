@@ -8,6 +8,7 @@
 - [Account Actions](Account-Actions.md)
 - [Activity and Presence](Activity-and-Presence.md)
 - [Password Management](Password-Management.md)
+- [Password Recovery](Password-Recovery.md)
 - [Avatar Management](Avatar-Management.md)
 - [User Lifecycle and Roles](User-Lifecycle.md)
 - [Security](Security.md)

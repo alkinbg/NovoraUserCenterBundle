@@ -24,6 +24,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Independently enabled user creation, role management, activation, deactivation and confirmed deletion through a host-owned lifecycle handler, with activity events.
 
+- Optional complete password recovery with SymfonyCasts token lifecycle, async Messenger requests, canonical HTTPS links, HTML/plain-text mail templates, shared policy and retained events.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

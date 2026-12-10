@@ -61,6 +61,15 @@ novora_user_center:
 | password.change_handler | Optional host password change service |
 | password.rate_limiter | Required limiter service when change handler is enabled |
 | password.login_route | Required trusted login route after a successful change |
+| recovery.handler | Optional host RecoveryAccountHandlerInterface service; disabled by default |
+| recovery.public_origin | Fixed HTTPS origin without path or trailing slash |
+| recovery.sender | Sender email address |
+| recovery.login_route | Trusted local login route after success |
+| recovery.locale | Email translation locale (default en) |
+| recovery.request_transport | Explicit durable asynchronous Messenger transport service |
+| recovery.request_limiter | Required limiter service for requests |
+| recovery.completion_limiter | Required limiter service for token handling |
+| recovery.mailer | MailerInterface service ID (default mailer) |
 | avatar.name_column | Opt-in avatar display on a configured text column |
 | avatar.provider | Optional host AvatarProviderInterface service |
 | avatar.gravatar_email_column | Explicit email column for Gravatar; disabled by default |
@@ -78,7 +87,7 @@ Use `php bin/console config:dump-reference novora_user_center` for the installed
 
 See [Activity and Presence](Activity-and-Presence.md) and [Account Actions](Account-Actions.md) for role, form and firewall requirements.
 
-See [Password Management](Password-Management.md) for the separate password route and recovery hooks.
+See [Password Management](Password-Management.md) for the separate password route and recovery hooks. See [Password Recovery](Password-Recovery.md) for complete recovery, token persistence and worker setup.
 
 See [Avatar Management](Avatar-Management.md) for upload and provider requirements.
 

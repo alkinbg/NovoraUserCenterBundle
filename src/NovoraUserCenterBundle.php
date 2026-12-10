@@ -34,15 +34,23 @@ use Novora\UserCenterBundle\Lifecycle\LifecycleVoter;
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordChangeController;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
+use Novora\UserCenterBundle\Recovery\RecoveryController;
+use Novora\UserCenterBundle\Recovery\RecoveryMailer;
+use Novora\UserCenterBundle\Recovery\RecoveryRequestHandler;
+use Novora\UserCenterBundle\Recovery\RecoveryService;
+use Novora\UserCenterBundle\Recovery\RecoverySettings;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Symfony\Component\Security\Http\Event\LogoutEvent;
 use Symfony\Component\Security\Http\SecurityEvents;
+use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -93,6 +101,19 @@ final class NovoraUserCenterBundle extends AbstractBundle
                         ->scalarNode('change_handler')->defaultNull()->end()
                         ->scalarNode('rate_limiter')->defaultNull()->end()
                         ->scalarNode('login_route')->defaultNull()->end()
+                    ->end()
+                ->end()
+                ->arrayNode('recovery')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('handler')->defaultNull()->end()
+                        ->scalarNode('public_origin')->defaultNull()->end()
+                        ->scalarNode('sender')->defaultNull()->end()
+                        ->scalarNode('login_route')->defaultNull()->end()
+                        ->scalarNode('locale')->defaultValue('en')->end()
+                        ->scalarNode('request_transport')->defaultNull()->end()
+                        ->scalarNode('request_limiter')->defaultNull()->end()
+                        ->scalarNode('completion_limiter')->defaultNull()->end()
+                        ->scalarNode('mailer')->defaultValue('mailer')->end()
                     ->end()
                 ->end()
                 ->arrayNode('avatar')->addDefaultsIfNotSet()
@@ -219,6 +240,31 @@ final class NovoraUserCenterBundle extends AbstractBundle
             }
             $services->set(PasswordChangeController::class)
                 ->args([service('novora_user_center.configuration'), service('security.authorization_checker'), service('security.token_storage'), service('form.factory'), service(PasswordPolicy::class), service($handler), service($password['rate_limiter']), service(PasswordActivityRecorder::class), service('twig'), service('router'), $password['login_route'], service('security.csrf.token_manager'), service('security.firewall.map'), service('translator')])
+                ->tag('controller.service_arguments');
+        }
+        $recovery = $config['recovery'];
+        if (null !== $recovery['handler']) {
+            if (!interface_exists(ResetPasswordHelperInterface::class) || !interface_exists(MailerInterface::class)
+                || !interface_exists(SenderInterface::class)) {
+                throw new \LogicException('Recovery requires symfonycasts/reset-password-bundle, symfony/mailer and symfony/messenger.');
+            }
+            foreach (['handler', 'public_origin', 'sender', 'login_route', 'locale', 'request_transport', 'request_limiter', 'completion_limiter', 'mailer'] as $key) {
+                if (!is_string($recovery[$key]) || '' === trim($recovery[$key])) {
+                    throw new \InvalidArgumentException('Recovery requires a non-empty '.$key.' setting.');
+                }
+            }
+            $settings = new RecoverySettings($recovery['public_origin'], $recovery['sender'], $recovery['login_route'], $recovery['locale']);
+            $services->set(RecoverySettings::class)
+                ->args([$settings->publicOrigin, $settings->sender, $settings->loginRoute, $settings->locale]);
+            $services->set(RecoveryService::class)
+                ->args([service($recovery['handler']), service(ResetPasswordHelperInterface::class), service(PasswordPolicy::class), service('validator'), service(PasswordActivityRecorder::class)]);
+            $services->set(RecoveryMailer::class)
+                ->args([service(RecoverySettings::class), service($recovery['mailer']), service('router'), service('twig'), service('translator')]);
+            $services->set(RecoveryRequestHandler::class)
+                ->args([service(RecoveryService::class), service(RecoveryMailer::class), service('logger')->nullOnInvalid()])
+                ->tag('messenger.message_handler');
+            $services->set(RecoveryController::class)
+                ->args([service('novora_user_center.configuration'), service(RecoverySettings::class), service(RecoveryService::class), service(PasswordPolicy::class), service('form.factory'), service('security.csrf.token_manager'), service('security.firewall.map'), service('security.token_storage'), service($recovery['request_transport']), service($recovery['request_limiter']), service($recovery['completion_limiter']), service('router'), service('twig'), service('logger')->nullOnInvalid()])
                 ->tag('controller.service_arguments');
         }
         $avatar = $config['avatar'];

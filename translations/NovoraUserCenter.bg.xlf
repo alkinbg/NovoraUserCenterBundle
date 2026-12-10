@@ -95,6 +95,20 @@
       <trans-unit id="516"><source>activity.account_enabled</source><target>Активиран акаунт</target></trans-unit>
       <trans-unit id="517"><source>activity.account_disabled</source><target>Деактивиран акаунт</target></trans-unit>
       <trans-unit id="518"><source>activity.account_deleted</source><target>Изтрит акаунт</target></trans-unit>
+      <trans-unit id="600"><source>recovery.identifier</source><target>Имейл адрес или идентификатор</target></trans-unit>
+      <trans-unit id="601"><source>recovery.request.title</source><target>Забравена парола?</target></trans-unit>
+      <trans-unit id="602"><source>recovery.request.description</source><target>Въведете идентификатора на акаунта, за да заявите връзка за възстановяване.</target></trans-unit>
+      <trans-unit id="603"><source>recovery.request.submit</source><target>Заяви връзка за възстановяване</target></trans-unit>
+      <trans-unit id="604"><source>recovery.check.title</source><target>Проверете имейла си</target></trans-unit>
+      <trans-unit id="605"><source>recovery.check.description</source><target>Ако акаунтът отговаря на условията, ще получите връзка на регистрирания адрес за възстановяване. Проверете входящата поща и папката за нежелани съобщения.</target></trans-unit>
+      <trans-unit id="606"><source>recovery.invalid.title</source><target>Недостъпна връзка за възстановяване</target></trans-unit>
+      <trans-unit id="607"><source>recovery.invalid.description</source><target>Връзката е невалидна, изтекла или вече използвана. Заявете нова връзка.</target></trans-unit>
+      <trans-unit id="608"><source>recovery.complete.title</source><target>Задайте нова парола</target></trans-unit>
+      <trans-unit id="609"><source>recovery.complete.description</source><target>Изберете и потвърдете новата си парола. След това влезте отново.</target></trans-unit>
+      <trans-unit id="610"><source>recovery.email.subject</source><target>Възстановяване на парола</target></trans-unit>
+      <trans-unit id="611"><source>recovery.email.intro</source><target>За вашия акаунт е заявено възстановяване на паролата. Използвайте връзката по-долу, за да изберете нова парола.</target></trans-unit>
+      <trans-unit id="612"><source>recovery.email.expires</source><target>Връзката е валидна до %time% UTC.</target></trans-unit>
+      <trans-unit id="613"><source>recovery.email.ignore</source><target>Ако не сте заявили възстановяване, игнорирайте съобщението. Паролата ви не е променена.</target></trans-unit>
     </body>
   </file>
 </xliff>

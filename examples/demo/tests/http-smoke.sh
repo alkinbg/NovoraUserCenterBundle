@@ -11,6 +11,7 @@ if [[ -e var/demo.sqlite || -e var/activity.sqlite ]]; then
     exit 1
 fi
 php bin/console demo:seed --no-interaction
+php bin/console messenger:setup-transports --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console assets:install public --no-interaction
@@ -23,7 +24,7 @@ php -S 127.0.0.1:8089 -t public > "$work/server.log" 2>&1 &
 server=$!
 cleanup() {
     kill "$server" 2>/dev/null || true
-    if [[ -f "$work/server.log" ]]; then tail -n 25 "$work/server.log"; fi
+    if [[ -f "$work/server.log" ]]; then tail -n 25 "$work/server.log" | sed -E 's/([?&]token=)[A-Za-z0-9]{40}/\1[redacted]/g'; fi
     rm -rf -- "$work"
 }
 trap cleanup EXIT
@@ -243,6 +244,7 @@ if grep -Fq "$new_password" "$work/password-profile.html" || grep -Fq "$DEMO_PAS
     exit 1
 fi
 php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["password_changed", hash("sha256", "2")]); if ((int) $stmt->fetchColumn() !== 1) exit(1);'
+previous_viewer_password="$new_password"
 unset new_password
 
 echo "Checking lifecycle permissions, creation, role assignment and account status."
@@ -345,5 +347,116 @@ php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELEC
 [[ "$(create_account "$create_token" "$lifecycle_password" created@example.test)" == 303 ]]
 [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/detail?id=40")" == 200 ]]
 unset lifecycle_password
+
+echo "Checking asynchronous password recovery and single-use token lifecycle."
+recovery="$base/reset-password/request"
+[[ "$(status --cookie "$work/viewer.cookies" "$recovery")" == 403 ]]
+[[ "$(status "$base/reset-password/complete")" == 400 ]]
+curl --silent --show-error --fail --cookie-jar "$work/recovery.cookies" "$recovery" > "$work/recovery.html"
+recovery_token="$(form_field "$work/recovery.html" '/reset-password/request' 'recovery_request[_token]')"
+[[ -n "$recovery_token" ]]
+request_reset() {
+    curl --silent --show-error --output /dev/null --dump-header "$work/recovery.headers" --write-out '%{http_code}' \
+        --cookie "$work/recovery.cookies" --cookie-jar "$work/recovery.cookies" \
+        --data-urlencode "recovery_request[_token]=$1" \
+        --data-urlencode "recovery_request[identifier]=$2" "$recovery"
+}
+[[ "$(request_reset invalid viewer@example.test)" == 403 ]]
+for identifier in viewer@example.test unknown@example.test viewer@example.test admin@example.test; do
+    [[ "$(request_reset "$recovery_token" "$identifier")" == 303 ]]
+    grep -qi '^Location: /reset-password/check-email' "$work/recovery.headers"
+done
+curl --silent --show-error --fail --cookie "$work/recovery.cookies" "$base/reset-password/check-email" > "$work/recovery-check.html"
+grep -q 'If the account is eligible' "$work/recovery-check.html"
+[[ ! -d var/mailbox ]]
+php -r '$db=new PDO("sqlite:var/demo.sqlite"); if((int)$db->query("SELECT COUNT(*) FROM demo_reset_requests")->fetchColumn()!==0) exit(1); if((int)$db->query("SELECT COUNT(*) FROM messenger_messages")->fetchColumn()!==4) exit(1);'
+php bin/console messenger:consume novora_recovery --limit=4 --time-limit=15 --no-interaction
+[[ "$(find var/mailbox -type f | wc -l)" -eq 1 ]]
+first_message="$(find var/mailbox -type f -print -quit)"
+mail_token() {
+    php -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); if($m["to"]!=="viewer@example.test" || !preg_match("~https://demo\.example\.test/reset-password/verify\?token=([A-Za-z0-9]{40})~",$m["text"],$matches) || !str_contains($m["html"],$matches[0])) exit(1); echo $matches[1];' "$1"
+}
+first_token="$(mail_token "$first_message")"
+NOVORA_TEST_TOKEN="$first_token" php -r '$db=new PDO("sqlite:var/demo.sqlite"); $rows=$db->query("SELECT * FROM demo_reset_requests")->fetchAll(PDO::FETCH_ASSOC); if(count($rows)!==1 || str_contains(json_encode($rows),getenv("NOVORA_TEST_TOKEN"))) exit(1);'
+verify_token() {
+    local token="$1" jar="$2"
+    [[ "$(curl --silent --show-error --output /dev/null --dump-header "$work/verify.headers" --write-out '%{http_code}' \
+        --cookie "$jar" --cookie-jar "$jar" --get --data-urlencode "token=$token" "$base/reset-password/verify")" == 303 ]]
+    grep -qi '^Location: /reset-password/complete' "$work/verify.headers"
+    grep -qi '^Referrer-Policy: no-referrer' "$work/verify.headers"
+}
+complete="$base/reset-password/complete"
+token_prefix="$(printf '%s' "$first_token" | cut -c1-39)"
+tampered_token="$token_prefix"A
+if [[ "$tampered_token" == "$first_token" ]]; then tampered_token="$token_prefix"B; fi
+verify_token "$tampered_token" "$work/tampered.cookies"
+[[ "$(status --cookie "$work/tampered.cookies" "$complete")" == 400 ]]
+verify_token "$first_token" "$work/expired.cookies"
+curl --silent --show-error --fail --cookie "$work/expired.cookies" --cookie-jar "$work/expired.cookies" "$complete" > "$work/expired.html"
+expired_csrf="$(form_field "$work/expired.html" '/reset-password/complete' 'recovery_complete[_token]')"
+[[ -n "$expired_csrf" ]]
+if grep -Fq "$first_token" "$work/expired.html"; then
+    echo "Reset token exposed in the form." >&2
+    exit 1
+fi
+# Following the email link did not consume it. Expire the persisted request
+# without sleeping or changing the production clock.
+php -r '$db=new PDO("sqlite:var/demo.sqlite"); if($db->exec("UPDATE demo_reset_requests SET expires_at = '\''2000-01-01 00:00:00'\''")!==1) exit(1);'
+reset_password="$(php -r 'echo bin2hex(random_bytes(16));')"
+submit_reset() {
+    local jar="$1" csrf="$2" first="$3" second="$4"
+    curl --silent --show-error --output "$work/reset-response.html" --dump-header "$work/reset.headers" --write-out '%{http_code}' \
+        --cookie "$jar" --cookie-jar "$jar" \
+        --data-urlencode "recovery_complete[_token]=$csrf" \
+        --data-urlencode "recovery_complete[new][first]=$first" \
+        --data-urlencode "recovery_complete[new][second]=$second" "$complete"
+}
+[[ "$(submit_reset "$work/expired.cookies" "$expired_csrf" "$reset_password" "$reset_password")" == 400 ]]
+[[ "$(request_reset "$recovery_token" viewer@example.test)" == 303 ]]
+php bin/console messenger:consume novora_recovery --limit=1 --time-limit=15 --no-interaction
+[[ "$(find var/mailbox -type f | wc -l)" -eq 2 ]]
+second_message="$(find var/mailbox -type f ! -path "$first_message" -print -quit)"
+second_token="$(mail_token "$second_message")"
+[[ "$second_token" != "$first_token" ]]
+verify_token "$second_token" "$work/reset-a.cookies"
+verify_token "$second_token" "$work/reset-b.cookies"
+curl --silent --show-error --fail --cookie "$work/reset-a.cookies" --cookie-jar "$work/reset-a.cookies" "$complete" > "$work/reset-a.html"
+curl --silent --show-error --fail --cookie "$work/reset-b.cookies" --cookie-jar "$work/reset-b.cookies" "$complete" > "$work/reset-b.html"
+csrf_a="$(form_field "$work/reset-a.html" '/reset-password/complete' 'recovery_complete[_token]')"
+csrf_b="$(form_field "$work/reset-b.html" '/reset-password/complete' 'recovery_complete[_token]')"
+[[ -n "$csrf_a" && -n "$csrf_b" ]]
+[[ "$(submit_reset "$work/reset-a.cookies" invalid "$reset_password" "$reset_password")" == 403 ]]
+[[ "$(submit_reset "$work/reset-a.cookies" "$csrf_a" "$reset_password" mismatch)" == 422 ]]
+if grep -Fq "$reset_password" "$work/reset-response.html"; then
+    echo "Password exposed in a reset response." >&2
+    exit 1
+fi
+[[ "$(submit_reset "$work/reset-a.cookies" "$csrf_a" short short)" == 422 ]]
+[[ "$(submit_reset "$work/reset-a.cookies" "$csrf_a" "$reset_password" "$reset_password")" == 303 ]]
+grep -qi '^Location: /login' "$work/reset.headers"
+[[ "$(status --cookie "$work/reset-a.cookies" "$base/account")" == 302 ]]
+[[ "$(submit_reset "$work/reset-b.cookies" "$csrf_b" "$reset_password" "$reset_password")" == 400 ]]
+verify_token "$second_token" "$work/replay.cookies"
+[[ "$(status --cookie "$work/replay.cookies" "$complete")" == 400 ]]
+php -r '$db=new PDO("sqlite:var/demo.sqlite"); if((int)$db->query("SELECT COUNT(*) FROM demo_reset_requests")->fetchColumn()!==0) exit(1);'
+# The existing authenticated viewer session must be rejected on refresh.
+[[ "$(status --cookie "$work/viewer.cookies" "$base/account")" == 302 ]]
+DEMO_PASSWORD="$previous_viewer_password" login viewer@example.test "$work/old-reset-password.cookies"
+[[ "$(status --cookie "$work/old-reset-password.cookies" "$base/account")" == 302 ]]
+DEMO_PASSWORD="$reset_password" login viewer@example.test "$work/new-reset-password.cookies"
+[[ "$(status --cookie "$work/new-reset-password.cookies" "$base/account")" == 200 ]]
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $stmt=$db->prepare("SELECT event_type, COUNT(*) FROM novora_uc_activity WHERE subject_key=? AND event_type LIKE '\''password_reset_%'\'' GROUP BY event_type"); $stmt->execute([hash("sha256","2")]); $counts=$stmt->fetchAll(PDO::FETCH_KEY_PAIR); if((int)($counts["password_reset_requested"]??0)!==3 || (int)($counts["password_reset_issued"]??0)!==2 || (int)($counts["password_reset_completed"]??0)!==1) exit(1);'
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=2" > "$work/recovery-profile.html"
+grep -q 'Password reset completed' "$work/recovery-profile.html"
+if grep -Fq "$second_token" "$work/recovery-profile.html"; then exit 1; fi
+# Six POSTs have consumed request-limiter tokens; reach the IP limit.
+for attempt in $(seq 1 6); do
+    [[ "$(request_reset "$recovery_token" "unknown$attempt@example.test")" == 303 ]]
+done
+[[ "$(request_reset "$recovery_token" final@example.test)" == 429 ]]
+php bin/console messenger:consume novora_recovery --limit=6 --time-limit=15 --no-interaction
+[[ "$(find var/mailbox -type f | wc -l)" -eq 2 ]]
+rm -- "$first_message" "$second_message"
+unset previous_viewer_password reset_password first_token second_token tampered_token token_prefix
 php bin/console novora:activity:maintenance purge --no-interaction
-echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change and lifecycle management."
+echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management and complete recovery."

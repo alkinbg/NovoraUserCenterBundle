@@ -7,6 +7,7 @@ namespace Novora\Demo;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Novora\Demo\Account\DemoAccountActions;
 use Novora\Demo\Account\DemoActivityIdentityResolver;
+use Novora\Demo\Account\DemoAvatarIdentityResolver;
 use Novora\Demo\Account\DemoPasswordChangeHandler;
 use Novora\Demo\Command\SeedCommand;
 use Novora\Demo\Controller\LoginController;
@@ -156,7 +157,7 @@ final class Kernel extends BaseKernel
                 'name_column' => 'name',
                 'storage_directory' => '%kernel.project_dir%/var/avatars',
                 'source' => 'novora-demo',
-                'identity_resolver' => DemoActivityIdentityResolver::class,
+                'identity_resolver' => DemoAvatarIdentityResolver::class,
                 'rate_limiter' => 'limiter.novora_avatar_change',
             ],
             'editing' => ['handler' => DemoAccountActions::class],
@@ -179,6 +180,7 @@ final class Kernel extends BaseKernel
         $services->set(SeedCommand::class);
         $services->set(DemoAccountActions::class);
         $services->set(DemoActivityIdentityResolver::class);
+        $services->set(DemoAvatarIdentityResolver::class);
         $services->set(DemoPasswordChangeHandler::class);
     }
 

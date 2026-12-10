@@ -7,13 +7,12 @@ namespace Novora\Demo\Account;
 use Doctrine\ORM\EntityManagerInterface;
 use Novora\Demo\Entity\DemoAccount;
 use Novora\UserCenterBundle\Activity\ActivityIdentityResolverInterface;
-use Novora\UserCenterBundle\Avatar\AvatarIdentityResolverInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 
 /** Example for a host with one Doctrine user provider and opaque numeric IDs. */
-final readonly class DemoActivityIdentityResolver implements ActivityIdentityResolverInterface, AvatarIdentityResolverInterface
+final readonly class DemoActivityIdentityResolver implements ActivityIdentityResolverInterface
 {
     public function __construct(private EntityManagerInterface $manager)
     {

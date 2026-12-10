@@ -190,6 +190,11 @@ grep -q 'users/avatar/image?id=2' "$work/avatar-profile.html"
 [[ "$(status --cookie "$work/viewer.cookies" --data-urlencode "_csrf_token=$avatar_token" --data-urlencode 'operation=remove' "$avatar_url")" == 303 ]]
 [[ "$(status --cookie "$work/viewer.cookies" "$base/account/avatar/image")" == 404 ]]
 [[ "$(status --cookie "$work/avatar-admin.cookies" "$base/admin/users/avatar/image?id=2")" == 404 ]]
+# Five submissions have consumed tokens. Five more removals reach the limit.
+for attempt in $(seq 1 5); do
+    [[ "$(status --cookie "$work/viewer.cookies" --data-urlencode "_csrf_token=$avatar_token" --data-urlencode 'operation=remove' "$avatar_url")" == 303 ]]
+done
+[[ "$(status --cookie "$work/viewer.cookies" --data-urlencode "_csrf_token=$avatar_token" --data-urlencode 'operation=remove' "$avatar_url")" == 429 ]]
 
 echo "Checking password change authorization, policy and persistence."
 password_url="$base/account/password"

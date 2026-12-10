@@ -89,6 +89,9 @@ final readonly class LocalAvatarStore
 
     private function path(string $id): string
     {
+        if (is_link($this->directory)) {
+            throw new \RuntimeException('Unexpected avatar storage link.');
+        }
         if ('' === $id || strlen($id) > 256 || !preg_match('//u', $id) || str_contains($id, "\0")) {
             throw new \InvalidArgumentException('Invalid stable avatar identity.');
         }

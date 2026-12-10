@@ -78,6 +78,28 @@ final class LocalAvatarStoreTest extends TestCase
         }
     }
 
+    public function testPngReplacesExistingImageAndRetainsTransparency(): void
+    {
+        $this->store->replace('1', $this->image());
+        $original = $this->store->read('1');
+        $image = imagecreatetruecolor(300, 300);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        imagefill($image, 0, 0, imagecolorallocatealpha($image, 10, 20, 30, 127));
+        ob_start();
+        imagepng($image);
+        $bytes = (string) ob_get_clean();
+        $this->store->replace('1', $bytes);
+        $updated = $this->store->read('1');
+        self::assertNotNull($updated);
+        self::assertNotSame($original, $updated);
+        self::assertCount(1, glob($this->directory.'/*.png'));
+        $decoded = imagecreatefromstring($updated);
+        self::assertNotFalse($decoded);
+        $color = imagecolorsforindex($decoded, imagecolorat($decoded, 128, 128));
+        self::assertSame(127, $color['alpha']);
+    }
+
     /** @return iterable<string, array{string}> */
     public static function invalidImages(): iterable
     {

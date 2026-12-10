@@ -31,7 +31,7 @@ final class AvatarPresenterTest extends TestCase
         yield 'insecure' => ['http://example.test/avatar.png'];
         yield 'protocol relative' => ['//example.test/avatar.png'];
         yield 'credentials' => ['https://user:secret@example.test/avatar.png'];
-        yield 'backslash' => ["/\\example.test/avatar.png"];
+        yield 'backslash' => ['/\\example.test/avatar.png'];
         yield 'control character' => ["https://example.test/\nimage.png"];
         yield 'data URI' => ['data:image/svg+xml,test'];
     }

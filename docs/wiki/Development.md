@@ -6,7 +6,7 @@ Clone the [repository](https://github.com/alkinbg/NovoraUserCenterBundle), insta
 composer install
 composer validate --strict --no-check-lock
 php tests/smoke.php
-vendor/bin/phpunit
+vendor/bin/phpunit --display-deprecations
 composer audit
 ```
 

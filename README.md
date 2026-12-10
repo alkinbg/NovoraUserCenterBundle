@@ -94,7 +94,7 @@ composer smoke
 composer test
 ```
 
-`tests/smoke.php` runs without Composer and tests the pure PHP contracts. The PHPUnit suite includes real SQLite ORM integration fixtures for two differently named entities, controller authorization checks, and Twig rendering tests. These integration tests require installed dependencies and `pdo_sqlite`. CI is configured but has not yet been executed against this snapshot. See [verification](docs/verification.md).
+`tests/smoke.php` runs without Composer and tests the pure PHP contracts. The PHPUnit suite includes real SQLite ORM integration fixtures for two differently named entities, controller authorization checks, Twig rendering tests, and a real Symfony Kernel/firewall integration test. These integration tests require installed dependencies and `pdo_sqlite`. CI is running; inspect the linked workflow results and verification notes before using this development snapshot. See [verification](docs/verification.md).
 
 ## Security
 

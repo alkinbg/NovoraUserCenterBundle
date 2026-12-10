@@ -24,7 +24,12 @@ final class DoctrineUserDirectoryTest extends TestCase
     protected function setUp(): void
     {
         $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
-        $this->manager = new EntityManager($connection, ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true));
+        $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true);
+        // Doctrine ORM 3.4+ supports PHP 8.4 native lazy objects; ORM 3.3 uses the legacy strategy.
+        if (method_exists($configuration, 'enableNativeLazyObjects')) {
+            $configuration->enableNativeLazyObjects(true);
+        }
+        $this->manager = new EntityManager($connection, $configuration);
         (new SchemaTool($this->manager))->createSchema([$this->manager->getClassMetadata(Account::class), $this->manager->getClassMetadata(Employee::class)]);
         $this->registry = $this->createStub(ManagerRegistry::class);
         $this->registry->method('getManagerForClass')->willReturn($this->manager);

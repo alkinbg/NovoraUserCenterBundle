@@ -18,7 +18,10 @@ To publish the prepared Markdown pages, run the following from the main reposito
 
 ```bash
 git clone https://github.com/alkinbg/NovoraUserCenterBundle.wiki.git /tmp/NovoraUserCenterBundle.wiki
-cp docs/wiki/*.md /tmp/NovoraUserCenterBundle.wiki/
+# Convert source-relative handbook links to the Wiki's page URLs.
+for page in docs/wiki/*.md; do
+    sed -E 's#\]\(([A-Za-z-]+)\.md\)#](https://github.com/alkinbg/NovoraUserCenterBundle/wiki/\1)#g' "$page" > "/tmp/NovoraUserCenterBundle.wiki/$(basename "$page")"
+done
 git -C /tmp/NovoraUserCenterBundle.wiki diff
 git -C /tmp/NovoraUserCenterBundle.wiki add -- '*.md'
 git -C /tmp/NovoraUserCenterBundle.wiki diff --cached

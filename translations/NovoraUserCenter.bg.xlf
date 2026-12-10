@@ -129,6 +129,14 @@
       <trans-unit id="717"><source>activity.session_revoked</source><target>Прекратена сесия</target></trans-unit>
       <trans-unit id="718"><source>activity.session_others_revoked</source><target>Прекратени останали сесии</target></trans-unit>
       <trans-unit id="719"><source>sessions.revoke_all</source><target>Прекрати всички сесии</target></trans-unit>
+      <trans-unit id="risk.brute_force"><source>risk.brute_force</source><target>Повтарящи се неуспешни влизания към един идентификатор</target></trans-unit>
+      <trans-unit id="risk.failed_client"><source>risk.failed_client</source><target>Много неуспешни влизания от един източник</target></trans-unit>
+      <trans-unit id="risk.password_spraying"><source>risk.password_spraying</source><target>Възможна атака с разпръснати опити за парола</target></trans-unit>
+      <trans-unit id="risk.recovery_requests"><source>risk.recovery_requests</source><target>Повтарящи се заявки за възстановяване от един източник</target></trans-unit>
+      <trans-unit id="risk.recovery_target"><source>risk.recovery_target</source><target>Повтарящи се заявки за възстановяване към един идентификатор</target></trans-unit>
+      <trans-unit id="risk.unfamiliar_client"><source>risk.unfamiliar_client</source><target>Непознат профил на браузър или платформа</target></trans-unit>
+      <trans-unit id="risk.new_country"><source>risk.new_country</source><target>Влизане от нова държава според IP адреса</target></trans-unit>
+      <trans-unit id="risk.impossible_travel"><source>risk.impossible_travel</source><target>Възможно неправдоподобно придвижване</target></trans-unit>
     </body>
   </file>
 </xliff>

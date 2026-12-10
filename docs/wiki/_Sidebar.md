@@ -12,6 +12,7 @@
 - [Avatar Management](Avatar-Management.md)
 - [User Lifecycle and Roles](User-Lifecycle.md)
 - [Session Management](Session-Management.md)
+- [Risk Detection](Risk-Detection.md)
 - [Security](Security.md)
 - [Development](Development.md)
 - [Troubleshooting](Troubleshooting.md)

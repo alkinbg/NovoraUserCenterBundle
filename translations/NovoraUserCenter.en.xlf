@@ -129,6 +129,14 @@
       <trans-unit id="717"><source>activity.session_revoked</source><target>Session revoked</target></trans-unit>
       <trans-unit id="718"><source>activity.session_others_revoked</source><target>Other sessions revoked</target></trans-unit>
       <trans-unit id="719"><source>sessions.revoke_all</source><target>Revoke all sessions</target></trans-unit>
+      <trans-unit id="risk.brute_force"><source>risk.brute_force</source><target>Repeated failed sign-ins for one target</target></trans-unit>
+      <trans-unit id="risk.failed_client"><source>risk.failed_client</source><target>High volume of failed sign-ins from one client</target></trans-unit>
+      <trans-unit id="risk.password_spraying"><source>risk.password_spraying</source><target>Possible password spraying</target></trans-unit>
+      <trans-unit id="risk.recovery_requests"><source>risk.recovery_requests</source><target>Repeated recovery requests from one client</target></trans-unit>
+      <trans-unit id="risk.recovery_target"><source>risk.recovery_target</source><target>Repeated recovery requests for one identifier</target></trans-unit>
+      <trans-unit id="risk.unfamiliar_client"><source>risk.unfamiliar_client</source><target>Unfamiliar browser or platform profile</target></trans-unit>
+      <trans-unit id="risk.new_country"><source>risk.new_country</source><target>Sign-in from a new IP-derived country</target></trans-unit>
+      <trans-unit id="risk.impossible_travel"><source>risk.impossible_travel</source><target>Possible impossible travel</target></trans-unit>
     </body>
   </file>
 </xliff>

@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\Recovery;
 
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
+use Novora\UserCenterBundle\Risk\RiskListener;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -51,6 +52,7 @@ final readonly class RecoveryController
         private UrlGeneratorInterface $urls,
         private Environment $twig,
         private ?LoggerInterface $logger,
+        private ?RiskListener $risk = null,
     ) {
         if ($queue instanceof SyncTransport) {
             throw new \InvalidArgumentException('Recovery requests require an asynchronous Messenger transport.');
@@ -89,6 +91,7 @@ final readonly class RecoveryController
             if (!is_string($identifier)) {
                 throw new \LogicException('A valid recovery request must contain an identifier.');
             }
+            $this->risk?->recoveryRequested($request, $identifier);
             // Apply identical admission rules to known and unknown identifiers.
             $key = 'identifier:'.hash('sha256', mb_strtolower(trim($identifier)));
             if ($this->requests->create($key)->consume()->isAccepted()) {

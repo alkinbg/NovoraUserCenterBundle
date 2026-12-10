@@ -16,6 +16,8 @@ php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:sessions:maintenance install --no-interaction
 php bin/console novora:sessions:maintenance install --no-interaction
+php bin/console novora:risk:maintenance install --no-interaction
+php bin/console novora:risk:maintenance install --no-interaction
 php bin/console assets:install public --no-interaction
 php bin/console lint:container
 php bin/console lint:twig templates
@@ -556,6 +558,23 @@ php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("UPDATE novor
 php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("SELECT event_type, COUNT(*) FROM novora_uc_activity WHERE subject_key=? AND event_type IN (?,?) GROUP BY event_type"); $s->execute([hash("sha256","2"),"session_revoked","session_others_revoked"]); $c=$s->fetchAll(PDO::FETCH_KEY_PAIR); if((int)($c["session_revoked"]??0)!==2 || (int)($c["session_others_revoked"]??0)!==1) exit(1);'
 php bin/console novora:sessions:maintenance purge --no-interaction
 echo "Managed session revocation, expiry, scope and outage checks passed."
+echo "Checking authentication risk signals and privacy boundaries."
+for attempt in $(seq 1 3); do
+    DEMO_PASSWORD='wrong-synthetic-fixture-password' login viewer@example.test "$work/risk-failed-$attempt.cookies"
+    [[ "$(status --cookie "$work/risk-failed-$attempt.cookies" "$base/account")" == 302 ]]
+done
+for attempt in $(seq 1 3); do
+    DEMO_PASSWORD='wrong-synthetic-fixture-password' login "risk-unknown-$attempt@example.test" "$work/risk-unknown-$attempt.cookies"
+    [[ "$(status --cookie "$work/risk-unknown-$attempt.cookies" "$base/account")" == 302 ]]
+done
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $codes=$db->query("SELECT DISTINCT detector FROM novora_uc_risk_alerts")->fetchAll(PDO::FETCH_COLUMN); foreach(["brute_force","failed_client","password_spraying","recovery_requests","recovery_target","unfamiliar_client"] as $code){if(!in_array($code,$codes,true)){fwrite(STDERR,"Missing risk signal: ".$code.PHP_EOL);exit(1);}} if(in_array("new_country",$codes,true)||in_array("impossible_travel",$codes,true))exit(1); $events=$db->query("SELECT * FROM novora_uc_risk_events")->fetchAll(PDO::FETCH_ASSOC); $alerts=$db->query("SELECT * FROM novora_uc_risk_alerts")->fetchAll(PDO::FETCH_ASSOC); $data=json_encode([$events,$alerts],JSON_THROW_ON_ERROR); foreach(["@example.test","127.0.0.1","wrong-synthetic-fixture-password","Mozilla/5.0"] as $raw){if(str_contains($data,$raw))exit(1);} foreach($events as $event){if($event["client_key"]!==null&&!preg_match("/\A[0-9a-f]{64}\z/",$event["client_key"]))exit(1); if($event["country"]!==null)exit(1);} foreach($alerts as $alert){if(in_array($alert["detector"],["password_spraying","failed_client","recovery_requests","recovery_target"],true)&&$alert["subject_key"]!==null)exit(1);}'
+# Risk telemetry is intentionally fail-open, unlike the session registry.
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE novora_uc_risk_events RENAME TO unavailable_risk_fixture");'
+DEMO_PASSWORD="$reset_password" login viewer@example.test "$work/risk-outage.cookies"
+[[ "$(status --cookie "$work/risk-outage.cookies" "$base/account")" == 200 ]]
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE unavailable_risk_fixture RENAME TO novora_uc_risk_events");'
+php bin/console novora:risk:maintenance purge --no-interaction
+echo "Authentication risk signals, pseudonymous storage and fail-open monitoring checks passed."
 unset previous_viewer_password reset_password first_token second_token tampered_token token_prefix
 php bin/console novora:activity:maintenance purge --no-interaction
-echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management, complete recovery and managed sessions."
+echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management, complete recovery, managed sessions and authentication risk monitoring."

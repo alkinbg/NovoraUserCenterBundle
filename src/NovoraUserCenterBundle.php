@@ -19,6 +19,7 @@ use Novora\UserCenterBundle\Avatar\AvatarPresenter;
 use Novora\UserCenterBundle\Avatar\GravatarProvider;
 use Novora\UserCenterBundle\Avatar\LocalAvatarStore;
 use Novora\UserCenterBundle\Command\ActivityMaintenanceCommand;
+use Novora\UserCenterBundle\Command\RiskMaintenanceCommand;
 use Novora\UserCenterBundle\Command\SessionMaintenanceCommand;
 use Novora\UserCenterBundle\Controller\AvatarImageController;
 use Novora\UserCenterBundle\Controller\DirectoryController;
@@ -40,6 +41,18 @@ use Novora\UserCenterBundle\Recovery\RecoveryMailer;
 use Novora\UserCenterBundle\Recovery\RecoveryRequestHandler;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
+use Novora\UserCenterBundle\Risk\ImpossibleTravelDetector;
+use Novora\UserCenterBundle\Risk\NewContextDetector;
+use Novora\UserCenterBundle\Risk\RiskConfiguration;
+use Novora\UserCenterBundle\Risk\RiskContext;
+use Novora\UserCenterBundle\Risk\RiskEventType;
+use Novora\UserCenterBundle\Risk\RiskKeys;
+use Novora\UserCenterBundle\Risk\RiskListener;
+use Novora\UserCenterBundle\Risk\RiskMonitor;
+use Novora\UserCenterBundle\Risk\RiskSchema;
+use Novora\UserCenterBundle\Risk\RiskScope;
+use Novora\UserCenterBundle\Risk\RiskStore;
+use Novora\UserCenterBundle\Risk\ThresholdDetector;
 use Novora\UserCenterBundle\Session\SessionAdminAccess;
 use Novora\UserCenterBundle\Session\SessionConfiguration;
 use Novora\UserCenterBundle\Session\SessionController;
@@ -123,6 +136,83 @@ final class NovoraUserCenterBundle extends AbstractBundle
                         ->integerNode('maximum_lifetime')->min(60)->max(2592000)->defaultValue(604800)->end()
                         ->integerNode('write_interval')->min(10)->max(3600)->defaultValue(60)->end()
                         ->integerNode('list_limit')->min(1)->max(100)->defaultValue(50)->end()
+                    ->end()
+                ->end()
+                ->arrayNode('risk')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('identity_resolver')->defaultNull()->end()
+                        ->scalarNode('connection')->defaultNull()->end()
+                        ->scalarNode('source')->defaultNull()->end()
+                        ->scalarNode('secret')->defaultNull()->end()
+                        ->arrayNode('firewalls')->scalarPrototype()->end()->defaultValue([])->end()
+                        ->integerNode('retention_days')->min(1)->max(365)->defaultValue(30)->end()
+                        ->scalarNode('geolocation_provider')->defaultNull()->end()
+                        ->arrayNode('custom_detectors')->scalarPrototype()->end()->defaultValue([])->end()
+                        ->arrayNode('rules')->addDefaultsIfNotSet()
+                            ->children()
+                                ->arrayNode('brute_force')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultTrue()->end()
+                                        ->integerNode('threshold')->min(2)->max(10000)->defaultValue(5)->end()
+                                        ->integerNode('window')->min(60)->max(86400)->defaultValue(300)->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(65)->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('failed_client')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultTrue()->end()
+                                        ->integerNode('threshold')->min(2)->max(10000)->defaultValue(20)->end()
+                                        ->integerNode('window')->min(60)->max(86400)->defaultValue(300)->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(60)->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('password_spraying')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultTrue()->end()
+                                        ->integerNode('threshold')->min(2)->max(10000)->defaultValue(10)->end()
+                                        ->integerNode('window')->min(60)->max(86400)->defaultValue(600)->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(75)->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('recovery_requests')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultTrue()->end()
+                                        ->integerNode('threshold')->min(2)->max(10000)->defaultValue(5)->end()
+                                        ->integerNode('window')->min(60)->max(86400)->defaultValue(1800)->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(55)->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('recovery_target')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultTrue()->end()
+                                        ->integerNode('threshold')->min(2)->max(10000)->defaultValue(5)->end()
+                                        ->integerNode('window')->min(60)->max(86400)->defaultValue(1800)->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(55)->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('unfamiliar_client')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultTrue()->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(35)->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('new_country')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultTrue()->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(50)->end()
+                                    ->end()
+                                ->end()
+                                ->arrayNode('impossible_travel')->addDefaultsIfNotSet()
+                                    ->children()
+                                        ->booleanNode('enabled')->defaultFalse()->end()
+                                        ->integerNode('minimum_distance_km')->min(100)->max(20000)->defaultValue(500)->end()
+                                        ->integerNode('maximum_speed_kmh')->min(100)->max(10000)->defaultValue(900)->end()
+                                        ->integerNode('window')->min(60)->max(86400)->defaultValue(86400)->end()
+                                        ->integerNode('score')->min(1)->max(100)->defaultValue(80)->end()
+                                    ->end()
+                                ->end()
+                            ->end()
+                        ->end()
                     ->end()
                 ->end()
                 ->arrayNode('recovery')->addDefaultsIfNotSet()
@@ -300,6 +390,77 @@ final class NovoraUserCenterBundle extends AbstractBundle
                 ->args([service('novora_user_center.configuration'), service('security.authorization_checker'), service('security.token_storage'), service('form.factory'), service(PasswordPolicy::class), service($handler), service($password['rate_limiter']), service(PasswordActivityRecorder::class), service('twig'), service('router'), $password['login_route'], service('security.csrf.token_manager'), service('security.firewall.map'), service('translator')])
                 ->tag('controller.service_arguments');
         }
+        $risk = $config['risk'];
+        $riskListener = null;
+        if (null !== $risk['identity_resolver']) {
+            foreach (['identity_resolver', 'connection', 'source', 'secret'] as $key) {
+                if (!is_string($risk[$key]) || '' === trim($risk[$key])) {
+                    throw new \InvalidArgumentException('Risk monitoring requires a non-empty '.$key.' setting.');
+                }
+            }
+            $riskSettings = new RiskConfiguration($risk['source'], $risk['firewalls'], $risk['retention_days']);
+            $services->set(RiskConfiguration::class)->args([$riskSettings->source, $riskSettings->firewalls, $riskSettings->retentionDays]);
+            $services->set(RiskKeys::class)->args([service(RiskConfiguration::class), $risk['secret']]);
+            $services->set(RiskSchema::class)->args([service($risk['connection'])]);
+            $services->set(RiskStore::class)->args([service($risk['connection']), service(RiskConfiguration::class)]);
+            $services->set(RiskMaintenanceCommand::class)
+                ->args([service(RiskSchema::class), service(RiskStore::class)])->tag('console.command');
+            $detectors = [];
+            $rules = $risk['rules'];
+            foreach ([
+                'brute_force' => [RiskEventType::LoginFailed, RiskScope::Target, false],
+                'failed_client' => [RiskEventType::LoginFailed, RiskScope::Client, false],
+                'password_spraying' => [RiskEventType::LoginFailed, RiskScope::Client, true],
+                'recovery_requests' => [RiskEventType::RecoveryRequested, RiskScope::Client, false],
+                'recovery_target' => [RiskEventType::RecoveryRequested, RiskScope::Target, false],
+            ] as $code => [$type, $scope, $distinct]) {
+                $rule = $rules[$code];
+                if ($rule['enabled']) {
+                    $id = 'novora_user_center.risk.detector.'.$code;
+                    $services->set($id, ThresholdDetector::class)->args([$code, $type, $scope, $rule['threshold'], $rule['window'], $rule['score'], $distinct]);
+                    $detectors[] = service($id);
+                }
+            }
+            $geo = $risk['geolocation_provider'];
+            if (null !== $geo && (!is_string($geo) || '' === trim($geo))) {
+                throw new \InvalidArgumentException('Invalid risk geolocation provider.');
+            }
+            foreach (['unfamiliar_client' => RiskContext::ClientProfile, 'new_country' => RiskContext::Country] as $code => $context) {
+                if ($rules[$code]['enabled'] && (RiskContext::Country !== $context || null !== $geo)) {
+                    $id = 'novora_user_center.risk.detector.'.$code;
+                    $services->set($id, NewContextDetector::class)->args([service(RiskConfiguration::class), $context, $rules[$code]['score']]);
+                    $detectors[] = service($id);
+                }
+            }
+            $travel = $rules['impossible_travel'];
+            if ($travel['enabled']) {
+                if (null === $geo) {
+                    throw new \InvalidArgumentException('Impossible travel requires an explicit geolocation provider.');
+                }
+                $services->set(ImpossibleTravelDetector::class)
+                    ->args([$travel['minimum_distance_km'], $travel['maximum_speed_kmh'], $travel['window'], $travel['score']]);
+                $detectors[] = service(ImpossibleTravelDetector::class);
+            }
+            if (!array_is_list($risk['custom_detectors']) || count(array_unique($risk['custom_detectors'])) !== count($risk['custom_detectors'])) {
+                throw new \InvalidArgumentException('Custom risk detectors must be a distinct service list.');
+            }
+            foreach ($risk['custom_detectors'] as $detector) {
+                if (!is_string($detector) || '' === trim($detector)) {
+                    throw new \InvalidArgumentException('Invalid custom risk detector service.');
+                }
+                $detectors[] = service($detector);
+            }
+            $services->set(RiskMonitor::class)->args([service(RiskStore::class), $detectors, service('logger')->nullOnInvalid()]);
+            $listener = $services->set(RiskListener::class)
+                ->args([service(RiskConfiguration::class), service(RiskKeys::class), service(RiskMonitor::class), service($risk['identity_resolver']), service('security.token_storage'), service('security.authentication.trust_resolver'), service('security.firewall.map'), null === $geo ? null : service($geo), $travel['enabled'], service('logger')->nullOnInvalid()]);
+            foreach ($riskSettings->firewalls as $firewall) {
+                $dispatcher = 'security.event_dispatcher.'.$firewall;
+                $listener
+                    ->tag('kernel.event_listener', ['event' => LoginSuccessEvent::class, 'method' => 'loginSucceeded', 'priority' => -128, 'dispatcher' => $dispatcher])
+                    ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'loginFailed', 'dispatcher' => $dispatcher]);
+            }
+            $riskListener = service(RiskListener::class);
+        }
         $recovery = $config['recovery'];
         if (null !== $recovery['handler']) {
             if (!interface_exists(ResetPasswordHelperInterface::class) || !interface_exists(MailerInterface::class)
@@ -322,7 +483,7 @@ final class NovoraUserCenterBundle extends AbstractBundle
                 ->args([service(RecoveryService::class), service(RecoveryMailer::class), service('logger')->nullOnInvalid()])
                 ->tag('messenger.message_handler');
             $services->set(RecoveryController::class)
-                ->args([service('novora_user_center.configuration'), service(RecoverySettings::class), service(RecoveryService::class), service(PasswordPolicy::class), service('form.factory'), service('security.csrf.token_manager'), service('security.firewall.map'), service('security.token_storage'), service($recovery['request_transport']), service($recovery['request_limiter']), service($recovery['completion_limiter']), service('router'), service('twig'), service('logger')->nullOnInvalid()])
+                ->args([service('novora_user_center.configuration'), service(RecoverySettings::class), service(RecoveryService::class), service(PasswordPolicy::class), service('form.factory'), service('security.csrf.token_manager'), service('security.firewall.map'), service('security.token_storage'), service($recovery['request_transport']), service($recovery['request_limiter']), service($recovery['completion_limiter']), service('router'), service('twig'), service('logger')->nullOnInvalid(), $riskListener])
                 ->tag('controller.service_arguments');
         }
         $avatar = $config['avatar'];

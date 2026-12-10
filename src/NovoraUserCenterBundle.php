@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle;
 
+use Composer\InstalledVersions;
 use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Account\AccountActionVoter;
 use Novora\UserCenterBundle\Account\SwitchRequestGuard;
@@ -17,7 +18,6 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
-use Symfony\Component\HttpKernel\Kernel;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -88,7 +88,7 @@ final class NovoraUserCenterBundle extends AbstractBundle
         $editor = $config['editing']['handler'];
         $switchAdapter = $config['impersonation']['adapter'];
         $landingRoute = $config['impersonation']['landing_route'];
-        if (null !== $switchAdapter && (Kernel::VERSION_ID < 80200 || !is_string($landingRoute) || '' === $landingRoute)) {
+        if (null !== $switchAdapter && (!$this->supportsNativeImpersonation() || !is_string($landingRoute) || '' === $landingRoute)) {
             throw new \InvalidArgumentException('Novora impersonation requires Symfony 8.2+ and a landing route.');
         }
         $editorRef = null === $editor ? null : service($editor);
@@ -110,5 +110,16 @@ final class NovoraUserCenterBundle extends AbstractBundle
         $services->set(DirectoryController::class)
             ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class)])
             ->tag('controller.service_arguments');
+    }
+
+    private function supportsNativeImpersonation(): bool
+    {
+        foreach (['symfony/http-kernel', 'symfony/security-bundle', 'symfony/security-http'] as $package) {
+            if (version_compare(InstalledVersions::getVersion($package) ?? '0', '8.2.0', '<')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

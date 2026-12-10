@@ -78,5 +78,7 @@ jobs:
           composer update --no-interaction --prefer-dist "${constraints[@]}"
       - name: Audit demo dependencies
         run: composer audit --no-interaction
+      - name: Check demo PHP syntax
+        run: find src public -name '*.php' -print0 | xargs -0 -n 1 php -l
       - name: Run HTTP smoke test
         run: bash tests/http-smoke.sh

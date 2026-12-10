@@ -25,10 +25,13 @@
                     {% if switch_identifier|default(null) is not null %}
                         {% include '@NovoraUserCenter/account/switch_form.html.twig' with {identifier: switch_identifier, label: 'action.impersonate'|trans} only %}
                     {% endif %}
+                    {% if can_view_sessions|default(false) %}
+                        <a class="uc-button" href="{{ path('novora_user_center_user_sessions', {id: record.id}) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/></svg>{{ 'sessions.title'|trans }}</a>
+                    {% endif %}
                     {% for operation in lifecycle_operations|default([]) %}
                         {% include '@NovoraUserCenter/lifecycle/action_link.html.twig' with {operation: operation, record: record} only %}
                     {% endfor %}
-                    {% if not can_edit|default(false) and switch_identifier|default(null) is null and lifecycle_operations|default([]) is empty %}
+                    {% if not can_edit|default(false) and switch_identifier|default(null) is null and lifecycle_operations|default([]) is empty and not can_view_sessions|default(false) %}
                         <span class="uc-tag">{{ 'directory.read_only'|trans }}</span>
                     {% endif %}
                 </div>

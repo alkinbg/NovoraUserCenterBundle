@@ -61,6 +61,16 @@ novora_user_center:
 | password.change_handler | Optional host password change service |
 | password.rate_limiter | Required limiter service when change handler is enabled |
 | password.login_route | Required trusted login route after a successful change |
+| sessions.identity_resolver | Optional host SessionIdentityResolverInterface service; disabled by default |
+| sessions.connection | Independent committed DBAL connection to the session registry |
+| sessions.source | Unique stable namespace for this application/firewall |
+| sessions.firewall | Single security-enabled stateful interactive firewall |
+| sessions.login_route | Trusted local sign-in route |
+| sessions.admin_policy | Optional host SessionAccessPolicyInterface service; administrative access is disabled without it |
+| sessions.idle_timeout | Idle expiry in seconds (default 3600) |
+| sessions.maximum_lifetime | Absolute maximum lifetime in seconds (default 604800; maximum 2592000) |
+| sessions.write_interval | Minimum seconds between session activity writes (default 60) |
+| sessions.list_limit | Maximum displayed active sessions (default 50, maximum 100) |
 | recovery.handler | Optional host RecoveryAccountHandlerInterface service; disabled by default |
 | recovery.public_origin | Fixed HTTPS origin without path or trailing slash |
 | recovery.sender | Sender email address |
@@ -92,5 +102,7 @@ See [Password Management](Password-Management.md) for the separate password rout
 See [Avatar Management](Avatar-Management.md) for upload and provider requirements.
 
 See [User Lifecycle and Roles](User-Lifecycle.md) for transactional write policies and permissions.
+
+See [Session Management](Session-Management.md) for revocation, firewall compatibility and rollout requirements.
 
 [Back to home](Home.md)

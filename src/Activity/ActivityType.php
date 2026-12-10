@@ -22,4 +22,6 @@ enum ActivityType: string
     case AccountEnabled = 'account_enabled';
     case AccountDisabled = 'account_disabled';
     case AccountDeleted = 'account_deleted';
+    case SessionRevoked = 'session_revoked';
+    case SessionOthersRevoked = 'session_others_revoked';
 }

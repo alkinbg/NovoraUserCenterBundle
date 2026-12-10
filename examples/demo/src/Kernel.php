@@ -17,6 +17,7 @@ use Novora\Demo\Entity\DemoAccount;
 use Novora\Demo\Recovery\DemoMailbox;
 use Novora\Demo\Recovery\DemoRecoveryAccountHandler;
 use Novora\Demo\Recovery\DemoResetPasswordRepository;
+use Novora\Demo\Session\DemoSessionAccessPolicy;
 use Novora\UserCenterBundle\Account\AccountActionVoter;
 use Novora\UserCenterBundle\NovoraUserCenterBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
@@ -181,6 +182,14 @@ final class Kernel extends BaseKernel
                 'rate_limiter' => 'limiter.novora_password_change',
                 'login_route' => 'demo_login',
             ],
+            'sessions' => [
+                'identity_resolver' => DemoActivityIdentityResolver::class,
+                'connection' => 'doctrine.dbal.activity_connection',
+                'source' => 'novora-demo',
+                'firewall' => 'main',
+                'login_route' => 'demo_login',
+                'admin_policy' => DemoSessionAccessPolicy::class,
+            ],
             'recovery' => [
                 'handler' => DemoRecoveryAccountHandler::class,
                 'public_origin' => 'https://demo.example.test',
@@ -226,6 +235,7 @@ final class Kernel extends BaseKernel
         $services->set(DemoPasswordChangeHandler::class);
         $services->set(DemoLifecycleHandler::class);
         $services->set(DemoUserChecker::class);
+        $services->set(DemoSessionAccessPolicy::class);
         $services->set(DemoRecoveryAccountHandler::class);
         $services->set(DemoResetPasswordRepository::class);
         $services->set(DemoMailbox::class)->arg('$directory', '%kernel.project_dir%/var/mailbox');
@@ -238,5 +248,7 @@ final class Kernel extends BaseKernel
         $routes->import('@NovoraUserCenterBundle/config/password_routes.php');
         $routes->import('@NovoraUserCenterBundle/config/avatar_routes.php');
         $routes->import('@NovoraUserCenterBundle/config/recovery_routes.php');
+        $routes->import('@NovoraUserCenterBundle/config/session_routes.php');
+        $routes->import('@NovoraUserCenterBundle/config/session_admin_routes.php')->prefix('/admin');
     }
 }

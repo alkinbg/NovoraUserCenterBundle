@@ -14,6 +14,8 @@ php bin/console demo:seed --no-interaction
 php bin/console messenger:setup-transports --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
+php bin/console novora:sessions:maintenance install --no-interaction
+php bin/console novora:sessions:maintenance install --no-interaction
 php bin/console assets:install public --no-interaction
 php bin/console lint:container
 php bin/console lint:twig templates
@@ -39,11 +41,12 @@ status() { curl --silent --show-error --output /dev/null --write-out '%{http_cod
 [[ "$(status "$base/bundles/novorausercenter/user-center.css")" == 200 ]]
 
 login() {
-    local email="$1" jar="$2" token
+    local email="$1" jar="$2" token agent
+    agent="$(printenv DEMO_AGENT || printf 'NovoraSmoke/1.0')"
     curl --silent --show-error --fail --cookie-jar "$jar" "$base/login" > "$work/login.html"
     token="$(php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $nodes=(new DOMXPath($dom))->query("//input[@name=\"_csrf_token\"]"); if(!$nodes || !$nodes->length){exit(1);} echo $nodes->item(0)->getAttribute("value");' "$work/login.html")"
     [[ -n "$token" ]]
-    [[ "$(status --cookie "$jar" --cookie-jar "$jar" --data-urlencode "_username=$email" --data-urlencode "_password=$DEMO_PASSWORD" --data-urlencode "_csrf_token=$token" "$base/login")" == 302 ]]
+    [[ "$(status --user-agent "$agent" --cookie "$jar" --cookie-jar "$jar" --data-urlencode "_username=$email" --data-urlencode "_password=$DEMO_PASSWORD" --data-urlencode "_csrf_token=$token" "$base/login")" == 302 ]]
 }
 
 # A valid password with an invalid CSRF token must not authenticate.
@@ -457,6 +460,102 @@ done
 php bin/console messenger:consume novora_recovery --limit=6 --time-limit=15 --no-interaction
 [[ "$(find var/mailbox -type f | wc -l)" -eq 2 ]]
 rm -- "$first_message" "$second_message"
+echo "Checking managed browser sessions and enforcement across independent cookies."
+own_sessions="$base/account/sessions"
+managed_viewer="$base/admin/users/sessions?id=2"
+[[ "$(status "$own_sessions")" == 302 ]]
+[[ "$(status --cookie "$work/new-reset-password.cookies" "$managed_viewer")" == 403 ]]
+[[ "$(status --cookie "$work/directory.cookies" "$managed_viewer")" == 403 ]]
+DEMO_PASSWORD="$reset_password" DEMO_AGENT='Mozilla/5.0 (Windows NT 10.0) Chrome/120.0' login viewer@example.test "$work/session-a.cookies"
+DEMO_PASSWORD="$reset_password" DEMO_AGENT='Mozilla/5.0 (Android 14; Mobile) Firefox/120.0' login viewer@example.test "$work/session-b.cookies"
+
+# References are synthetic registry identifiers, not authentication cookies.
+session_ref() {
+    php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("SELECT session_ref FROM novora_uc_sessions WHERE source=? AND subject_key=? AND browser=? AND revoked_at IS NULL"); $s->execute(["novora-demo",hash("sha256",$argv[1]),$argv[2]]); $r=$s->fetchAll(PDO::FETCH_COLUMN); if(count($r)!==1) exit(1); echo $r[0];' "$1" "$2"
+}
+session_field() {
+    php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $xpath=new DOMXPath($dom); foreach($xpath->query("//form") as $form){if(!str_contains($form->getAttribute("action"),$argv[2])) continue; $values=[]; foreach($xpath->query(".//input",$form) as $input){$values[$input->getAttribute("name")]=$input->getAttribute("value");} if(($values["operation"]??null)===$argv[3] && ($values["reference"]??"")===$argv[4]){echo $values["_token"]??""; exit;}}exit(1);' "$1" "$2" "$3" "$4"
+}
+session_post() {
+    local jar="$1" url="$2" operation="$3" reference="$4" csrf="$5"
+    status --cookie "$jar" --cookie-jar "$jar" \
+        --data-urlencode "operation=$operation" --data-urlencode "reference=$reference" --data-urlencode "_token=$csrf" "$url"
+}
+reference_a="$(session_ref 2 Chrome)"
+reference_b="$(session_ref 2 Firefox)"
+[[ "$reference_a" != "$reference_b" ]]
+curl --silent --show-error --fail --cookie "$work/session-a.cookies" --cookie-jar "$work/session-a.cookies" "$own_sessions" > "$work/sessions-a.html"
+grep -q 'Current session' "$work/sessions-a.html"
+grep -q 'Chrome · Windows' "$work/sessions-a.html"
+grep -q 'Firefox · Android' "$work/sessions-a.html"
+grep -q 'Revoke all other sessions' "$work/sessions-a.html"
+if grep -Fq "$reference_a" "$work/sessions-a.html"; then exit 1; fi
+token_b="$(session_field "$work/sessions-a.html" '/account/sessions' one "$reference_b")"
+[[ -n "$token_b" ]]
+[[ "$(status --cookie "$work/session-a.cookies" "$own_sessions?id=1")" == 400 ]]
+[[ "$(session_post "$work/session-a.cookies" "$own_sessions" one "$reference_b" invalid)" == 403 ]]
+[[ "$(session_post "$work/session-a.cookies" "$own_sessions" one "$reference_a" "$token_b")" == 403 ]]
+[[ "$(session_post "$work/session-a.cookies" "$own_sessions" one "$reference_b" "$token_b")" == 303 ]]
+[[ "$(status --cookie "$work/session-a.cookies" "$base/account")" == 200 ]]
+[[ "$(status --cookie "$work/session-b.cookies" --cookie-jar "$work/session-b.cookies" "$base/account")" == 303 ]]
+[[ "$(status --cookie "$work/session-b.cookies" "$base/account")" == 302 ]]
+
+# Administrative reads and writes are independently authorized and target-bound.
+curl --silent --show-error --fail --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" "$managed_viewer" > "$work/sessions-admin.html"
+grep -q 'Managed sessions' "$work/sessions-admin.html"
+grep -q 'Revoke all sessions' "$work/sessions-admin.html"
+unknown_viewer="$(session_ref 2 Unknown)"
+admin_token="$(session_field "$work/sessions-admin.html" '/users/sessions' one "$unknown_viewer")"
+[[ -n "$admin_token" ]]
+[[ "$(session_post "$work/admin.cookies" "$base/admin/users/sessions?id=3" one "$unknown_viewer" "$admin_token")" == 403 ]]
+[[ "$(session_post "$work/admin.cookies" "$managed_viewer" one "$unknown_viewer" "$admin_token")" == 303 ]]
+[[ "$(status --cookie "$work/new-reset-password.cookies" --cookie-jar "$work/new-reset-password.cookies" "$base/account")" == 303 ]]
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/sessions?id=1" > "$work/protected-sessions.html"
+if grep -q 'Revoke all sessions' "$work/protected-sessions.html"; then exit 1; fi
+[[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 200 ]]
+
+# Bulk revocation keeps the initiating session, even after the ended rows are purged.
+DEMO_PASSWORD="$reset_password" DEMO_AGENT='Mozilla/5.0 (Android 14; Mobile) Firefox/120.0' login viewer@example.test "$work/session-b.cookies"
+DEMO_PASSWORD="$reset_password" DEMO_AGENT='Mozilla/5.0 (iPad) Safari/604.1' login viewer@example.test "$work/session-c.cookies"
+curl --silent --show-error --fail --cookie "$work/session-a.cookies" "$own_sessions" > "$work/sessions-bulk.html"
+bulk_token="$(session_field "$work/sessions-bulk.html" '/account/sessions' others '')"
+[[ -n "$bulk_token" ]]
+[[ "$(session_post "$work/session-a.cookies" "$own_sessions" others '' "$bulk_token")" == 303 ]]
+php bin/console novora:sessions:maintenance purge --no-interaction
+[[ "$(status --cookie "$work/session-b.cookies" --cookie-jar "$work/session-b.cookies" "$base/account")" == 303 ]]
+[[ "$(status --cookie "$work/session-c.cookies" --cookie-jar "$work/session-c.cookies" "$base/account")" == 303 ]]
+[[ "$(status --cookie "$work/session-a.cookies" "$base/account")" == 200 ]]
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("SELECT COUNT(*) FROM novora_uc_sessions WHERE source=? AND subject_key=? AND revoked_at IS NULL"); $s->execute(["novora-demo",hash("sha256","2")]); if((int)$s->fetchColumn()!==1) exit(1);'
+
+# A revoked session must be rejected before native firewall operations, too.
+DEMO_AGENT='Mozilla/5.0 (Windows NT 10.0) Edg/120.0' login admin@example.test "$work/admin-extra.cookies"
+admin_extra_ref="$(session_ref 1 Edge)"
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$own_sessions" > "$work/admin-own-sessions.html"
+admin_extra_token="$(session_field "$work/admin-own-sessions.html" '/account/sessions' one "$admin_extra_ref")"
+[[ -n "$admin_extra_token" ]]
+curl --silent --show-error --fail --cookie "$work/admin-extra.cookies" "$base/admin/users/detail?id=2" > "$work/admin-extra-profile.html"
+[[ "$(session_post "$work/admin.cookies" "$own_sessions" one "$admin_extra_ref" "$admin_extra_token")" == 303 ]]
+if grep -q '_novora_switch_user' "$work/admin-extra-profile.html"; then
+    extra_switch_token="$(form_field "$work/admin-extra-profile.html" '/users/switch' '_csrf_token')"
+    [[ "$(status --cookie "$work/admin-extra.cookies" --cookie-jar "$work/admin-extra.cookies" --data-urlencode '_novora_switch_user=viewer@example.test' --data-urlencode "_csrf_token=$extra_switch_token" "$base/admin/users/switch")" == 303 ]]
+else
+    [[ "$(status --cookie "$work/admin-extra.cookies" --cookie-jar "$work/admin-extra.cookies" "$base/admin/users")" == 303 ]]
+fi
+[[ "$(status --cookie "$work/admin-extra.cookies" "$base/admin/users")" == 302 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$base/admin/users")" == 200 ]]
+
+# Simulate a registry outage only in the disposable SQLite fixture.
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE novora_uc_sessions RENAME TO unavailable_session_fixture");'
+[[ "$(status --cookie "$work/session-a.cookies" "$base/account")" == 503 ]]
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE unavailable_session_fixture RENAME TO novora_uc_sessions");'
+[[ "$(status --cookie "$work/session-a.cookies" "$base/account")" == 200 ]]
+# Expire the one remaining viewer sign-in without changing the application clock.
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("UPDATE novora_uc_sessions SET last_seen=0 WHERE source=? AND subject_key=? AND revoked_at IS NULL"); $s->execute(["novora-demo",hash("sha256","2")]); if($s->rowCount()!==1) exit(1);'
+[[ "$(status --cookie "$work/session-a.cookies" --cookie-jar "$work/session-a.cookies" "$base/account")" == 303 ]]
+[[ "$(status --cookie "$work/session-a.cookies" "$base/account")" == 302 ]]
+php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("SELECT event_type, COUNT(*) FROM novora_uc_activity WHERE subject_key=? AND event_type IN (?,?) GROUP BY event_type"); $s->execute([hash("sha256","2"),"session_revoked","session_others_revoked"]); $c=$s->fetchAll(PDO::FETCH_KEY_PAIR); if((int)($c["session_revoked"]??0)!==2 || (int)($c["session_others_revoked"]??0)!==1) exit(1);'
+php bin/console novora:sessions:maintenance purge --no-interaction
+echo "Managed session revocation, expiry, scope and outage checks passed."
 unset previous_viewer_password reset_password first_token second_token tampered_token token_prefix
 php bin/console novora:activity:maintenance purge --no-interaction
-echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management and complete recovery."
+echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management, complete recovery and managed sessions."

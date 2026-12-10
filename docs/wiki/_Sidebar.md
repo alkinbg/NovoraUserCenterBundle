@@ -11,6 +11,7 @@
 - [Password Recovery](Password-Recovery.md)
 - [Avatar Management](Avatar-Management.md)
 - [User Lifecycle and Roles](User-Lifecycle.md)
+- [Session Management](Session-Management.md)
 - [Security](Security.md)
 - [Development](Development.md)
 - [Troubleshooting](Troubleshooting.md)

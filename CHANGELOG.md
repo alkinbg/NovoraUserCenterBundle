@@ -26,6 +26,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Optional complete password recovery with SymfonyCasts token lifecycle, async Messenger requests, canonical HTTPS links, HTML/plain-text mail templates, shared policy and retained events.
 
+- Optional managed stateful browser sessions, approximate client/device labels, idle and absolute expiry, scoped individual/bulk revocation and registry maintenance.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

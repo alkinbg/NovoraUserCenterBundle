@@ -71,6 +71,8 @@ novora_user_center:
 | sessions.maximum_lifetime | Absolute maximum lifetime in seconds (default 604800; maximum 2592000) |
 | sessions.write_interval | Minimum seconds between session activity writes (default 60) |
 | sessions.list_limit | Maximum displayed active sessions (default 50, maximum 100) |
+| security_center.enabled | Enable the read-only, source-wide Security Center (default false) |
+| security_center.list_limit | Maximum displayed recent alerts and activity events per section (default 50, maximum 100) |
 | risk.identity_resolver | Optional ActivityIdentityResolverInterface service; disabled by default |
 | risk.connection | Independent committed DBAL connection to risk tables |
 | risk.source | Stable namespace for a single identity domain |
@@ -115,5 +117,7 @@ See [User Lifecycle and Roles](User-Lifecycle.md) for transactional write polici
 See [Session Management](Session-Management.md) for revocation, firewall compatibility and rollout requirements.
 
 See [Risk Detection](Risk-Detection.md) for rule defaults, privacy, trusted proxies, GeoIP and custom detectors.
+
+See [Security Center](Security-Center.md) for route import, global operator permissions and section-specific visibility.
 
 [Back to home](Home.md)

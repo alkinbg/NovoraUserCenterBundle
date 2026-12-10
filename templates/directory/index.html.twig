@@ -11,6 +11,9 @@
                     <p class="uc-description">{{ 'directory.description'|trans }}</p>
                 </div>
                 <div class="uc-actions">
+                    {% if can_view_security_center|default(false) %}
+                        <a class="uc-button" href="{{ path('novora_user_center_security') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2 4 5v7c0 5 4 8 8 10 4-2 8-5 8-10V5l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>{{ 'security_center.title'|trans }}</a>
+                    {% endif %}
                     {% if create_operation|default(null) is not null %}
                         {% include '@NovoraUserCenter/lifecycle/action_link.html.twig' with {operation: create_operation, record: null} only %}
                     {% endif %}

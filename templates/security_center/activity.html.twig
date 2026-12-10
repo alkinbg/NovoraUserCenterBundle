@@ -1,0 +1,27 @@
+{% trans_default_domain 'NovoraUserCenter' %}
+<section class="uc-panel uc-sc-panel" aria-labelledby="uc-sc-activity">
+    <header class="uc-sc-panel-heading">
+        <div><h2 id="uc-sc-activity">{{ 'security_center.activity'|trans }}</h2><p>{{ 'security_center.activity_note'|trans }}</p></div>
+        <span class="uc-tag">{{ 'security_center.limit'|trans({'%limit%': limit}) }}</span>
+    </header>
+    {% if not sections.activity.available %}
+        <p class="uc-sc-unavailable" role="status">{{ 'security_center.unavailable'|trans }}</p>
+    {% else %}
+        {% set activity = sections.activity.data %}
+        <p class="uc-sc-caption">{{ 'security_center.since'|trans }} {{ activity.since|date('Y-m-d H:i:s', 'UTC') }} UTC</p>
+        <dl class="uc-sc-event-counts">
+            {% for type in ['login_succeeded', 'login_failed', 'password_reset_completed', 'session_revoked', 'session_others_revoked'] %}
+                <div><dt>{{ ('activity.' ~ type)|trans }}</dt><dd>{{ activity.counts[type]|default(0) }}</dd></div>
+            {% endfor %}
+        </dl>
+        {% if activity.recent is empty %}
+            <p class="uc-description">{{ 'activity.empty'|trans }}</p>
+        {% else %}
+            <ol class="uc-activity-list uc-sc-timeline">
+                {% for event in activity.recent %}
+                    <li><span class="uc-activity-kind">{{ ('activity.' ~ event.type)|trans }}</span><time datetime="{{ event.occurred_at|date('c', 'UTC') }}">{{ event.occurred_at|date('Y-m-d H:i:s', 'UTC') }} UTC</time></li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+    {% endif %}
+</section>

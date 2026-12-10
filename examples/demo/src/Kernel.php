@@ -182,6 +182,7 @@ final class Kernel extends BaseKernel
                 'rate_limiter' => 'limiter.novora_password_change',
                 'login_route' => 'demo_login',
             ],
+            'security_center' => ['enabled' => true],
             'risk' => [
                 'identity_resolver' => DemoActivityIdentityResolver::class,
                 'connection' => 'doctrine.dbal.activity_connection',
@@ -264,5 +265,6 @@ final class Kernel extends BaseKernel
         $routes->import('@NovoraUserCenterBundle/config/recovery_routes.php');
         $routes->import('@NovoraUserCenterBundle/config/session_routes.php');
         $routes->import('@NovoraUserCenterBundle/config/session_admin_routes.php')->prefix('/admin');
+        $routes->import('@NovoraUserCenterBundle/config/security_center_routes.php')->prefix('/admin');
     }
 }

@@ -69,6 +69,28 @@ final readonly class SessionStore
         return array_map($this->record(...), $rows);
     }
 
+    /**
+     * Count potentially usable registered sessions, not currently connected people.
+     *
+     * @return array{sessions: int, subjects: int}
+     */
+    public function overview(int $now, ?string $subjectId = null): array
+    {
+        $this->requireIndependentConnection();
+        $query = $this->active($now)
+            ->select('COUNT(*) AS session_count', 'COUNT(DISTINCT subject_key) AS subject_count')
+            ->andWhere('created_at <= :now AND last_seen <= :now');
+        if (null !== $subjectId) {
+            $query->andWhere('subject_key = :subject')->setParameter('subject', ActivityIdentity::key($subjectId));
+        }
+        $row = $query->executeQuery()->fetchAssociative();
+        if (false === $row) {
+            throw new \RuntimeException('Session summary unavailable.');
+        }
+
+        return ['sessions' => (int) $row['session_count'], 'subjects' => (int) $row['subject_count']];
+    }
+
     public function touch(SessionRecord $record, int $now): void
     {
         $this->requireIndependentConnection();

@@ -53,6 +53,9 @@ use Novora\UserCenterBundle\Risk\RiskSchema;
 use Novora\UserCenterBundle\Risk\RiskScope;
 use Novora\UserCenterBundle\Risk\RiskStore;
 use Novora\UserCenterBundle\Risk\ThresholdDetector;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterAccess;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterController;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterReader;
 use Novora\UserCenterBundle\Session\SessionAdminAccess;
 use Novora\UserCenterBundle\Session\SessionConfiguration;
 use Novora\UserCenterBundle\Session\SessionController;
@@ -135,6 +138,12 @@ final class NovoraUserCenterBundle extends AbstractBundle
                         ->integerNode('idle_timeout')->min(60)->max(2592000)->defaultValue(3600)->end()
                         ->integerNode('maximum_lifetime')->min(60)->max(2592000)->defaultValue(604800)->end()
                         ->integerNode('write_interval')->min(10)->max(3600)->defaultValue(60)->end()
+                        ->integerNode('list_limit')->min(1)->max(100)->defaultValue(50)->end()
+                    ->end()
+                ->end()
+                ->arrayNode('security_center')->addDefaultsIfNotSet()
+                    ->children()
+                        ->booleanNode('enabled')->defaultFalse()->end()
                         ->integerNode('list_limit')->min(1)->max(100)->defaultValue(50)->end()
                     ->end()
                 ->end()
@@ -546,8 +555,20 @@ final class NovoraUserCenterBundle extends AbstractBundle
         $services->set(LifecycleController::class)
             ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service(AccountActions::class), service(LifecycleActions::class), service(LifecycleActivityRecorder::class), service('twig'), service('security.firewall.map'), $lifecycleRef, null === $lifecycleRef ? null : service('security.csrf.token_manager')])
             ->tag('controller.service_arguments');
+        $securityCenter = $config['security_center'];
+        $centerAccess = null;
+        if ($securityCenter['enabled']) {
+            $services->set(SecurityCenterAccess::class)
+                ->args([service('novora_user_center.configuration'), service('security.authorization_checker'), $sessionAdmin]);
+            $centerAccess = service(SecurityCenterAccess::class);
+            $services->set(SecurityCenterReader::class)
+                ->args([service('novora_user_center.configuration'), service(UserDirectoryInterface::class), $centerAccess, null === $activityReader ? null : service(ActivityStore::class), null === $riskListener ? null : service(RiskStore::class), null === $sessionAdmin ? null : service(SessionStore::class), $securityCenter['list_limit'], service('logger')->nullOnInvalid()]);
+            $services->set(SecurityCenterController::class)
+                ->args([service('novora_user_center.configuration'), $centerAccess, service(SecurityCenterReader::class), service(UserDirectoryInterface::class), $securityCenter['list_limit'], service('twig')])
+                ->tag('controller.service_arguments');
+        }
         $services->set(DirectoryController::class)
-            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader, $avatarPresenter, service(LifecycleActions::class), $sessionAdmin])
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader, $avatarPresenter, service(LifecycleActions::class), $sessionAdmin, $centerAccess])
             ->tag('controller.service_arguments');
     }
 

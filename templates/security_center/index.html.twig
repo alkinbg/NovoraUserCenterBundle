@@ -1,0 +1,78 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block title %}{{ 'security_center.title'|trans }}{% endblock %}
+
+{% block body %}
+    <section class="uc uc-security-center" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <a class="uc-back" href="{{ path('novora_user_center_index') }}">← {{ 'directory.back'|trans }}</a>
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">{{ 'security_center.eyebrow'|trans }}</p>
+                <h1 id="uc-title">{{ (target is null ? 'security_center.title' : 'security_center.account_title')|trans }}</h1>
+                <p class="uc-description">{{ 'security_center.description'|trans }}</p>
+            </div>
+            <div class="uc-actions">
+                {% if target is not null %}
+                    <a class="uc-button" href="{{ path('novora_user_center_show', {id: target.id}) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg>{{ 'directory.profile'|trans }}</a>
+                    <a class="uc-button" href="{{ path('novora_user_center_security', {period: filter.period, severity: filter.severity}) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>{{ 'security_center.overview'|trans }}</a>
+                {% endif %}
+            </div>
+        </header>
+
+        {% if target is not null %}
+            <div class="uc-panel uc-profile uc-sc-target">
+                <h2>{{ 'security_center.selected_account'|trans }}</h2>
+                <dl>
+                    {% for column in configuration.columns %}
+                        <div class="uc-profile-field"><dt>{{ column.label|trans }}</dt><dd>{% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: target.values[column.key] ?? null} only %}</dd></div>
+                    {% endfor %}
+                </dl>
+            </div>
+        {% endif %}
+
+        <div class="uc-panel uc-sc-toolbar">
+            <form method="get" action="{{ path('novora_user_center_security') }}" class="uc-filters">
+                {% if target is not null %}<input type="hidden" name="id" value="{{ target.id }}">{% endif %}
+                <div class="uc-field">
+                    <label for="uc-sc-period">{{ 'security_center.period'|trans }}</label>
+                    <select id="uc-sc-period" name="period">
+                        {% for period in ['24h', '7d', '30d'] %}<option value="{{ period }}"{% if filter.period == period %} selected{% endif %}>{{ ('security_center.period.' ~ period)|trans }}</option>{% endfor %}
+                    </select>
+                </div>
+                {% if sections.risk is not null %}
+                    <div class="uc-field">
+                        <label for="uc-sc-severity">{{ 'security_center.alert_filter'|trans }}</label>
+                        <select id="uc-sc-severity" name="severity">
+                            {% for severity in ['all', 'high', 'medium', 'low'] %}<option value="{{ severity }}"{% if filter.severity == severity %} selected{% endif %}>{{ ('security_center.severity.' ~ severity)|trans }}</option>{% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+                <button class="uc-button uc-primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>{{ 'directory.apply'|trans }}</button>
+            </form>
+            <p class="uc-sc-snapshot">{{ 'security_center.snapshot'|trans }} <time datetime="{{ snapshot_at|date('c', 'UTC') }}">{{ snapshot_at|date('Y-m-d H:i:s', 'UTC') }} UTC</time></p>
+        </div>
+
+        {% block security_center_summary %}
+            {% include '@NovoraUserCenter/security_center/summary.html.twig' %}
+        {% endblock %}
+
+        <div class="uc-sc-content">
+            {% if sections.risk is not null %}
+                {% block security_center_alerts %}
+                    {% include '@NovoraUserCenter/security_center/alerts.html.twig' %}
+                {% endblock %}
+            {% endif %}
+            {% if sections.activity is not null %}
+                {% block security_center_activity %}
+                    {% include '@NovoraUserCenter/security_center/activity.html.twig' %}
+                {% endblock %}
+            {% endif %}
+        </div>
+
+        {% if sections.activity is null and sections.risk is null and sections.sessions is null %}
+            <p class="uc-description">{{ 'security_center.no_telemetry'|trans }}</p>
+        {% endif %}
+        <p class="uc-description uc-sc-footer">{{ 'security_center.disclaimer'|trans }}</p>
+    </section>
+{% endblock %}

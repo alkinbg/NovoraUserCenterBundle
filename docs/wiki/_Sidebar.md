@@ -13,6 +13,7 @@
 - [User Lifecycle and Roles](User-Lifecycle.md)
 - [Session Management](Session-Management.md)
 - [Risk Detection](Risk-Detection.md)
+- [Security Center](Security-Center.md)
 - [Security](Security.md)
 - [Development](Development.md)
 - [Troubleshooting](Troubleshooting.md)

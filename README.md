@@ -8,7 +8,7 @@ UserCenter is an experimental, standalone Symfony bundle for account administrat
 
 Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This is a development snapshot, not a released package or an audited security product.
 
-## Current milestone: directory, account actions, activity, passwords, recovery, avatars, lifecycle, sessions and risk monitoring
+## Current milestone: directory, account actions, activity, passwords, recovery, avatars, lifecycle, sessions, risk monitoring and Security Center
 
 - A configurable grid with database-side pagination, literal search, allowlisted sorting, and optional boolean status filtering.
 - User profiles displaying explicitly approved fields, never a serialized entity.
@@ -18,6 +18,7 @@ Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This 
 - Reusable password policy, opt-in self-service password changes, observed password history and explicit host recovery integration.
 - Optional complete password recovery using SymfonyCasts reset tokens, asynchronous requests, Symfony Mailer and the shared password policy.
 - Optional managed stateful browser sessions, client labels, idle/absolute expiry and enforceable per-session or bulk revocation.
+- Optional read-only Security Center combining account counts, recent presence, managed sessions and retained risk/activity, with source-wide and section-specific authorization.
 - Optional alert-only authentication risk monitoring: repeated failures, multi-account failure bursts, recovery abuse, unfamiliar client profiles, and optional IP-derived country/travel signals. Configurable scores, retention and custom detectors.
 - Optional avatar display with initials, private local image uploads, custom providers and opt-in Gravatar.
 - Opt-in user creation, role assignment, activation, deactivation and confirmed deletion through explicit host lifecycle policies.
@@ -26,7 +27,7 @@ Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This 
 - Dedicated access role, full authentication required, access denied during impersonation, private/non-cacheable responses.
 - Twig templates, a scoped CSS theme, optional host layout, per-column templates, English/Bulgarian translations.
 
-**Not implemented yet:** administrative password changes, the unified Security Center UI, and general HTTP traffic anomaly detection. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md) and [activity and presence](docs/wiki/Activity-and-Presence.md). See [password management](docs/wiki/Password-Management.md) for shared policy and existing-flow hooks. See [password recovery](docs/wiki/Password-Recovery.md) for the complete optional recovery workflow. See [avatar management](docs/wiki/Avatar-Management.md) for provider and upload options. See [user lifecycle](docs/wiki/User-Lifecycle.md) for role delegation, transactional policies and separate operation permissions. See [session management](docs/wiki/Session-Management.md) for enforcement scope and deployment requirements. See [risk detection](docs/wiki/Risk-Detection.md) for rule configuration, the bounded alert read model and limitations.
+**Not implemented yet:** administrative password changes, general HTTP traffic anomaly detection, notification delivery and incident resolution. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md) and [activity and presence](docs/wiki/Activity-and-Presence.md). See [password management](docs/wiki/Password-Management.md) for shared policy and existing-flow hooks. See [password recovery](docs/wiki/Password-Recovery.md) for the complete optional recovery workflow. See [avatar management](docs/wiki/Avatar-Management.md) for provider and upload options. See [user lifecycle](docs/wiki/User-Lifecycle.md) for role delegation, transactional policies and separate operation permissions. See [session management](docs/wiki/Session-Management.md) for enforcement scope and deployment requirements. See [risk detection](docs/wiki/Risk-Detection.md) for rule configuration, the bounded alert read model and limitations. See [Security Center](docs/wiki/Security-Center.md) for dashboard permissions, scope and customization.
 
 ## Requirements (targeted, pending full integration CI)
 

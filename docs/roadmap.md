@@ -8,7 +8,7 @@ The project must remain maintainable by a small team. Each milestone should be i
 | 0.2 | Account actions and safe impersonation | Host-owned mutation handlers; CSRF, explicit permissions, role assignment allowlist, protected users; native POST/CSRF Symfony 8.2 switch_user integration where available; safe exit control |
 | 0.3 | Security activity and presence | Separate storage keyed by source + stable identity, login and impersonation audit, bounded last-seen updates, retention/purge, no raw credentials |
 | 0.4 | Password & avatar integrations (incremental) | Existing Symfony hashers, constraints, reset tokens; explicit success/request events, pluggable avatar sources, no duplicate password logic |
-| 0.5 | Risk rules and alerts | Alert-only mode by default, configurable failed-login/reset thresholds, optional local GeoIP, explicit uncertainty; false-positive and privacy tests |
+| 0.5 | Managed sessions, risk rules and Security Center | Alert-only mode by default, configurable failed-login/reset thresholds, optional local GeoIP, explicit uncertainty; false-positive and privacy tests |
 
 ## Architectural principles for later features
 
@@ -16,7 +16,7 @@ The project must remain maintainable by a small team. Each milestone should be i
 - The current `UserRecord.id` is a stable reference inside one directory. Future storage must add a source/namespace and reject unstable keys; not a hardcoded FK or email. Define deletion/retention behavior with the host.
 - Prefer Symfony login/logout/switch events and explicit password-flow integration. Distinguish attempted resets, tokens issued, successful resets, voluntary changes and administrative resets. Existing custom flows must emit the relevant events. A missing event means unknown, not never.
 - Presence means recent authenticated activity, not proof someone is at a computer. Multiple sessions and impersonation must be handled correctly; update at a bounded interval and avoid a write per request.
-- Risk alerts are signals, not proof of compromise. Only trust forwarded headers according to the host's trusted-proxy settings. IP geolocation is approximate; VPNs and mobile networks cause false positives. Do not send IPs to external services by default. Keep raw IP collection optional and retention bounded. Do not try to build a WAF.
+- Risk alerts are signals, not proof of compromise. Only trust forwarded headers according to the host's trusted-proxy settings. IP geolocation is approximate; VPNs and mobile networks cause false positives. Do not send IPs to external services by default. Do not persist raw IP addresses in the bundled risk registry; use keyed correlation and bounded retention. Do not try to build a WAF.
 - Prefer established libraries, with license/provenance checks, over copied code. No planned feature requires adding all competing bundles as hard dependencies.
 
 ## Explicit non-goals

@@ -71,6 +71,15 @@ novora_user_center:
 | sessions.maximum_lifetime | Absolute maximum lifetime in seconds (default 604800; maximum 2592000) |
 | sessions.write_interval | Minimum seconds between session activity writes (default 60) |
 | sessions.list_limit | Maximum displayed active sessions (default 50, maximum 100) |
+| risk.identity_resolver | Optional ActivityIdentityResolverInterface service; disabled by default |
+| risk.connection | Independent committed DBAL connection to risk tables |
+| risk.source | Stable namespace for a single identity domain |
+| risk.secret | Dedicated high-entropy secret of at least 32 bytes, provided through the host secret system |
+| risk.firewalls | Explicit observed interactive firewall names |
+| risk.retention_days | Retained observation and alert history (default 30; 1–365) |
+| risk.geolocation_provider | Optional host GeoLocationProviderInterface service |
+| risk.custom_detectors | Optional distinct list of trusted detector service IDs |
+| risk.rules | Named rule configuration: enabled, score and rule-specific thresholds/windows |
 | recovery.handler | Optional host RecoveryAccountHandlerInterface service; disabled by default |
 | recovery.public_origin | Fixed HTTPS origin without path or trailing slash |
 | recovery.sender | Sender email address |
@@ -104,5 +113,7 @@ See [Avatar Management](Avatar-Management.md) for upload and provider requiremen
 See [User Lifecycle and Roles](User-Lifecycle.md) for transactional write policies and permissions.
 
 See [Session Management](Session-Management.md) for revocation, firewall compatibility and rollout requirements.
+
+See [Risk Detection](Risk-Detection.md) for rule defaults, privacy, trusted proxies, GeoIP and custom detectors.
 
 [Back to home](Home.md)

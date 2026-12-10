@@ -16,6 +16,7 @@ export DEMO_PASSWORD
 php bin/console demo:seed
 php bin/console novora:activity:maintenance install
 php bin/console novora:sessions:maintenance install
+php bin/console novora:risk:maintenance install
 php bin/console messenger:setup-transports
 unset DEMO_PASSWORD
 php bin/console assets:install public
@@ -40,7 +41,7 @@ The demo is intentionally limited to the PHP development server and loopback req
 - CSS overrides in `public/demo.css`, with automatic dark mode.
 - Anonymous and regular-user access denial.
 
-Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. The separate lifecycle module now manages ordinary accounts. Administrative passwords remain outside its scope. Presence and authentication activity are stored in a separate SQLite database and are visible only to administrators with the activity role. Own-password changes now use the bundle's shared policy, Symfony Forms, a rate limiter and a host-owned compare-and-swap handler. The demo exposes a Change password link for authenticated users. Password history is recorded in the existing activity database. Local avatar self-service is enabled, with private files under `var/avatars`. The complete recovery UI is enabled for eligible synthetic regular accounts. Risk detection remains planned.
+Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. The separate lifecycle module now manages ordinary accounts. Administrative passwords remain outside its scope. Presence and authentication activity are stored in a separate SQLite database and are visible only to administrators with the activity role. Own-password changes now use the bundle's shared policy, Symfony Forms, a rate limiter and a host-owned compare-and-swap handler. The demo exposes a Change password link for authenticated users. Password history is recorded in the existing activity database. Local avatar self-service is enabled, with private files under `var/avatars`. The complete recovery UI is enabled for eligible synthetic regular accounts. The alert-only risk engine is enabled for the synthetic main firewall.
 
 The demo requires a fresh synthetic database to seed the new administrator roles (including lifecycle permissions) and its lifecycle sequence; it deliberately does not update an existing database.
 
@@ -67,3 +68,7 @@ Use Forgot your password? on the signed-out login page and request a link for `v
 ## Managed sessions
 
 The demo enables the registry for its interactive main firewall. Open My sessions while signed in, or Managed sessions on a user profile as the full administrator. Sign in using two independent browser profiles to exercise individual or bulk revocation. A revoked managed browser is signed out and redirected to the local sign-in route on its next request. The demo policy permits administrative revocation only for ordinary accounts. The current session is protected from its own revocation controls; use the normal logout link instead. Registry storage lives in the activity SQLite database, on a connection independent of account writes. Install the table before starting the application, and use a fresh disposable checkout after updating demo fixtures. Run novora:sessions:maintenance purge to remove ended/expired records. The registry does not store raw session IDs, IP addresses, or complete user-agent strings. The device labels are untrusted approximations, not unique physical device fingerprints.
+
+## Authentication risk monitoring
+
+The synthetic demo enables risk monitoring on `main` with lower fixture thresholds than the package defaults, and uses the demo application secret for keyed correlation. Production applications should use a separate dedicated risk secret. The demo has no GeoIP provider and never calls a network geolocation service. The real HTTP smoke test verifies repeated login failures, distinct-target failure bursts, new client profiles, recovery requests, pseudonymous storage, and fail-open authentication when the risk table is unavailable. The alert read model is available through RiskStore; the unified administrator Security Center UI is not part of this milestone. Use `php bin/console novora:risk:maintenance purge` for retention. See [Risk Detection](../../docs/wiki/Risk-Detection.md).

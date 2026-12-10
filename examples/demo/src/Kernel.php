@@ -182,6 +182,20 @@ final class Kernel extends BaseKernel
                 'rate_limiter' => 'limiter.novora_password_change',
                 'login_route' => 'demo_login',
             ],
+            'risk' => [
+                'identity_resolver' => DemoActivityIdentityResolver::class,
+                'connection' => 'doctrine.dbal.activity_connection',
+                'source' => 'novora-demo',
+                'secret' => '%kernel.secret%',
+                'firewalls' => ['main'],
+                'rules' => [
+                    'brute_force' => ['threshold' => 3],
+                    'failed_client' => ['threshold' => 5],
+                    'password_spraying' => ['threshold' => 3],
+                    'recovery_requests' => ['threshold' => 3],
+                    'recovery_target' => ['threshold' => 3],
+                ],
+            ],
             'sessions' => [
                 'identity_resolver' => DemoActivityIdentityResolver::class,
                 'connection' => 'doctrine.dbal.activity_connection',

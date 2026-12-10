@@ -28,6 +28,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Optional managed stateful browser sessions, approximate client/device labels, idle and absolute expiry, scoped individual/bulk revocation and registry maintenance.
 
+- Optional alert-only authentication risk engine with keyed correlations, bounded retention, configurable thresholds and scores, custom detectors, optional geolocation and impossible-travel estimates.
+
 ### Security
 
 - Dedicated access role and fully authenticated session required.

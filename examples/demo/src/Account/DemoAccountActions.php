@@ -44,14 +44,14 @@ final readonly class DemoAccountActions implements UserEditHandlerInterface, Imp
 
     public function canImpersonate(UserInterface $actor, UserInterface $target): bool
     {
-        return $target instanceof DemoAccount && $target->enabled && $this->isRegularTarget($actor, $target);
+        return $target instanceof DemoAccount && $target->isEnabled() && $this->isRegularTarget($actor, $target);
     }
 
     public function createForm(UserRecord $target): FormInterface
     {
         $account = $this->resolve($target) ?? throw new AccessDeniedException();
 
-        return $this->forms->createNamedBuilder('profile', FormType::class, new DemoProfile($account->displayName, $account->department), [
+        return $this->forms->createNamedBuilder('profile', FormType::class, new DemoProfile($account->getDisplayName(), $account->getDepartment()), [
             'data_class' => DemoProfile::class,
             'method' => 'POST',
             'csrf_protection' => true,
@@ -83,7 +83,7 @@ final readonly class DemoAccountActions implements UserEditHandlerInterface, Imp
     private function isRegularTarget(UserInterface $actor, DemoAccount $target): bool
     {
         return $actor instanceof DemoAccount
-            && $actor->id !== $target->id
+            && $actor->getId() !== $target->getId()
             && [] === array_diff($target->getRoles(), ['ROLE_USER']);
     }
 }

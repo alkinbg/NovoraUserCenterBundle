@@ -16,22 +16,42 @@ class DemoAccount implements UserInterface, PasswordAuthenticatedUserInterface
     /** @param list<string> $roles */
     public function __construct(
         #[ORM\Id, ORM\Column]
-        public readonly int $id,
+        private int $id,
         #[ORM\Column(length: 180, unique: true)]
-        public readonly string $email,
+        private string $email,
         #[ORM\Column(length: 120)]
-        public string $displayName,
+        private string $displayName,
         #[ORM\Column(length: 100)]
-        public string $department,
+        private string $department,
         #[ORM\Column(type: 'json')]
         private array $roles,
         #[ORM\Column]
-        public readonly bool $enabled,
+        private bool $enabled,
         #[ORM\Column(type: 'datetime_immutable')]
-        public readonly \DateTimeImmutable $registeredAt,
+        private \DateTimeImmutable $registeredAt,
         #[ORM\Column(length: 255, nullable: true)]
         private ?string $passwordHash = null,
     ) {
+    }
+
+    public function getId(): int
+    {
+        return $this->id;
+    }
+
+    public function getDisplayName(): string
+    {
+        return $this->displayName;
+    }
+
+    public function getDepartment(): string
+    {
+        return $this->department;
+    }
+
+    public function isEnabled(): bool
+    {
+        return $this->enabled;
     }
 
     public function updateProfile(string $displayName, string $department): void

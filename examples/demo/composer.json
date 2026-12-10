@@ -1,0 +1,40 @@
+{
+    "name": "novora/user-center-demo",
+    "description": "Local-only Symfony integration demo for Novora UserCenter.",
+    "type": "project",
+    "license": "MIT",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../..",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "alkinbg/novora-user-center-bundle": "0.1.x-dev"
+                }
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*",
+        "alkinbg/novora-user-center-bundle": "0.1.x-dev",
+        "symfony/console": "^7.4 || ^8.1",
+        "symfony/password-hasher": "^7.4 || ^8.1",
+        "symfony/runtime": "^7.4 || ^8.1",
+        "symfony/security-csrf": "^7.4 || ^8.1",
+        "symfony/security-http": "^7.4 || ^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Novora\\Demo\\": "src/"
+        }
+    },
+    "config": {
+        "allow-plugins": false,
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

@@ -9,7 +9,7 @@ final readonly class DirectoryConfiguration
     /** @var array<string, Column> */
     public array $columns;
 
-    /** @param array<string, array{field?: ?string, label: string, type: string, searchable: bool, sortable: bool, template?: ?string}> $columns */
+    /** @param array<string, array{field?: ?string, label: string, type?: string, searchable?: bool, sortable?: bool, template?: ?string}> $columns */
     public function __construct(
         public string $accessRole,
         array $columns,

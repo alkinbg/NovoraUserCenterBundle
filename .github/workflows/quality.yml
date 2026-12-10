@@ -1,0 +1,70 @@
+name: Quality
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Static analysis, style and coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_sqlite, intl
+          coverage: xdebug
+          tools: composer:v2, phpstan:2, php-cs-fixer:3
+      - name: Install dependencies
+        run: composer update --no-interaction --prefer-dist
+      - name: PHPStan
+        run: phpstan analyse --no-progress --error-format=github
+      - name: PHP CS Fixer
+        if: ${{ !cancelled() }}
+        run: php-cs-fixer fix --dry-run --diff --format=json --using-cache=no
+      - name: PHPUnit coverage
+        if: ${{ !cancelled() }}
+        run: vendor/bin/phpunit --coverage-text --coverage-clover=build/coverage/clover.xml --coverage-html=build/coverage/html
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: phpunit-coverage
+          path: build/coverage
+          if-no-files-found: error
+          retention-days: 14
+
+  demo:
+    name: Install and exercise Symfony demo
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/demo
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_sqlite, intl
+          coverage: none
+          tools: composer:v2
+      - name: Validate demo metadata
+        run: composer validate --strict --no-check-lock
+      - name: Install bundle into demo
+        run: composer update --no-interaction --prefer-dist
+      - name: Audit demo dependencies
+        run: composer audit --no-interaction
+      - name: Run HTTP smoke test
+        run: bash tests/http-smoke.sh

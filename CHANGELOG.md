@@ -12,6 +12,7 @@ All notable changes are documented here. This project intends to follow [Semanti
 - Responsive, customizable Twig UI and scoped design tokens.
 - English and Bulgarian translations.
 - Test fixtures, CI matrix, and contributor documentation.
+- PHPStan and PHP CS Fixer configurations, test coverage artifacts, and a local Symfony demo with an HTTP smoke test.
 
 ### Security
 

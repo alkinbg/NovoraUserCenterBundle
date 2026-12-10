@@ -1,0 +1,8 @@
+{% if value is not null %}
+    <span class="uc-person">
+        <span class="uc-avatar" aria-hidden="true">{{ value|slice(0, 2)|upper }}</span>
+        {{ value }}
+    </span>
+{% else %}
+    <span class="uc-muted">—</span>
+{% endif %}

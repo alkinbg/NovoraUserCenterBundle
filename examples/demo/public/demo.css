@@ -1,0 +1,30 @@
+/* Example host-specific overrides. None of these styles are part of the bundle API. */
+.demo-header {
+    min-height: 64px;
+    padding: 12px clamp(16px, 4vw, 48px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #123333;
+    color: #f0fdfa;
+    font: 14px/1.5 system-ui, sans-serif;
+}
+.demo-brand { display: flex; gap: 10px; align-items: center; color: inherit; text-decoration: none; font-weight: 700; font-size: 19px; }
+.demo-brand small { display: block; font-size: 10px; font-weight: 500; letter-spacing: .12em; color: #b6d5d3; }
+.demo-account { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.demo-account button { background: transparent; border: 1px solid #82aaa7; border-radius: 6px; color: inherit; padding: 7px 10px; cursor: pointer; font: inherit; }
+.demo-header :focus-visible { outline: 2px solid #8ce3c7; outline-offset: 3px; }
+.demo-note { color: #b6d5d3; font-size: 12px; }
+.uc { --uc-primary: #087c71; --uc-primary-hover: #06665d; --uc-focus: #087c71; --uc-radius: 10px; --uc-control-radius: 6px; }
+@media (prefers-color-scheme: dark) {
+    .uc[data-uc-theme="auto"] { --uc-primary: #6ee7c7; --uc-primary-hover: #a7f3d0; --uc-on-primary: #123333; --uc-focus: #6ee7c7; }
+}
+.demo-login { max-width: 470px; margin: 24px auto; }
+.demo-login-panel { padding: clamp(20px, 4vw, 32px); }
+.demo-login form { display: grid; gap: 16px; margin: 24px 0; }
+.demo-help { border-top: 1px solid var(--uc-border); padding-top: 16px; color: var(--uc-muted); font-size: 13px; overflow-wrap: anywhere; }
+.demo-help p { margin: 6px 0; }
+.demo-error { border: 1px solid #b91c1c; padding: 10px; border-radius: 6px; color: #b91c1c; }
+@media (prefers-color-scheme: dark) { .demo-error { color: #fca5a5; } }

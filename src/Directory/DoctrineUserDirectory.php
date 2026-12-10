@@ -12,6 +12,7 @@ use Doctrine\Persistence\ManagerRegistry;
 /** Default read-only adapter for a single Doctrine ORM entity. */
 final readonly class DoctrineUserDirectory implements UserDirectoryInterface
 {
+    /** @param class-string $userClass */
     public function __construct(
         private ManagerRegistry $registry,
         private string $userClass,
@@ -82,7 +83,7 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
         return null === $row ? null : $this->record($row);
     }
 
-    /** @return array{QueryBuilder, ClassMetadata, string} */
+    /** @return array{QueryBuilder, ClassMetadata<object>, string} */
     private function createBuilder(): array
     {
         $manager = $this->registry->getManagerForClass($this->userClass);

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}Novora UserCenter · Demo{% endblock %}</title>
+    <link rel="stylesheet" href="{{ asset('bundles/novorausercenter/user-center.css') }}">
+    <link rel="stylesheet" href="{{ asset('demo.css') }}">
+</head>
+<body class="uc-standalone">
+    <header class="demo-header">
+        <a class="demo-brand" href="{{ path('demo_home') }}">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2 3.5 5.5V12c0 5 4 8.5 8.5 10 4.5-1.5 8.5-5 8.5-10V5.5L12 2Z"/><path d="m8 12 3 3 5-6"/></svg>
+            <span>Novora <small>USER CENTER / DEMO</small></span>
+        </a>
+        {% if app.user %}
+            <form method="post" action="{{ path('demo_logout') }}" class="demo-account">
+                <span>{{ app.user.userIdentifier }}</span>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                <button type="submit">Sign out <span aria-hidden="true">↗</span></button>
+            </form>
+        {% else %}
+            <span class="demo-note">Local sandbox · synthetic accounts</span>
+        {% endif %}
+    </header>
+    <main>{% block body %}{% endblock %}</main>
+</body>
+</html>

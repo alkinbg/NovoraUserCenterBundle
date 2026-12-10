@@ -50,6 +50,7 @@ final class NovoraUserCenterBundle extends AbstractBundle
             ->end();
     }
 
+    /** @param array<string, mixed> $config */
     public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
         if (null === $config['adapter'] && (null === $config['user_class'] || '' === $config['user_class'])) {

@@ -86,15 +86,21 @@ novora_user_center:
 
 Choose a theme, provide your own layout, add or remove columns, or override Twig templates. See [documentation](docs/index.md), [design guide](docs/design.md), [wiki handbook](docs/wiki/Home.md) and [roadmap](docs/roadmap.md). Open `examples/preview.html` for a standalone, interactive mock-data UI preview; it is not a running Symfony application.
 
+## Run the demo application
+
+The [local Symfony demo](examples/demo/README.md) installs this bundle from the checkout into a separate application. It has a real form-login firewall, disposable SQLite data, an example host layout, a custom name column, and administrator and regular-user accounts. It is not a public demo service and must not be used in production.
+
 ## Development and testing
 
 ```bash
 composer install
 composer smoke
 composer test
+phpstan analyse --no-progress
+php-cs-fixer fix --dry-run --diff
 ```
 
-`tests/smoke.php` runs without Composer and tests the pure PHP contracts. The PHPUnit suite includes real SQLite ORM integration fixtures for two differently named entities, controller authorization checks, Twig rendering tests, and a real Symfony Kernel/firewall integration test. These integration tests require installed dependencies and `pdo_sqlite`. CI is running; inspect the linked workflow results and verification notes before using this development snapshot. See [verification](docs/verification.md).
+`tests/smoke.php` runs without Composer and tests the pure PHP contracts. The PHPUnit suite includes real SQLite ORM integration fixtures for two differently named entities, controller authorization checks, Twig rendering tests, and a real Symfony Kernel/firewall integration test. These integration tests require installed dependencies and `pdo_sqlite`. The compatibility and quality workflows verify supported dependency targets, run static analysis and style checks, and generate coverage reports. See the linked workflow results and verification notes before using this development snapshot. See [verification](docs/verification.md).
 
 ## Security
 

@@ -7,12 +7,16 @@ namespace Novora\UserCenterBundle\Directory;
 /** An explicitly projected view, never an entity or a serialized UserInterface. */
 final readonly class UserRecord
 {
-    /** @param array<string, string|int|float|bool|\DateTimeInterface|list<string>|null> $values */
-    public function __construct(public string $id, public array $values)
+    /** @var array<string, string|int|float|bool|\DateTimeInterface|list<string>|null> */
+    public array $values;
+
+    /** @param array<array-key, mixed> $values */
+    public function __construct(public string $id, array $values)
     {
         if ('' === $id || strlen($id) > 256 || !preg_match('//u', $id)) {
             throw new \InvalidArgumentException('The user identifier must be a non-empty UTF-8 string of at most 256 bytes.');
         }
+        $validated = [];
         foreach ($values as $key => $value) {
             if (!is_string($key) || (!is_scalar($value) && null !== $value && !$value instanceof \DateTimeInterface && !is_array($value))) {
                 throw new \InvalidArgumentException('Directory values must be safe display values.');
@@ -27,6 +31,8 @@ final readonly class UserRecord
                     }
                 }
             }
+            $validated[$key] = $value;
         }
+        $this->values = $validated;
     }
 }

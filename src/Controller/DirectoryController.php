@@ -10,10 +10,10 @@ use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Twig\Environment;
-use Symfony\Component\Routing\Attribute\Route;
 
 final readonly class DirectoryController
 {

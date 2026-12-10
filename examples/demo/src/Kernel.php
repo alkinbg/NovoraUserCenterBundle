@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Novora\Demo;
+
+use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Novora\Demo\Command\SeedCommand;
+use Novora\Demo\Controller\LoginController;
+use Novora\Demo\Entity\DemoAccount;
+use Novora\UserCenterBundle\NovoraUserCenterBundle;
+use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Bundle\SecurityBundle\SecurityBundle;
+use Symfony\Bundle\TwigBundle\TwigBundle;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpKernel\Kernel as BaseKernel;
+use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+
+final class Kernel extends BaseKernel
+{
+    use MicroKernelTrait;
+
+    public function registerBundles(): iterable
+    {
+        yield new FrameworkBundle();
+        yield new SecurityBundle();
+        yield new TwigBundle();
+        yield new DoctrineBundle();
+        yield new NovoraUserCenterBundle();
+    }
+
+    public function getProjectDir(): string
+    {
+        return dirname(__DIR__);
+    }
+
+    private function configureContainer(ContainerConfigurator $container): void
+    {
+        $container->extension('framework', [
+            'secret' => '%env(APP_SECRET)%',
+            'default_locale' => 'en',
+            'translator' => ['fallbacks' => ['en']],
+            'csrf_protection' => true,
+            'session' => [
+                'handler_id' => null,
+                'cookie_secure' => 'auto',
+                'cookie_samesite' => 'lax',
+                'cookie_httponly' => true,
+            ],
+            'assets' => [],
+        ]);
+
+        $container->extension('twig', ['strict_variables' => true]);
+
+        $container->extension('doctrine', [
+            'dbal' => [
+                'driver' => 'pdo_sqlite',
+                'path' => '%kernel.project_dir%/var/demo.sqlite',
+            ],
+            'orm' => [
+                'auto_mapping' => false,
+                'mappings' => [
+                    'Demo' => [
+                        'is_bundle' => false,
+                        'type' => 'attribute',
+                        'dir' => __DIR__.'/Entity',
+                        'prefix' => 'Novora\Demo\Entity',
+                    ],
+                ],
+            ],
+        ]);
+
+        $container->extension('security', [
+            'password_hashers' => [DemoAccount::class => 'auto'],
+            'providers' => [
+                'demo_accounts' => ['entity' => ['class' => DemoAccount::class, 'property' => 'email']],
+            ],
+            'firewalls' => [
+                'main' => [
+                    'lazy' => true,
+                    'provider' => 'demo_accounts',
+                    'form_login' => [
+                        'login_path' => 'demo_login',
+                        'check_path' => 'demo_login',
+                        'enable_csrf' => true,
+                        'default_target_path' => 'novora_user_center_index',
+                        'always_use_default_target_path' => true,
+                    ],
+                    'logout' => [
+                        'path' => 'demo_logout',
+                        'target' => 'demo_login',
+                        'enable_csrf' => true,
+                    ],
+                ],
+            ],
+            'access_control' => [
+                ['path' => '^/login$', 'roles' => 'PUBLIC_ACCESS'],
+                ['path' => '^/admin(?:/|$)', 'roles' => 'IS_AUTHENTICATED_FULLY'],
+            ],
+        ]);
+
+        $container->extension('novora_user_center', [
+            'user_class' => DemoAccount::class,
+            'page_size' => 12,
+            'status_column' => 'status',
+            'columns' => [
+                'name' => [
+                    'field' => 'displayName',
+                    'label' => 'Name',
+                    'searchable' => true,
+                    'sortable' => true,
+                    'template' => 'name-cell.html.twig',
+                ],
+                'email' => ['label' => 'Email', 'searchable' => true, 'sortable' => true],
+                'department' => ['label' => 'Department', 'searchable' => true, 'sortable' => true],
+                'roles' => ['field' => 'roles', 'label' => 'Roles', 'type' => 'list'],
+                'status' => ['field' => 'enabled', 'label' => 'Account status', 'type' => 'boolean'],
+                'registeredAt' => ['label' => 'Registered', 'type' => 'datetime', 'sortable' => true],
+            ],
+            'design' => [
+                'layout' => 'host_layout.html.twig',
+                'theme' => 'auto',
+            ],
+        ]);
+
+        $services = $container->services()
+            ->defaults()
+                ->autowire()
+                ->autoconfigure()
+        ;
+        $services->set(LoginController::class)->tag('controller.service_arguments');
+        $services->set(SeedCommand::class);
+    }
+
+    private function configureRoutes(RoutingConfigurator $routes): void
+    {
+        $routes->import(__DIR__.'/Controller/', 'attribute');
+        $routes->import('@NovoraUserCenterBundle/config/routes.php')->prefix('/admin');
+    }
+}

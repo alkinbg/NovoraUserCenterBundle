@@ -5,3 +5,10 @@
 /.phpstan-cache/
 /.idea/
 /.vscode/
+
+/build/
+/.php-cs-fixer.php
+/examples/demo/vendor/
+/examples/demo/var/
+/examples/demo/composer.lock
+/examples/demo/public/bundles/

@@ -104,3 +104,11 @@
 .uc-avatar-editor form{display:grid;gap:10px;justify-items:start;}
 .uc-avatar-editor input[type=file]{height:auto;max-width:100%;}
 .uc-avatar-error{border-left:3px solid #b91c1c;padding:8px 12px;color:var(--uc-text);}
+
+.uc-lifecycle-target{max-width:760px;margin-bottom:16px;}
+.uc-lifecycle-target h2{margin:0 0 12px;font-size:16px;}
+.uc-danger{color:#b42318;border-color:#b42318;}
+.uc[data-uc-theme=dark] .uc-danger{color:#fda29b;border-color:#fda29b;}
+@media (prefers-color-scheme:dark){.uc[data-uc-theme=auto] .uc-danger{color:#fda29b;border-color:#fda29b;}}
+.uc-form .uc-delete-confirm{display:flex;gap:8px;align-items:flex-start;margin:14px 0;color:var(--uc-text);}
+.uc-lifecycle-warning{border-left:3px solid #b91c1c;padding:8px 12px;color:var(--uc-text);}

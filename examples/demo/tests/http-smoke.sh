@@ -244,5 +244,106 @@ if grep -Fq "$new_password" "$work/password-profile.html" || grep -Fq "$DEMO_PAS
 fi
 php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type = ? AND subject_key = ?"); $stmt->execute(["password_changed", hash("sha256", "2")]); if ((int) $stmt->fetchColumn() !== 1) exit(1);'
 unset new_password
+
+echo "Checking lifecycle permissions, creation, role assignment and account status."
+create="$base/admin/users/lifecycle/create"
+[[ "$(status "$create")" == 302 ]]
+[[ "$(status --cookie "$work/viewer.cookies" "$create")" == 403 ]]
+[[ "$(status --cookie "$work/directory.cookies" "$create")" == 403 ]]
+for protected_id in 1 3; do
+    for operation in roles disable delete; do
+        [[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/lifecycle/$operation?id=$protected_id")" == 403 ]]
+    done
+done
+curl --silent --show-error --fail --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" "$create" > "$work/create.html"
+create_token="$(form_field "$work/create.html" '/users/lifecycle/create' '_novora_lifecycle_csrf')"
+create_form_token="$(form_field "$work/create.html" '/users/lifecycle/create' 'lifecycle[_token]')"
+[[ -n "$create_token" && -n "$create_form_token" ]]
+lifecycle_password="$(php -r 'echo bin2hex(random_bytes(16));')"
+
+create_account() {
+    local token="$1" password="$2" email="$3"
+    shift 3
+    curl --silent --show-error --output "$work/create-response.html" --write-out '%{http_code}' \
+        --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" \
+        --data-urlencode "_novora_lifecycle_csrf=$token" \
+        --data-urlencode "lifecycle[_token]=$create_form_token" \
+        --data-urlencode "lifecycle[email]=$email" \
+        --data-urlencode 'lifecycle[displayName]=Lifecycle Fixture' \
+        --data-urlencode 'lifecycle[department]=Engineering' \
+        --data-urlencode "lifecycle[plainPassword][first]=$password" \
+        --data-urlencode "lifecycle[plainPassword][second]=$password" "$@" "$create"
+}
+[[ "$(create_account invalid "$lifecycle_password" created@example.test)" == 403 ]]
+[[ "$(create_account "$create_token" 'short' created@example.test)" == 422 ]]
+[[ "$(create_account "$create_token" "$lifecycle_password" created@example.test --data-urlencode 'lifecycle[roles][]=ROLE_USER_CENTER_ADMIN')" == 422 ]]
+if grep -Fq "$lifecycle_password" "$work/create-response.html"; then
+    echo "Credential reflected in invalid lifecycle form." >&2
+    exit 1
+fi
+[[ "$(create_account "$create_token" "$lifecycle_password" created@example.test)" == 303 ]]
+[[ "$(create_account "$create_token" "$lifecycle_password" created@example.test)" == 409 ]]
+created_id="$(php -r '$db=new PDO("sqlite:var/demo.sqlite"); $id=$db->query("SELECT id FROM demo_accounts WHERE email = '\''created@example.test'\''")->fetchColumn(); if (!$id) exit(1); echo $id;')"
+[[ "$created_id" == 39 ]]
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=$created_id" > "$work/created.html"
+grep -q 'Lifecycle Fixture' "$work/created.html"
+grep -q 'Account created' "$work/created.html"
+grep -q 'uc-status-disabled' "$work/created.html"
+DEMO_PASSWORD="$lifecycle_password" login created@example.test "$work/created.cookies"
+[[ "$(status --cookie "$work/created.cookies" "$base/account")" == 302 ]]
+
+lifecycle_tokens() {
+    local url="$1"
+    curl --silent --show-error --fail --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" "$url" > "$work/lifecycle.html"
+    action_token="$(form_field "$work/lifecycle.html" '/users/lifecycle/' '_novora_lifecycle_csrf')"
+    action_form_token="$(form_field "$work/lifecycle.html" '/users/lifecycle/' 'lifecycle[_token]')"
+    [[ -n "$action_token" && -n "$action_form_token" ]]
+}
+lifecycle_post() {
+    local url="$1"
+    shift
+    status --cookie "$work/admin.cookies" --cookie-jar "$work/admin.cookies" \
+        --data-urlencode "_novora_lifecycle_csrf=$action_token" \
+        --data-urlencode "lifecycle[_token]=$action_form_token" "$@" "$url"
+}
+enable="$base/admin/users/lifecycle/enable?id=$created_id"
+lifecycle_tokens "$enable"
+[[ "$(lifecycle_post "$enable" --data-urlencode 'lifecycle[enabled]=true')" == 422 ]]
+[[ "$(lifecycle_post "$enable")" == 303 ]]
+DEMO_PASSWORD="$lifecycle_password" login created@example.test "$work/created.cookies"
+[[ "$(status --cookie "$work/created.cookies" "$base/account")" == 200 ]]
+
+roles="$base/admin/users/lifecycle/roles?id=$created_id"
+lifecycle_tokens "$roles"
+[[ "$(lifecycle_post "$base/admin/users/lifecycle/roles?id=2" --data-urlencode 'lifecycle[roles][]=ROLE_DEMO_REPORTS')" == 403 ]]
+[[ "$(lifecycle_post "$roles" --data-urlencode 'lifecycle[roles][]=ROLE_USER_CENTER_ADMIN')" == 422 ]]
+[[ "$(lifecycle_post "$roles" --data-urlencode 'lifecycle[roles][]=ROLE_DEMO_REPORTS')" == 303 ]]
+[[ "$(status --cookie "$work/created.cookies" "$base/account")" == 302 ]]
+DEMO_PASSWORD="$lifecycle_password" login created@example.test "$work/created.cookies"
+[[ "$(status --cookie "$work/created.cookies" "$base/account")" == 200 ]]
+[[ "$(status --cookie "$work/created.cookies" "$base/admin/users")" == 403 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/lifecycle/delete?id=$created_id")" == 403 ]]
+
+disable="$base/admin/users/lifecycle/disable?id=$created_id"
+lifecycle_tokens "$disable"
+[[ "$(lifecycle_post "$disable")" == 303 ]]
+[[ "$(status --cookie "$work/created.cookies" "$base/account")" == 302 ]]
+DEMO_PASSWORD="$lifecycle_password" login created@example.test "$work/created.cookies"
+[[ "$(status --cookie "$work/created.cookies" "$base/account")" == 302 ]]
+curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users/detail?id=$created_id" > "$work/disabled-created.html"
+grep -q 'Account disabled' "$work/disabled-created.html"
+grep -q 'Roles changed' "$work/disabled-created.html"
+grep -q 'ROLE_DEMO_REPORTS' "$work/disabled-created.html"
+
+delete="$base/admin/users/lifecycle/delete?id=$created_id"
+lifecycle_tokens "$delete"
+[[ "$(lifecycle_post "$delete")" == 422 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/detail?id=$created_id")" == 200 ]]
+[[ "$(lifecycle_post "$delete" --data-urlencode 'confirm_delete=yes')" == 303 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/detail?id=$created_id")" == 404 ]]
+php -r '$db = new PDO("sqlite:var/activity.sqlite"); $stmt = $db->prepare("SELECT event_type FROM novora_uc_activity WHERE subject_key = ? AND actor_id = ?"); $stmt->execute([hash("sha256", $argv[1]), "1"]); $types=$stmt->fetchAll(PDO::FETCH_COLUMN); sort($types); if ($types !== ["account_created","account_deleted","account_disabled","account_enabled","roles_changed"]) exit(1);' "$created_id"
+[[ "$(create_account "$create_token" "$lifecycle_password" created@example.test)" == 303 ]]
+[[ "$(status --cookie "$work/admin.cookies" "$base/admin/users/detail?id=40")" == 200 ]]
+unset lifecycle_password
 php bin/console novora:activity:maintenance purge --no-interaction
-echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management and password change."
+echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change and lifecycle management."

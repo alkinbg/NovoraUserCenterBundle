@@ -8,7 +8,9 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Novora\Demo\Account\DemoAccountActions;
 use Novora\Demo\Account\DemoActivityIdentityResolver;
 use Novora\Demo\Account\DemoAvatarIdentityResolver;
+use Novora\Demo\Account\DemoLifecycleHandler;
 use Novora\Demo\Account\DemoPasswordChangeHandler;
+use Novora\Demo\Account\DemoUserChecker;
 use Novora\Demo\Command\SeedCommand;
 use Novora\Demo\Controller\LoginController;
 use Novora\Demo\Entity\DemoAccount;
@@ -95,6 +97,7 @@ final class Kernel extends BaseKernel
                 'main' => [
                     'lazy' => true,
                     'provider' => 'demo_accounts',
+                    'user_checker' => DemoUserChecker::class,
                     'form_login' => [
                         'login_path' => 'demo_login',
                         'check_path' => 'demo_login',
@@ -160,6 +163,10 @@ final class Kernel extends BaseKernel
                 'identity_resolver' => DemoAvatarIdentityResolver::class,
                 'rate_limiter' => 'limiter.novora_avatar_change',
             ],
+            'lifecycle' => [
+                'handler' => DemoLifecycleHandler::class,
+                'operations' => ['create', 'roles', 'enable', 'disable', 'delete'],
+            ],
             'editing' => ['handler' => DemoAccountActions::class],
             ...($supportsSwitch ? ['impersonation' => [
                 'adapter' => DemoAccountActions::class,
@@ -182,6 +189,8 @@ final class Kernel extends BaseKernel
         $services->set(DemoActivityIdentityResolver::class);
         $services->set(DemoAvatarIdentityResolver::class);
         $services->set(DemoPasswordChangeHandler::class);
+        $services->set(DemoLifecycleHandler::class);
+        $services->set(DemoUserChecker::class);
     }
 
     private function configureRoutes(RoutingConfigurator $routes): void

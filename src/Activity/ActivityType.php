@@ -17,4 +17,9 @@ enum ActivityType: string
     case PasswordResetRequested = 'password_reset_requested';
     case PasswordResetIssued = 'password_reset_issued';
     case PasswordResetCompleted = 'password_reset_completed';
+    case AccountCreated = 'account_created';
+    case RolesChanged = 'roles_changed';
+    case AccountEnabled = 'account_enabled';
+    case AccountDisabled = 'account_disabled';
+    case AccountDeleted = 'account_deleted';
 }

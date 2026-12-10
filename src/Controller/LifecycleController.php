@@ -103,10 +103,10 @@ final readonly class LifecycleController
             $actor = $this->accounts->actor();
             try {
                 $id = $this->handler->execute($actor, $action, $form);
-                $this->activity->record($actor, $kind, $target?->id ?? $id);
+                $this->activity->record($actor, $kind, $target->id ?? $id);
                 $destination = LifecycleOperation::Delete === $kind
                     ? $urls->generate('novora_user_center_index')
-                    : $urls->generate('novora_user_center_show', ['id' => $target?->id ?? $id]);
+                    : $urls->generate('novora_user_center_show', ['id' => $target->id ?? $id]);
 
                 return $this->privateResponse(new RedirectResponse($destination, Response::HTTP_SEE_OTHER));
             } catch (LifecycleConflictException) {

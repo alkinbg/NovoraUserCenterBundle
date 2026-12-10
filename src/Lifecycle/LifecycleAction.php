@@ -19,6 +19,6 @@ final readonly class LifecycleAction
 
     public function tokenId(): string
     {
-        return 'novora_lifecycle_'.$this->operation->value.'_'.hash('sha256', $this->target?->id ?? '');
+        return 'novora_lifecycle_'.$this->operation->value.'_'.hash('sha256', $this->target->id ?? '');
     }
 }

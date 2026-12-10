@@ -35,8 +35,7 @@ final class LifecycleVoter extends Voter
     {
         $actor = $token->getUser();
 
-        return $subject instanceof LifecycleAction
-            && $actor instanceof UserInterface
+        return $actor instanceof UserInterface
             && !$token instanceof SwitchUserToken
             && null !== $this->handler
             && in_array($subject->operation->value, $this->enabled, true)

@@ -1,0 +1,7 @@
+{% trans_default_domain 'NovoraUserCenter' %}
+{% if is_granted('IS_IMPERSONATOR') %}
+    <aside class="uc-switch-banner" aria-label="{{ 'action.impersonate'|trans }}">
+        <strong>{{ 'action.impersonating'|trans({'%user%': app.user.userIdentifier}) }}</strong>
+        {% include '@NovoraUserCenter/account/switch_form.html.twig' with {identifier: '_exit', label: 'action.exit_impersonation'|trans} only %}
+    </aside>
+{% endif %}

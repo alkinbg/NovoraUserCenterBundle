@@ -20,9 +20,9 @@ class DemoAccount implements UserInterface, PasswordAuthenticatedUserInterface
         #[ORM\Column(length: 180, unique: true)]
         public readonly string $email,
         #[ORM\Column(length: 120)]
-        public readonly string $displayName,
+        public string $displayName,
         #[ORM\Column(length: 100)]
-        public readonly string $department,
+        public string $department,
         #[ORM\Column(type: 'json')]
         private array $roles,
         #[ORM\Column]
@@ -32,6 +32,12 @@ class DemoAccount implements UserInterface, PasswordAuthenticatedUserInterface
         #[ORM\Column(length: 255, nullable: true)]
         private ?string $passwordHash = null,
     ) {
+    }
+
+    public function updateProfile(string $displayName, string $department): void
+    {
+        $this->displayName = $displayName;
+        $this->department = $department;
     }
 
     public function getUserIdentifier(): string

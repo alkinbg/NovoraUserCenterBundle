@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle;
 
+use Novora\UserCenterBundle\Account\AccountActions;
+use Novora\UserCenterBundle\Account\AccountActionVoter;
+use Novora\UserCenterBundle\Account\SwitchRequestGuard;
 use Novora\UserCenterBundle\Controller\DirectoryController;
+use Novora\UserCenterBundle\Controller\EditController;
+use Novora\UserCenterBundle\Controller\SwitchController;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
@@ -12,6 +17,7 @@ use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\HttpKernel\Kernel;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -38,6 +44,17 @@ final class NovoraUserCenterBundle extends AbstractBundle
                             ->booleanNode('sortable')->defaultFalse()->end()
                             ->scalarNode('template')->defaultNull()->end()
                         ->end()
+                    ->end()
+                ->end()
+                ->arrayNode('editing')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('handler')->defaultNull()->end()
+                    ->end()
+                ->end()
+                ->arrayNode('impersonation')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('adapter')->defaultNull()->end()
+                        ->scalarNode('landing_route')->defaultNull()->end()
                     ->end()
                 ->end()
                 ->arrayNode('design')->addDefaultsIfNotSet()
@@ -68,8 +85,30 @@ final class NovoraUserCenterBundle extends AbstractBundle
         } else {
             $services->alias(UserDirectoryInterface::class, $config['adapter']);
         }
+        $editor = $config['editing']['handler'];
+        $switchAdapter = $config['impersonation']['adapter'];
+        $landingRoute = $config['impersonation']['landing_route'];
+        if (null !== $switchAdapter && (Kernel::VERSION_ID < 80200 || !is_string($landingRoute) || '' === $landingRoute)) {
+            throw new \InvalidArgumentException('Novora impersonation requires Symfony 8.2+ and a landing route.');
+        }
+        $editorRef = null === $editor ? null : service($editor);
+        $switchRef = null === $switchAdapter ? null : service($switchAdapter);
+        $services->set(AccountActions::class)
+            ->args([service('novora_user_center.configuration'), service('security.authorization_checker'), service('security.token_storage'), $editorRef, $switchRef]);
+        $services->set(AccountActionVoter::class)
+            ->args([service('novora_user_center.configuration'), service('security.access.decision_manager'), $editorRef, $switchRef])
+            ->tag('security.voter');
+        $services->set(EditController::class)
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service(AccountActions::class), service('twig'), $editorRef, null === $editor ? null : service('security.csrf.token_manager')])
+            ->tag('controller.service_arguments');
+        $services->set(SwitchController::class)->tag('controller.service_arguments');
+        if (null !== $switchAdapter) {
+            $services->set(SwitchRequestGuard::class)
+                ->args([service('security.firewall.map'), service('router'), $landingRoute])
+                ->autoconfigure();
+        }
         $services->set(DirectoryController::class)
-            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig')])
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class)])
             ->tag('controller.service_arguments');
     }
 }

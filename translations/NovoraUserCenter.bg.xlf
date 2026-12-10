@@ -27,6 +27,14 @@
       <trans-unit id="23"><source>directory.profile</source><target>Потребителски профил</target></trans-unit>
       <trans-unit id="24"><source>directory.profile_description</source><target>Преглед на полетата, предоставени от приложението.</target></trans-unit>
       <trans-unit id="25"><source>directory.read_only</source><target>Само за четене</target></trans-unit>
+      <trans-unit id="100"><source>action.edit</source><target>Редактирай потребител</target></trans-unit>
+      <trans-unit id="101"><source>action.impersonate</source><target>Влез като потребителя</target></trans-unit>
+      <trans-unit id="102"><source>action.save</source><target>Запази промените</target></trans-unit>
+      <trans-unit id="103"><source>action.cancel</source><target>Отказ</target></trans-unit>
+      <trans-unit id="104"><source>action.edit_description</source><target>Могат да бъдат променени само полетата, разрешени от приложението.</target></trans-unit>
+      <trans-unit id="105"><source>action.exit_impersonation</source><target>Изход от чуждия профил</target></trans-unit>
+      <trans-unit id="106"><source>action.impersonating</source><target>Влезли сте като %user%.</target></trans-unit>
+      <trans-unit id="107"><source>action.edit_title</source><target>Редактиране на профил</target></trans-unit>
     </body>
   </file>
 </xliff>

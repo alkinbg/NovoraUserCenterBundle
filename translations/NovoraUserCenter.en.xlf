@@ -27,6 +27,14 @@
       <trans-unit id="23"><source>directory.profile</source><target>User profile</target></trans-unit>
       <trans-unit id="24"><source>directory.profile_description</source><target>Review the fields made available by your application.</target></trans-unit>
       <trans-unit id="25"><source>directory.read_only</source><target>Read only</target></trans-unit>
+      <trans-unit id="100"><source>action.edit</source><target>Edit user</target></trans-unit>
+      <trans-unit id="101"><source>action.impersonate</source><target>Impersonate</target></trans-unit>
+      <trans-unit id="102"><source>action.save</source><target>Save changes</target></trans-unit>
+      <trans-unit id="103"><source>action.cancel</source><target>Cancel</target></trans-unit>
+      <trans-unit id="104"><source>action.edit_description</source><target>Only fields approved by the host application can be changed.</target></trans-unit>
+      <trans-unit id="105"><source>action.exit_impersonation</source><target>Exit impersonation</target></trans-unit>
+      <trans-unit id="106"><source>action.impersonating</source><target>You are impersonating %user%.</target></trans-unit>
+      <trans-unit id="107"><source>action.edit_title</source><target>Edit profile</target></trans-unit>
     </body>
   </file>
 </xliff>

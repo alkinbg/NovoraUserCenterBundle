@@ -1,0 +1,27 @@
+{% extends configuration.layout %}
+{% trans_default_domain 'NovoraUserCenter' %}
+
+{% block body %}
+    <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
+        <a class="uc-back" href="{{ path('novora_user_center_show', {id: record.id}) }}">← {{ 'action.cancel'|trans }}</a>
+        <header class="uc-header">
+            <div>
+                <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                <h1 id="uc-title">{{ 'action.edit_title'|trans }}</h1>
+                <p class="uc-description">{{ 'action.edit_description'|trans }}</p>
+            </div>
+        </header>
+        <div class="uc-panel uc-form">
+            {% block edit_form %}
+                {{ form_start(form, {action: path('novora_user_center_edit', {id: record.id}), method: 'POST'}) }}
+                <input type="hidden" name="_novora_edit_csrf" value="{{ edit_csrf }}">
+                {{ form_widget(form) }}
+                <div class="uc-actions">
+                    <button class="uc-button uc-primary" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{{ 'action.save'|trans }}</button>
+                    <a class="uc-button" href="{{ path('novora_user_center_show', {id: record.id}) }}">{{ 'action.cancel'|trans }}</a>
+                </div>
+                {{ form_end(form) }}
+            {% endblock %}
+        </div>
+    </section>
+{% endblock %}

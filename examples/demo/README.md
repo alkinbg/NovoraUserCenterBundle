@@ -23,7 +23,7 @@ Open [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Use the password you supp
 
 | Account | Expected access |
 | --- | --- |
-| admin@example.test | User directory and read-only profiles |
+| admin@example.test | Directory, profile editing and (Symfony 8.2+) native impersonation |
 | viewer@example.test | Authenticated, but directory access denied |
 
 The demo is intentionally limited to the PHP development server and loopback requests. Do not bind it to a public interface, expose it through a proxy, or import real user data. The seed command never drops tables or changes existing passwords. To start over, use a fresh disposable checkout rather than overwriting an existing database.
@@ -37,7 +37,9 @@ The demo is intentionally limited to the PHP development server and loopback req
 - CSS overrides in `public/demo.css`, with automatic dark mode.
 - Anonymous and regular-user access denial.
 
-The bundle is still read-only. Presence tracking, avatars with upload, account mutation, password management, impersonation controls and suspicious activity detection are not yet available.
+Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. Passwords, roles and account status are not editable in this milestone. Presence, avatar uploads, password workflows, persistent audit storage and risk detection remain planned.
+
+The demo requires a fresh synthetic database to seed the new administrator roles; it deliberately does not update an existing database.
 
 ## HTTP regression test
 

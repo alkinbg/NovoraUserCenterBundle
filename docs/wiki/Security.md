@@ -2,7 +2,7 @@
 
 This is an experimental, unreleased package. Read the [security policy](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/SECURITY.md) before installation.
 
-The initial directory is read-only. It requires a fully authenticated user, the configured dedicated role and no active impersonation. It returns private, non-cacheable responses. Only explicitly configured columns are displayed.
+The directory is read-only by default. Optional account actions require separate permissions, host-provided object policies, CSRF and a trusted firewall configuration. See [Account Actions](Account-Actions.md). It requires a fully authenticated user, the configured dedicated role and no active impersonation. It returns private, non-cacheable responses. Only explicitly configured columns are displayed.
 
 The host owns firewall placement, role assignment, the user provider, and authorization scope. Do not configure sensitive fields, even if a field name passes the bundle's defensive checks. Do not expose an unscoped directory in a multi-tenant application.
 

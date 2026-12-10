@@ -34,6 +34,15 @@ final readonly class LoginController
         return $response;
     }
 
+    #[Route('/account', name: 'demo_account', methods: ['GET'])]
+    public function account(): Response
+    {
+        $response = new Response($this->twig->render('account.html.twig'));
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
     #[Route('/logout', name: 'demo_logout', methods: ['POST'])]
     public function logout(): never
     {

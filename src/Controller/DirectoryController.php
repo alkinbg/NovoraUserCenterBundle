@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\Controller;
 
 use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Activity\ActivityReader;
+use Novora\UserCenterBundle\Avatar\AvatarPresenter;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
@@ -26,6 +27,7 @@ final readonly class DirectoryController
         private Environment $twig,
         private ?AccountActions $actions = null,
         private ?ActivityReader $activity = null,
+        private ?AvatarPresenter $avatars = null,
     ) {
     }
 
@@ -42,6 +44,8 @@ final readonly class DirectoryController
             'query' => $query,
             'params' => $query->parameters(),
             'page' => $page,
+            'avatar_column' => $this->avatars?->nameColumn,
+            'avatars' => $this->avatars?->page($page->items) ?? [],
             'activity_visible' => $activityVisible,
             'presence' => $activityVisible ? $this->activity?->presence($page->items, time()) : null,
         ]);
@@ -62,6 +66,7 @@ final readonly class DirectoryController
 
         return $this->render('directory/show.html.twig', [
             'record' => $record,
+            'avatar' => $this->avatars?->present($record),
             'can_edit' => $this->actions?->canEdit($record) ?? false,
             'switch_identifier' => $this->actions?->switchIdentifier($record),
             'activity_visible' => $activityVisible,

@@ -5,10 +5,15 @@
     <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
         <a class="uc-back" href="{{ path('novora_user_center_index') }}">← {{ 'directory.back'|trans }}</a>
         <header class="uc-header">
-            <div>
-                <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
-                <h1 id="uc-title">{{ 'directory.profile'|trans }}</h1>
-                <p class="uc-description">{{ 'directory.profile_description'|trans }}</p>
+            <div class="uc-profile-heading">
+                {% if avatar|default(null) is not null %}
+                    {% include '@NovoraUserCenter/avatar/image.html.twig' with {avatar: avatar} only %}
+                {% endif %}
+                <div>
+                    <p class="uc-eyebrow">{{ 'directory.eyebrow'|trans }}</p>
+                    <h1 id="uc-title">{{ 'directory.profile'|trans }}</h1>
+                    <p class="uc-description">{{ 'directory.profile_description'|trans }}</p>
+                </div>
             </div>
             {% block profile_actions %}
                 <div class="uc-actions">

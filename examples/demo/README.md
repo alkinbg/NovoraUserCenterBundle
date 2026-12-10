@@ -1,6 +1,6 @@
 # Novora UserCenter: local Symfony demo
 
-This is a separate Symfony application that installs the bundle from the surrounding checkout using a Composer path repository. It demonstrates real form authentication, an existing Doctrine user model, a customized layout and synthetic SQLite data. It requires PHP 8.4+, Composer 2 and PDO SQLite. It is not a production deployment template.
+This is a separate Symfony application that installs the bundle from the surrounding checkout using a Composer path repository. It demonstrates real form authentication, an existing Doctrine user model, a customized layout and synthetic SQLite data. It requires PHP 8.4+, Composer 2, GD and PDO SQLite. It is not a production deployment template.
 
 ## Run locally
 
@@ -38,7 +38,7 @@ The demo is intentionally limited to the PHP development server and loopback req
 - CSS overrides in `public/demo.css`, with automatic dark mode.
 - Anonymous and regular-user access denial.
 
-Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. Passwords, roles and account status are not editable in this milestone. Presence and authentication activity are stored in a separate SQLite database and are visible only to administrators with the activity role. Own-password changes now use the bundle's shared policy, Symfony Forms, a rate limiter and a host-owned compare-and-swap handler. The demo exposes a Change password link for authenticated users. Password history is recorded in the existing activity database. Avatar uploads, a complete password-recovery UI and risk detection remain planned.
+Open the profile for `viewer@example.test` (ID 2) as the administrator to edit its name/department or, on Symfony 8.2+, impersonate the viewer. The host policy protects administrator accounts and rejects disabled impersonation targets. The banner on the account page provides a POST-only exit. Passwords, roles and account status are not editable in this milestone. Presence and authentication activity are stored in a separate SQLite database and are visible only to administrators with the activity role. Own-password changes now use the bundle's shared policy, Symfony Forms, a rate limiter and a host-owned compare-and-swap handler. The demo exposes a Change password link for authenticated users. Password history is recorded in the existing activity database. Local avatar self-service is enabled, with private files under `var/avatars`. A complete password-recovery UI and risk detection remain planned.
 
 The demo requires a fresh synthetic database to seed the new administrator roles (including ROLE_USER_CENTER_ACTIVITY); it deliberately does not update an existing database.
 
@@ -51,3 +51,5 @@ The HTML-only preview in the parent directory is a design mockup. This applicati
 The activity database is `var/activity.sqlite`, separate from `var/demo.sqlite`. Sign in as `directory@example.test` with the supplied demo password to verify that ordinary directory administrators cannot see security activity. Sign in as the full administrator to see recorded events. Run `php bin/console novora:activity:maintenance purge` to delete expired rows in the configured source.
 
 The password change route is `/account/password`. The current password, confirmation and policy must pass; a successful change signs out the current session. Sign in with the new password. The demo deliberately limits submissions to six per account per ten minutes. Never run this demo with real accounts, or enable request-body logging/profiling on password routes.
+
+Use the Manage avatar link to upload a JPEG or PNG or remove your local avatar. The directory uses initials until a photo is available. The demo does not contact Gravatar or other external providers. Local files are stored outside `public/`; ordinary users cannot download another account's avatar through the administrative route.

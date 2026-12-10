@@ -13,7 +13,13 @@ use Novora\UserCenterBundle\Activity\ActivityListener;
 use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
 use Novora\UserCenterBundle\Activity\ActivityStore;
+use Novora\UserCenterBundle\Avatar\AvatarAccountController;
+use Novora\UserCenterBundle\Avatar\AvatarImageProcessor;
+use Novora\UserCenterBundle\Avatar\AvatarPresenter;
+use Novora\UserCenterBundle\Avatar\GravatarProvider;
+use Novora\UserCenterBundle\Avatar\LocalAvatarStore;
 use Novora\UserCenterBundle\Command\ActivityMaintenanceCommand;
+use Novora\UserCenterBundle\Controller\AvatarImageController;
 use Novora\UserCenterBundle\Controller\DirectoryController;
 use Novora\UserCenterBundle\Controller\EditController;
 use Novora\UserCenterBundle\Controller\SwitchController;
@@ -82,6 +88,17 @@ final class NovoraUserCenterBundle extends AbstractBundle
                         ->scalarNode('change_handler')->defaultNull()->end()
                         ->scalarNode('rate_limiter')->defaultNull()->end()
                         ->scalarNode('login_route')->defaultNull()->end()
+                    ->end()
+                ->end()
+                ->arrayNode('avatar')->addDefaultsIfNotSet()
+                    ->children()
+                        ->scalarNode('name_column')->defaultNull()->end()
+                        ->scalarNode('provider')->defaultNull()->end()
+                        ->scalarNode('gravatar_email_column')->defaultNull()->end()
+                        ->scalarNode('storage_directory')->defaultNull()->end()
+                        ->scalarNode('source')->defaultNull()->end()
+                        ->scalarNode('identity_resolver')->defaultNull()->end()
+                        ->scalarNode('rate_limiter')->defaultNull()->end()
                     ->end()
                 ->end()
                 ->arrayNode('editing')->addDefaultsIfNotSet()
@@ -193,8 +210,49 @@ final class NovoraUserCenterBundle extends AbstractBundle
                 ->args([service('novora_user_center.configuration'), service('security.authorization_checker'), service('security.token_storage'), service('form.factory'), service(PasswordPolicy::class), service($handler), service($password['rate_limiter']), service(PasswordActivityRecorder::class), service('twig'), service('router'), $password['login_route'], service('security.csrf.token_manager'), service('security.firewall.map'), service('translator')])
                 ->tag('controller.service_arguments');
         }
+        $avatar = $config['avatar'];
+        $avatarPresenter = null;
+        $avatarStore = null;
+        $nameColumn = $avatar['name_column'];
+        $emailColumn = $avatar['gravatar_email_column'];
+        $provider = $avatar['provider'];
+        if (null !== $nameColumn && (!is_string($nameColumn) || 'text' !== ($config['columns'][$nameColumn]['type'] ?? null))) {
+            throw new \InvalidArgumentException('Avatar name_column must reference an explicitly configured text column.');
+        }
+        if (null !== $emailColumn && (null === $nameColumn || !is_string($emailColumn) || 'text' !== ($config['columns'][$emailColumn]['type'] ?? null))) {
+            throw new \InvalidArgumentException('Gravatar requires explicit text name and email columns.');
+        }
+        if (null !== $provider && (null === $nameColumn || !is_string($provider) || '' === $provider)) {
+            throw new \InvalidArgumentException('A custom avatar provider requires a name column and a service ID.');
+        }
+        if (null !== $avatar['storage_directory']) {
+            if (null === $nameColumn || !is_string($avatar['storage_directory']) || '' === $avatar['storage_directory']
+                || !is_string($avatar['source']) || !preg_match('/\A[a-z0-9][a-z0-9_.-]{0,63}\z/', $avatar['source'])
+                || !is_string($avatar['identity_resolver']) || '' === $avatar['identity_resolver']
+                || !is_string($avatar['rate_limiter']) || '' === $avatar['rate_limiter'] || !extension_loaded('gd')) {
+                throw new \InvalidArgumentException('Local avatars require ext-gd, a name column, a private directory, source, identity resolver and rate limiter.');
+            }
+            $services->set(AvatarImageProcessor::class);
+            $services->set(LocalAvatarStore::class)
+                ->args([$avatar['storage_directory'], $avatar['source'], service(AvatarImageProcessor::class)]);
+            $avatarStore = service(LocalAvatarStore::class);
+            $services->set(AvatarAccountController::class)
+                ->args([service('novora_user_center.configuration'), service('security.authorization_checker'), service('security.token_storage'), service($avatar['identity_resolver']), $avatarStore, service('security.csrf.token_manager'), service('security.firewall.map'), service($avatar['rate_limiter']), service('router'), service('twig')])
+                ->tag('controller.service_arguments');
+        }
+        if (null !== $nameColumn) {
+            if (null !== $emailColumn) {
+                $services->set(GravatarProvider::class)->args([$emailColumn]);
+            }
+            $services->set(AvatarPresenter::class)
+                ->args([$nameColumn, service('router'), $avatarStore, null === $provider ? null : service($provider), null === $emailColumn ? null : service(GravatarProvider::class), service('logger')->nullOnInvalid()]);
+            $avatarPresenter = service(AvatarPresenter::class);
+        }
+        $services->set(AvatarImageController::class)
+            ->args([service(AccountActions::class), service(UserDirectoryInterface::class), $avatarStore])
+            ->tag('controller.service_arguments');
         $services->set(DirectoryController::class)
-            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader])
+            ->args([service(UserDirectoryInterface::class), service('novora_user_center.configuration'), service('security.authorization_checker'), service('twig'), service(AccountActions::class), $activityReader, $avatarPresenter])
             ->tag('controller.service_arguments');
     }
 

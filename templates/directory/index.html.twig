@@ -68,7 +68,16 @@
                         {% for record in page.items %}
                             <tr>
                                 {% for column in configuration.columns %}
-                                    <td>{% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}</td>
+                                    <td>
+                                        {% if column.key == avatar_column|default(null) and avatars[record.id] is defined %}
+                                            <span class="uc-person">
+                                                {% include '@NovoraUserCenter/avatar/image.html.twig' with {avatar: avatars[record.id]} only %}
+                                                {% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}
+                                            </span>
+                                        {% else %}
+                                            {% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}
+                                        {% endif %}
+                                    </td>
                                 {% endfor %}
                                 {% if activity_visible|default(false) %}
                                     {% set observation = presence[record.id] ?? null %}

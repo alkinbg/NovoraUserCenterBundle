@@ -50,6 +50,7 @@
         "twig/twig": "^3.15"
     },
     "require-dev": {
+        "ext-gd": "*",
         "phpunit/phpunit": "^12.0",
         "symfony/cache": "^7.4 || ^8.1",
         "symfony/runtime": "^7.4 || ^8.1"
@@ -82,6 +83,7 @@
         "security": "https://github.com/alkinbg/NovoraUserCenterBundle/security"
     },
     "suggest": {
-        "symfony/http-client": "Required by Symfony's optional compromised-password check when the host does not already provide an HTTP client."
+        "symfony/http-client": "Required by Symfony's optional compromised-password check when the host does not already provide an HTTP client.",
+        "ext-gd": "Required only for local avatar upload and normalization (JPEG/PNG)."
     }
 }

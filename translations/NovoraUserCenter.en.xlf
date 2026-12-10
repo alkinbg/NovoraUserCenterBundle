@@ -69,6 +69,13 @@
       <trans-unit id="315"><source>activity.password_reset_requested</source><target>Password reset requested</target></trans-unit>
       <trans-unit id="316"><source>activity.password_reset_issued</source><target>Password reset token issued</target></trans-unit>
       <trans-unit id="317"><source>activity.password_reset_completed</source><target>Password reset completed</target></trans-unit>
+      <trans-unit id="400"><source>avatar.title</source><target>Manage avatar</target></trans-unit>
+      <trans-unit id="401"><source>avatar.description</source><target>Upload a JPEG or PNG up to 2 MB and 2048 × 2048 pixels. The image is cropped to a square.</target></trans-unit>
+      <trans-unit id="402"><source>avatar.current</source><target>Current avatar</target></trans-unit>
+      <trans-unit id="403"><source>avatar.file</source><target>Choose an image</target></trans-unit>
+      <trans-unit id="404"><source>avatar.invalid</source><target>The image is invalid, too large or unsupported.</target></trans-unit>
+      <trans-unit id="405"><source>avatar.upload</source><target>Upload avatar</target></trans-unit>
+      <trans-unit id="406"><source>avatar.remove</source><target>Remove avatar</target></trans-unit>
     </body>
   </file>
 </xliff>

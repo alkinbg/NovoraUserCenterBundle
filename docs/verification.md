@@ -27,3 +27,7 @@ The repository foundation updates (routing attributes, prefixed configuration, C
 ## Password management
 
 [Initial compatibility run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48621523709): all five dependency configurations passed. [Initial quality run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48621523701): both real HTTP demos passed; 87 PHPUnit tests, 180 assertions and 73.16% line coverage. PHP CS Fixer passed. PHPStan flagged the unconstrained strength property type; the validated property now declares its precise score range. The follow-up also resolves the login destination before persistence and checks that invalid form responses do not reflect credentials. See the pull request for final verification. No live external breach check or end-to-end forgotten-password flow has been tested.
+
+## Avatar management
+
+[Initial compatibility run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48624453749): all five dependency configurations passed. [Initial quality run](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48624453753): PHPStan level 6 and both real HTTP demo jobs passed; 108 PHPUnit tests, 235 assertions and 72.92% line coverage. PHP CS Fixer identified one quoting-style difference in a test. The follow-up corrects the formatting and adds targeted upload, PNG, authorization and rate-limit tests. Gravatar URL generation is tested offline; no real external user data or network requests to Gravatar are used. See the pull request for final verification.

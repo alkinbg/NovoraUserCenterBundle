@@ -7,6 +7,7 @@ namespace Novora\Demo;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Novora\Demo\Account\DemoAccountActions;
 use Novora\Demo\Account\DemoActivityIdentityResolver;
+use Novora\Demo\Account\DemoAvatarIdentityResolver;
 use Novora\Demo\Account\DemoPasswordChangeHandler;
 use Novora\Demo\Command\SeedCommand;
 use Novora\Demo\Controller\LoginController;
@@ -50,6 +51,7 @@ final class Kernel extends BaseKernel
             'validation' => ['enabled' => true],
             'rate_limiter' => [
                 'novora_password_change' => ['policy' => 'sliding_window', 'limit' => 6, 'interval' => '10 minutes'],
+                'novora_avatar_change' => ['policy' => 'sliding_window', 'limit' => 10, 'interval' => '10 minutes'],
             ],
             'session' => [
                 'handler_id' => null,
@@ -151,6 +153,13 @@ final class Kernel extends BaseKernel
                 'rate_limiter' => 'limiter.novora_password_change',
                 'login_route' => 'demo_login',
             ],
+            'avatar' => [
+                'name_column' => 'name',
+                'storage_directory' => '%kernel.project_dir%/var/avatars',
+                'source' => 'novora-demo',
+                'identity_resolver' => DemoAvatarIdentityResolver::class,
+                'rate_limiter' => 'limiter.novora_avatar_change',
+            ],
             'editing' => ['handler' => DemoAccountActions::class],
             ...($supportsSwitch ? ['impersonation' => [
                 'adapter' => DemoAccountActions::class,
@@ -171,6 +180,7 @@ final class Kernel extends BaseKernel
         $services->set(SeedCommand::class);
         $services->set(DemoAccountActions::class);
         $services->set(DemoActivityIdentityResolver::class);
+        $services->set(DemoAvatarIdentityResolver::class);
         $services->set(DemoPasswordChangeHandler::class);
     }
 
@@ -179,5 +189,6 @@ final class Kernel extends BaseKernel
         $routes->import(__DIR__.'/Controller/', 'attribute');
         $routes->import('@NovoraUserCenterBundle/config/routes.php')->prefix('/admin');
         $routes->import('@NovoraUserCenterBundle/config/password_routes.php');
+        $routes->import('@NovoraUserCenterBundle/config/avatar_routes.php');
     }
 }

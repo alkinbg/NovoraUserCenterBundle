@@ -8,7 +8,7 @@ UserCenter is an experimental, standalone Symfony bundle for account administrat
 
 Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This is a development snapshot, not a released package or an audited security product.
 
-## Current milestone: directory, account actions, activity and password policies
+## Current milestone: directory, account actions, activity, passwords and avatars
 
 - A configurable grid with database-side pagination, literal search, allowlisted sorting, and optional boolean status filtering.
 - User profiles displaying explicitly approved fields, never a serialized entity.
@@ -16,16 +16,17 @@ Designed and implemented with ChatGPT (OpenAI), for the `alkinbg` project. This 
 - Optional native Symfony 8.2+ impersonation, POST-only entry and exit, with an explicit target policy and banner.
 - Optional presence and authentication history with stable identity mapping, retention and a dedicated viewing role.
 - Reusable password policy, opt-in self-service password changes, observed password history and explicit host recovery integration.
+- Optional avatar display with initials, private local image uploads, custom providers and opt-in Gravatar.
 - Default Doctrine ORM adapter, plus a small `UserDirectoryInterface` for nonstandard data sources.
 - No changes to the host's user entity or user table. The optional activity module creates its own tables on an explicitly configured connection.
 - Dedicated access role, full authentication required, access denied during impersonation, private/non-cacheable responses.
 - Twig templates, a scoped CSS theme, optional host layout, per-column templates, English/Bulgarian translations.
 
-**Not implemented yet:** user creation/deletion, role changes, a standalone forgotten-password workflow, administrative password changes, avatar uploads, session management, suspicious traffic or risk detection. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md) and [activity and presence](docs/wiki/Activity-and-Presence.md). See [password management](docs/wiki/Password-Management.md) for shared policy and recovery integration.
+**Not implemented yet:** user creation/deletion, role changes, a standalone forgotten-password workflow, administrative password changes, session management, suspicious traffic or risk detection. The directory is read-only by default. Editing and impersonation are separately enabled by the host; see [account actions](docs/wiki/Account-Actions.md) and [activity and presence](docs/wiki/Activity-and-Presence.md). See [password management](docs/wiki/Password-Management.md) for shared policy and recovery integration. See [avatar management](docs/wiki/Avatar-Management.md) for provider and upload options.
 
 ## Requirements (targeted, pending full integration CI)
 
-PHP 8.4+, Symfony 7.4 or 8.1+, Doctrine ORM 3, DBAL 3.10+ or 4.x, DoctrineBundle 2.14+ or 3.x, Twig. The CI matrix targets the maintained Symfony 7.4, 8.1 and 8.2 branches, including a lowest-dependency job. No Redis, Node.js, CDN, or extra service is required. Doctrine is currently a Composer dependency even when using a custom adapter. The default adapter supports single integer/string/guid mapped identifiers (including UUID/ULID stored as strings); use a custom adapter for composite keys, native custom UUID/ULID DBAL types, associations, LDAP, external APIs, or tenant-scoped directories.
+PHP 8.4+, Symfony 7.4 or 8.1+, Doctrine ORM 3, DBAL 3.10+ or 4.x, DoctrineBundle 2.14+ or 3.x, Twig. The CI matrix targets the maintained Symfony 7.4, 8.1 and 8.2 branches, including a lowest-dependency job. No Redis, Node.js, CDN, or extra service is required. Local avatar uploads require ext-gd; external avatar providers are opt-in. Doctrine is currently a Composer dependency even when using a custom adapter. The default adapter supports single integer/string/guid mapped identifiers (including UUID/ULID stored as strings); use a custom adapter for composite keys, native custom UUID/ULID DBAL types, associations, LDAP, external APIs, or tenant-scoped directories.
 
 ## Installation from this source checkout
 

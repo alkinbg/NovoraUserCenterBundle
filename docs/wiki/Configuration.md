@@ -61,6 +61,13 @@ novora_user_center:
 | password.change_handler | Optional host password change service |
 | password.rate_limiter | Required limiter service when change handler is enabled |
 | password.login_route | Required trusted login route after a successful change |
+| avatar.name_column | Opt-in avatar display on a configured text column |
+| avatar.provider | Optional host AvatarProviderInterface service |
+| avatar.gravatar_email_column | Explicit email column for Gravatar; disabled by default |
+| avatar.storage_directory | Private absolute storage directory, required for local uploads |
+| avatar.source | Stable source namespace for local storage |
+| avatar.identity_resolver | Host AvatarIdentityResolverInterface service for self-service |
+| avatar.rate_limiter | Required limiter service for avatar writes |
 | design.theme | auto, light or dark |
 | design.layout | Trusted Twig layout with a body block |
 | design.title | Directory title or translation key |
@@ -70,5 +77,7 @@ Use `php bin/console config:dump-reference novora_user_center` for the installed
 See [Activity and Presence](Activity-and-Presence.md) and [Account Actions](Account-Actions.md) for role, form and firewall requirements.
 
 See [Password Management](Password-Management.md) for the separate password route and recovery hooks.
+
+See [Avatar Management](Avatar-Management.md) for upload and provider requirements.
 
 [Back to home](Home.md)

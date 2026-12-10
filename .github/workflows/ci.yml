@@ -41,7 +41,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: dom, mbstring, pdo_sqlite, intl
+          extensions: dom, mbstring, pdo_sqlite, intl, gd
           coverage: none
           tools: composer:v2
       - name: Validate metadata

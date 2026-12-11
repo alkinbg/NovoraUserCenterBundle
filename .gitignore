@@ -13,3 +13,8 @@
 /examples/demo/composer.lock
 /examples/demo/public/bundles/
 /examples/demo/tests/browser/node_modules/
+
+/examples/minimal-host/vendor/
+/examples/minimal-host/var/
+/examples/minimal-host/composer.lock
+/examples/minimal-host/public/bundles/

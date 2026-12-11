@@ -18,8 +18,10 @@ if [[ -n "${SYMFONY_VERSION:-}" ]]; then
     # Keep the existing host's Symfony kernel and direct dependencies on the
     # selected branch even during the subsequent package installation.
     composer require --no-update --no-interaction \
+        "symfony/asset:$SYMFONY_VERSION" \
         "symfony/framework-bundle:$SYMFONY_VERSION" \
         "symfony/security-bundle:$SYMFONY_VERSION" \
+        "symfony/translation:$SYMFONY_VERSION" \
         "symfony/twig-bundle:$SYMFONY_VERSION" \
         "symfony/yaml:$SYMFONY_VERSION"
 fi

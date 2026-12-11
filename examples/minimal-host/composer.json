@@ -4,13 +4,15 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": "^8.4",
-        "ext-pdo_sqlite": "*",
-        "ext-mbstring": "*",
         "doctrine/doctrine-bundle": "^2.14 || ^3.0",
         "doctrine/orm": "^3.3",
+        "ext-mbstring": "*",
+        "ext-pdo_sqlite": "*",
+        "php": "^8.4",
+        "symfony/asset": "^7.4 || ^8.1",
         "symfony/framework-bundle": "^7.4 || ^8.1",
         "symfony/security-bundle": "^7.4 || ^8.1",
+        "symfony/translation": "^7.4 || ^8.1",
         "symfony/twig-bundle": "^7.4 || ^8.1",
         "symfony/yaml": "^7.4 || ^8.1"
     },

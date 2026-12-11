@@ -14,6 +14,25 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class BundleIntegrationTest extends TestCase
 {
+    public function testDedicatedPrefixDoesNotShadowHostRoutes(): void
+    {
+        $kernel = new TestKernel('test', true);
+
+        try {
+            $kernel->boot();
+            $router = $kernel->getContainer()->get('router');
+            foreach (['GET', 'POST'] as $method) {
+                $router->getContext()->setMethod($method);
+                self::assertSame('fixture_host_users', $router->match('/admin/users')['_route']);
+            }
+            $router->getContext()->setMethod('GET');
+            self::assertSame('novora_user_center_index', $router->match('/admin/user-center/users')['_route']);
+            self::assertSame('/admin/user-center/users', $router->generate('novora_user_center_index'));
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     /** @return iterable<string, array{?string, int}> */
     public static function identities(): iterable
     {
@@ -38,7 +57,7 @@ final class BundleIntegrationTest extends TestCase
             $manager->clear();
 
             $server = null === $identity ? [] : ['PHP_AUTH_USER' => $identity, 'PHP_AUTH_PW' => 'fixture-password'];
-            $request = Request::create('/admin/users', 'GET', [], [], [], $server);
+            $request = Request::create('/admin/user-center/users', 'GET', [], [], [], $server);
             $response = $kernel->handle($request);
             self::assertSame($expectedStatus, $response->getStatusCode());
             if (200 === $expectedStatus) {

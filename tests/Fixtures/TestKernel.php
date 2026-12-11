@@ -81,6 +81,9 @@ final class TestKernel extends Kernel
 
     private function configureRoutes(RoutingConfigurator $routes): void
     {
-        $routes->import($this->getProjectDir().'/config/routes.php')->prefix('/admin');
+        $routes->add('fixture_host_users', '/admin/users')
+            ->controller([HostUsersController::class, 'index'])
+            ->methods(['GET', 'POST']);
+        $routes->import($this->getProjectDir().'/config/routes.php')->prefix('/admin/user-center');
     }
 }

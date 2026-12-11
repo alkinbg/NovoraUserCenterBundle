@@ -56,7 +56,7 @@ Import routes only where the existing application has a suitable authenticated f
 # config/routes/novora_user_center.yaml
 novora_user_center:
     resource: '@NovoraUserCenterBundle/config/routes.php'
-    prefix: /admin
+    prefix: /admin/user-center
 ```
 
 Grant the dedicated `ROLE_USER_CENTER_ADMIN` only to authorized administrators. The host remains responsible for authentication, role assignment, and firewall configuration. Ensure Twig and the Symfony translator are enabled in the host application. Then install static assets and check configuration:
@@ -67,7 +67,9 @@ php bin/console lint:container
 php bin/console debug:router novora_user_center_index
 ```
 
-Open `/admin/users`. Do not deploy to production until the integration and access-control tests pass in your actual application. Existing reverse-proxy and application logs may record search query strings; apply your privacy and retention policy.
+Use a dedicated prefix that is not already reserved by your application. Symfony route import order does not resolve competing paths safely. Keep all optional administration route imports under the same prefix; inspect `php bin/console debug:router` and `php bin/console router:match /admin/user-center/users --method=GET` in your host. Existing installations can retain their own non-conflicting prefix.
+
+Open `/admin/user-center/users`. Do not deploy to production until the integration and access-control tests pass in your actual application. Existing reverse-proxy and application logs may record search query strings; apply your privacy and retention policy.
 
 ## Customization
 

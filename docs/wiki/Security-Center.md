@@ -16,10 +16,10 @@ Import the route with the same prefix as the directory routes, behind the existi
 ```yaml
 novora_security_center:
     resource: '@NovoraUserCenterBundle/config/security_center_routes.php'
-    prefix: /admin
+    prefix: /admin/user-center
 ```
 
-Open `/admin/security`. The directory header and account profile display links only when the dashboard is enabled and authorized. Install the optional module tables before enabling their corresponding modules; the dashboard does not install them.
+Open `/admin/user-center/security` (or your own configured prefix). The directory header and account profile display links only when the dashboard is enabled and authorized. Install the optional module tables before enabling their corresponding modules; the dashboard does not install them.
 
 ## Authorization and scope
 

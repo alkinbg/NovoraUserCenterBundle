@@ -22,12 +22,18 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
 
     public function search(DirectoryQuery $query): DirectoryPage
     {
-        [$builder, , $identifier] = $this->createBuilder();
+        [$builder, $metadata, $identifier] = $this->createBuilder();
         if ('' !== $query->search) {
             $conditions = $builder->expr()->orX();
             foreach ($this->configuration->columns as $column) {
                 if ($column->searchable) {
-                    $conditions->add(sprintf("LOWER(u.%s) LIKE LOWER(:uc_search) ESCAPE '!'", $column->field));
+                    $field = 'u.'.$column->field;
+                    // DBAL guid is a native UUID on PostgreSQL. Convert it to
+                    // text via portable DQL concatenation before applying LOWER.
+                    if ('guid' === $metadata->getTypeOfField($column->field)) {
+                        $field = sprintf("CONCAT('', %s)", $field);
+                    }
+                    $conditions->add(sprintf("LOWER(%s) LIKE LOWER(:uc_search) ESCAPE '!'", $field));
                 }
             }
             if ($conditions->count() > 0) {

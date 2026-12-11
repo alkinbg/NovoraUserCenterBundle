@@ -10,6 +10,7 @@ use Novora\UserCenterBundle\Avatar\AvatarIdentityResolverInterface;
 use Novora\UserCenterBundle\Avatar\AvatarImageProcessor;
 use Novora\UserCenterBundle\Avatar\LocalAvatarStore;
 use Novora\UserCenterBundle\Controller\AvatarImageController;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -77,7 +78,8 @@ final class AvatarAccessTest extends TestCase
     {
         $directory = $this->createMock(UserDirectoryInterface::class);
         $directory->expects(self::never())->method('find');
-        $actions = new AccountActions($this->configuration(), $this->authorization(true, false, false), $this->tokens(), null, null);
+        $authorization = $this->authorization(true, false, false);
+        $actions = new AccountActions(new DirectoryAccess($this->configuration(), $authorization), $authorization, $this->tokens(), null, null);
         $controller = new AvatarImageController($actions, $directory, $this->store());
         $this->expectException(AccessDeniedException::class);
 
@@ -88,7 +90,8 @@ final class AvatarAccessTest extends TestCase
     {
         $directory = $this->createMock(UserDirectoryInterface::class);
         $directory->expects(self::once())->method('find')->with('out-of-scope')->willReturn(null);
-        $actions = new AccountActions($this->configuration(), $this->authorization(true, true, false), $this->tokens(), null, null);
+        $authorization = $this->authorization(true, true, false);
+        $actions = new AccountActions(new DirectoryAccess($this->configuration(), $authorization), $authorization, $this->tokens(), null, null);
         $controller = new AvatarImageController($actions, $directory, $this->store());
         $this->expectException(NotFoundHttpException::class);
 
@@ -99,7 +102,8 @@ final class AvatarAccessTest extends TestCase
     {
         $directory = $this->createMock(UserDirectoryInterface::class);
         $directory->expects(self::never())->method('find');
-        $actions = new AccountActions($this->configuration(), $this->authorization(true, true, false), $this->tokens(), null, null);
+        $authorization = $this->authorization(true, true, false);
+        $actions = new AccountActions(new DirectoryAccess($this->configuration(), $authorization), $authorization, $this->tokens(), null, null);
         $controller = new AvatarImageController($actions, $directory, null);
         $this->expectException(NotFoundHttpException::class);
 

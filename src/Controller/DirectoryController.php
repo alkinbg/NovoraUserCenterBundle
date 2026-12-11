@@ -7,6 +7,7 @@ namespace Novora\UserCenterBundle\Controller;
 use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Avatar\AvatarPresenter;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
@@ -20,7 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Twig\Environment;
 
 final readonly class DirectoryController
@@ -30,6 +30,7 @@ final readonly class DirectoryController
         private DirectoryConfiguration $configuration,
         private AuthorizationCheckerInterface $authorization,
         private Environment $twig,
+        private DirectoryAccess $access,
         private ?AccountActions $actions = null,
         private ?ActivityReader $activity = null,
         private ?AvatarPresenter $avatars = null,
@@ -42,7 +43,7 @@ final readonly class DirectoryController
     #[Route('/users', name: 'novora_user_center_index', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $this->denyUnlessAllowed();
+        $this->access->requireGranted();
         $query = DirectoryQuery::fromInput($request->query->all(), $this->configuration);
 
         $page = $this->directory->search($query);
@@ -64,7 +65,7 @@ final readonly class DirectoryController
     #[Route('/users/detail', name: 'novora_user_center_show', methods: ['GET'])]
     public function show(Request $request): Response
     {
-        $this->denyUnlessAllowed();
+        $this->access->requireGranted();
         $id = $request->query->all()['id'] ?? null;
         $record = is_string($id) && '' !== $id && strlen($id) <= 256 && preg_match('//u', $id) ? $this->directory->find($id) : null;
         if (null === $record) {
@@ -92,15 +93,6 @@ final readonly class DirectoryController
     private function activityVisible(): bool
     {
         return null !== $this->activity && $this->authorization->isGranted('ROLE_USER_CENTER_ACTIVITY');
-    }
-
-    private function denyUnlessAllowed(): void
-    {
-        if (!$this->authorization->isGranted('IS_AUTHENTICATED_FULLY')
-            || !$this->authorization->isGranted($this->configuration->accessRole)
-            || $this->authorization->isGranted('IS_IMPERSONATOR')) {
-            throw new AccessDeniedException();
-        }
     }
 
     /** @param array<string, mixed> $context */

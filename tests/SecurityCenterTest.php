@@ -12,6 +12,7 @@ use Novora\UserCenterBundle\Activity\ActivityIdentity;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
 use Novora\UserCenterBundle\Activity\ActivityStore;
 use Novora\UserCenterBundle\Activity\ActivityType;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryPage;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
@@ -279,16 +280,17 @@ final class SecurityCenterTest extends TestCase
     {
         $authorization = $this->createStub(AuthorizationCheckerInterface::class);
         $authorization->method('isGranted')->willReturnCallback(static fn (mixed $attribute): bool => in_array($attribute, $roles, true));
+        $access = new DirectoryAccess($this->configuration, $authorization);
         $admin = null;
         if ($sessionPolicy) {
             $tokens = new TokenStorage();
             $tokens->setToken(new UsernamePasswordToken(new InMemoryUser('admin', null), 'main', ['ROLE_USER']));
             $policy = $this->createStub(SessionAccessPolicyInterface::class);
             $policy->method('canView')->willReturn(true);
-            $admin = new SessionAdminAccess(new AccountActions($this->configuration, $authorization, $tokens, null, null), $authorization, $policy);
+            $admin = new SessionAdminAccess(new AccountActions($access, $authorization, $tokens, null, null), $authorization, $policy);
         }
 
-        return new SecurityCenterAccess($this->configuration, $authorization, $admin);
+        return new SecurityCenterAccess($access, $authorization, $admin);
     }
 
     /** @param list<string> $roles */

@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\Tests;
 
 use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Controller\LifecycleController;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Directory\UserRecord;
@@ -14,6 +15,8 @@ use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
 use Novora\UserCenterBundle\Lifecycle\LifecycleActivityRecorder;
 use Novora\UserCenterBundle\Lifecycle\LifecycleConflictException;
 use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
+use Novora\UserCenterBundle\Lifecycle\LifecycleTargetCommand;
+use Novora\UserCenterBundle\Lifecycle\UserLifecycleFormInterface;
 use Novora\UserCenterBundle\Lifecycle\UserLifecycleHandlerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -41,11 +44,13 @@ final class LifecycleControllerTest extends TestCase
 {
     public function testDisabledOperationDoesNotReachHandlerOrDirectory(): void
     {
-        $handler = $this->createMock(UserLifecycleHandlerInterface::class);
-        $handler->expects(self::never())->method('createForm');
+        $handler = $this->createStub(UserLifecycleHandlerInterface::class);
+        $forms = $this->createMock(UserLifecycleFormInterface::class);
+        $forms->expects(self::never())->method('createForm');
+        $forms->expects(self::never())->method('toCommand');
         $directory = $this->createMock(UserDirectoryInterface::class);
         $directory->expects(self::never())->method('find');
-        $controller = $this->controller($handler, $directory, []);
+        $controller = $this->controller($handler, $forms, $directory, []);
         $this->expectException(NotFoundHttpException::class);
 
         $controller->manage($this->request('GET'), 'delete', $this->createStub(UrlGeneratorInterface::class));
@@ -53,9 +58,11 @@ final class LifecycleControllerTest extends TestCase
 
     public function testInvalidCsrfDoesNotReachForm(): void
     {
-        $handler = $this->createMock(UserLifecycleHandlerInterface::class);
-        $handler->expects(self::never())->method('createForm');
-        $controller = $this->controller($handler, $this->directory(), ['delete'], false);
+        $handler = $this->createStub(UserLifecycleHandlerInterface::class);
+        $forms = $this->createMock(UserLifecycleFormInterface::class);
+        $forms->expects(self::never())->method('createForm');
+        $forms->expects(self::never())->method('toCommand');
+        $controller = $this->controller($handler, $forms, $this->directory(), ['delete'], false);
         $this->expectException(AccessDeniedException::class);
 
         $controller->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $this->createStub(UrlGeneratorInterface::class));
@@ -74,9 +81,11 @@ final class LifecycleControllerTest extends TestCase
     public function testDeletionDoesNotWriteWithoutPostAndExplicitConfirmation(string $method, array $body, int $expected): void
     {
         $handler = $this->createMock(UserLifecycleHandlerInterface::class);
-        $handler->expects(self::once())->method('createForm')->willReturn($this->validForm());
+        $forms = $this->createMock(UserLifecycleFormInterface::class);
+        $forms->expects(self::once())->method('createForm')->willReturn($this->validForm());
+        $forms->expects(self::never())->method('toCommand');
         $handler->expects(self::never())->method('execute');
-        $controller = $this->controller($handler, $this->directory(), ['delete']);
+        $controller = $this->controller($handler, $forms, $this->directory(), ['delete']);
 
         self::assertSame($expected, $controller->manage($this->request($method, $body), 'delete', $this->createStub(UrlGeneratorInterface::class))->getStatusCode());
     }
@@ -85,15 +94,17 @@ final class LifecycleControllerTest extends TestCase
     {
         $handler = $this->createMock(UserLifecycleHandlerInterface::class);
         $form = $this->validForm();
-        $handler->expects(self::once())->method('createForm')->willReturn($form);
-        $handler->expects(self::once())->method('execute')->with(
-            self::isInstanceOf(InMemoryUser::class),
+        $forms = $this->createMock(UserLifecycleFormInterface::class);
+        $command = new LifecycleTargetCommand(LifecycleOperation::Delete, '2');
+        $forms->expects(self::once())->method('createForm')->willReturn($form);
+        $forms->expects(self::once())->method('toCommand')->with(
             self::callback(static fn (LifecycleAction $action): bool => LifecycleOperation::Delete === $action->operation && '2' === $action->target?->id),
             $form,
-        )->willReturn('2');
+        )->willReturn($command);
+        $handler->expects(self::once())->method('execute')->with(self::isInstanceOf(InMemoryUser::class), self::identicalTo($command))->willReturn('2');
         $urls = $this->createMock(UrlGeneratorInterface::class);
         $urls->expects(self::once())->method('generate')->with('novora_user_center_index')->willReturn('/admin/users');
-        $response = $this->controller($handler, $this->directory(), ['delete'])->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $urls);
+        $response = $this->controller($handler, $forms, $this->directory(), ['delete'])->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $urls);
 
         self::assertSame(303, $response->getStatusCode());
         self::assertSame('/admin/users', $response->headers->get('Location'));
@@ -103,16 +114,30 @@ final class LifecycleControllerTest extends TestCase
     public function testConflictDoesNotExposeHostExceptionMessage(): void
     {
         $handler = $this->createMock(UserLifecycleHandlerInterface::class);
-        $handler->method('createForm')->willReturn($this->validForm());
+        $forms = $this->createStub(UserLifecycleFormInterface::class);
+        $forms->method('createForm')->willReturn($this->validForm());
+        $forms->method('toCommand')->willReturn(new LifecycleTargetCommand(LifecycleOperation::Delete, '2'));
         $handler->expects(self::once())->method('execute')->willThrowException(new LifecycleConflictException('internal fixture details'));
-        $response = $this->controller($handler, $this->directory(), ['delete'])->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $this->createStub(UrlGeneratorInterface::class));
+        $response = $this->controller($handler, $forms, $this->directory(), ['delete'])->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $this->createStub(UrlGeneratorInterface::class));
 
         self::assertSame(409, $response->getStatusCode());
         self::assertSame('conflict', $response->getContent());
     }
 
+    public function testMappedCommandCannotChangeAuthorizedTargetOrOperation(): void
+    {
+        $handler = $this->createMock(UserLifecycleHandlerInterface::class);
+        $handler->expects(self::never())->method('execute');
+        $forms = $this->createStub(UserLifecycleFormInterface::class);
+        $forms->method('createForm')->willReturn($this->validForm());
+        $forms->method('toCommand')->willReturn(new LifecycleTargetCommand(LifecycleOperation::Disable, '3'));
+        $this->expectException(\LogicException::class);
+
+        $this->controller($handler, $forms, $this->directory(), ['delete'])->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $this->createStub(UrlGeneratorInterface::class));
+    }
+
     /** @param list<string> $operations */
-    private function controller(UserLifecycleHandlerInterface $handler, UserDirectoryInterface $directory, array $operations, bool $validCsrf = true): LifecycleController
+    private function controller(UserLifecycleHandlerInterface $handler, UserLifecycleFormInterface $forms, UserDirectoryInterface $directory, array $operations, bool $validCsrf = true): LifecycleController
     {
         $configuration = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name']]);
         $authorization = $this->createStub(AuthorizationCheckerInterface::class);
@@ -129,12 +154,13 @@ final class LifecycleControllerTest extends TestCase
         return new LifecycleController(
             $directory,
             $configuration,
-            new AccountActions($configuration, $authorization, $tokens, null, null),
+            new AccountActions(new DirectoryAccess($configuration, $authorization), $authorization, $tokens, null, null),
             new LifecycleActions($authorization, $operations),
             new LifecycleActivityRecorder(null, null, null),
             $twig,
             $firewalls,
             $handler,
+            $forms,
             $csrf,
         );
     }

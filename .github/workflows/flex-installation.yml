@@ -1,0 +1,47 @@
+name: Flex installation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flex-installation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recipe:
+    name: Recipe source and endpoint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tests/flex-recipe.py
+
+  flex:
+    name: Install, activate and remove (Symfony ${{ matrix.symfony }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        symfony: ['7.4.*', '8.2.*']
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_sqlite, intl
+          coverage: none
+          tools: composer:v2
+      - name: Validate recipe source and endpoint
+        run: python3 tests/flex-recipe.py
+      - name: Real Composer Flex lifecycle
+        env:
+          SYMFONY_VERSION: ${{ matrix.symfony }}
+        run: bash examples/minimal-host/tests/flex-install.sh

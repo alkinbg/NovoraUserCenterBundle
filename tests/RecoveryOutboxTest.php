@@ -182,7 +182,8 @@ final class RecoveryOutboxTest extends TestCase
         $tokens->expects(self::once())->method('generateResetToken')->with($user)->willReturn($this->delivery()->token);
         $tokens->expects(self::exactly(2))->method('validateTokenAndFetchUser')->with(self::TOKEN)->willReturn($user);
         $service = $this->service($accounts, $tokens);
-        $request = new RecoveryRequest('viewer', self::REQUEST, $this->now);
+        // Deliberately separate the request timestamp from committed availability.
+        $request = new RecoveryRequest('viewer', self::REQUEST, $this->now - 60);
         self::assertNotNull($service->issueRequest($request));
         self::assertNull($service->issueRequest($request));
         self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE));
@@ -199,11 +200,16 @@ final class RecoveryOutboxTest extends TestCase
             return new SentMessage($email, Envelope::create($email));
         });
         $first = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer($mail), null);
-        self::assertFalse($first->process($this->now));
-        self::assertNull($first->process($this->now));
+        $available = (int) $this->connection->fetchOne('SELECT available_at FROM '.RecoveryOutboxSchema::TABLE);
+        self::assertGreaterThan($request->requestedAt, $available);
+        self::assertNull($first->process($request->requestedAt));
+        self::assertFalse($first->process($available));
+        $retryAt = (int) $this->connection->fetchOne('SELECT available_at FROM '.RecoveryOutboxSchema::TABLE);
+        self::assertGreaterThanOrEqual($available + 5, $retryAt);
+        self::assertNull($first->process($retryAt - 1));
         // Fresh worker instance reads the same persisted ciphertext.
         $second = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer($mail), null);
-        self::assertTrue($second->process($this->now + 30));
+        self::assertTrue($second->process($retryAt));
         self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
         self::assertNull($service->issueRequest($request));
         self::assertNull($service->issueRequest(new RecoveryRequest('viewer', str_repeat('b', 32), $this->now - 3601)));
@@ -277,10 +283,13 @@ final class RecoveryOutboxTest extends TestCase
 
         $dsn = 'smtp://127.0.0.1:'.$port;
         $first = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer(Transport::fromDsn($dsn)), null);
-        self::assertFalse($first->process($this->now));
+        $available = (int) $this->connection->fetchOne('SELECT available_at FROM '.RecoveryOutboxSchema::TABLE);
+        self::assertFalse($first->process($available));
+        $retryAt = (int) $this->connection->fetchOne('SELECT available_at FROM '.RecoveryOutboxSchema::TABLE);
+        self::assertGreaterThanOrEqual($available + 5, $retryAt);
         unset($first);
         $second = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer(Transport::fromDsn($dsn)), null);
-        self::assertTrue($second->process($this->now + 30));
+        self::assertTrue($second->process($retryAt));
 
         foreach (['attempt-1.eml', 'attempt-2.eml'] as $name) {
             $message = file_get_contents($capture.'/'.$name);

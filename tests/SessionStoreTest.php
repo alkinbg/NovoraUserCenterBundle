@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Novora\UserCenterBundle\Activity\ActivityIdentity;
 use Novora\UserCenterBundle\Session\SessionClient;
 use Novora\UserCenterBundle\Session\SessionConfiguration;
 use Novora\UserCenterBundle\Session\SessionSchema;
 use Novora\UserCenterBundle\Session\SessionStore;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class SessionStoreTest extends TestCase
 {
+    private DatabaseFixture $database;
     private Connection $connection;
     private SessionStore $store;
     private SessionConfiguration $configuration;
@@ -23,7 +24,8 @@ final class SessionStoreTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->database = new DatabaseFixture([SessionSchema::TABLE]);
+        $this->connection = $this->database->connection;
         $this->configuration = new SessionConfiguration('fixture', 'main', 120, 600, 30, 2);
         $schema = new SessionSchema($this->connection);
         $schema->install();
@@ -34,7 +36,7 @@ final class SessionStoreTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->connection->close();
+        $this->database->close();
     }
 
     public function testRegistrationUsesDistinctReferencesAndPseudonymousIdentity(): void

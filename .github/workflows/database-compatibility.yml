@@ -1,0 +1,79 @@
+name: Database compatibility
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-compatibility-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: ${{ matrix.engine }} / DBAL ${{ matrix.dbal }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dbal: ['3.10.*', '^4.0']
+        engine: [mysql, mariadb, postgres]
+        include:
+          - engine: mysql
+            image: mysql:8.4
+            port: 3306
+            health: mysqladmin ping -h 127.0.0.1 --silent
+          - engine: mariadb
+            image: mariadb:11.4
+            port: 3306
+            health: mariadb-admin ping -h 127.0.0.1 --silent
+          - engine: postgres
+            image: postgres:18
+            port: 5432
+            health: pg_isready -U novora_fixture -d novora_compatibility_test
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-root-only-password
+          MYSQL_DATABASE: novora_compatibility_test
+          MYSQL_USER: novora_fixture
+          MYSQL_PASSWORD: fixture-only-password
+          POSTGRES_DB: novora_compatibility_test
+          POSTGRES_USER: novora_fixture
+          POSTGRES_PASSWORD: fixture-only-password
+          POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+        ports:
+          - ${{ matrix.port }}:${{ matrix.port }}
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NOVORA_TEST_DATABASE: ${{ matrix.engine }}
+      NOVORA_DISPOSABLE_DATABASE: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, intl, gd, sodium
+          coverage: none
+          tools: composer:v2
+      - name: Install dependencies
+        env:
+          DBAL_CONSTRAINT: ${{ matrix.dbal }}
+        run: composer update --no-interaction --prefer-dist --with "doctrine/dbal:$DBAL_CONSTRAINT"
+      - name: Verify server and fixture encoding
+        run: php tests/database-preflight.php
+      - name: Exercise actual SQL, schema installation, transactions and isolation
+        run: >-
+          vendor/bin/phpunit
+          --filter '(DoctrineUserDirectoryTest|ActivityStoreTest|ActivityReaderPrivacyTest|PasswordActivityRecorderTest|SessionStoreTest|RiskStoreTest|SecurityCenterTest|RecoveryOutboxTest|RecoveryDatabaseTest)'
+      - name: Audit dependencies
+        run: composer audit --no-interaction

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Activity\ActivityConfiguration;
 use Novora\UserCenterBundle\Activity\ActivityIdentity;
@@ -34,6 +33,7 @@ use Novora\UserCenterBundle\Session\SessionClient;
 use Novora\UserCenterBundle\Session\SessionConfiguration;
 use Novora\UserCenterBundle\Session\SessionSchema;
 use Novora\UserCenterBundle\Session\SessionStore;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -54,6 +54,7 @@ final class SecurityCenterTest extends TestCase
     private const array BASE_ROLES = ['IS_AUTHENTICATED_FULLY', 'ROLE_USER_CENTER_ADMIN', 'ROLE_USER_CENTER_SECURITY'];
     private const array ALL_ROLES = [...self::BASE_ROLES, 'ROLE_USER_CENTER_ACTIVITY', 'ROLE_USER_CENTER_RISK', 'ROLE_USER_CENTER_SESSIONS_VIEW'];
 
+    private DatabaseFixture $database;
     private Connection $connection;
     private ActivityStore $activity;
     private RiskStore $risk;
@@ -62,7 +63,8 @@ final class SecurityCenterTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->database = new DatabaseFixture([SessionSchema::TABLE, RiskSchema::ALERTS, RiskSchema::EVENTS, ActivitySchema::EVENTS, ActivitySchema::PRESENCE]);
+        $this->connection = $this->database->connection;
         (new ActivitySchema($this->connection))->install();
         (new RiskSchema($this->connection))->install();
         (new SessionSchema($this->connection))->install();
@@ -77,7 +79,7 @@ final class SecurityCenterTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->connection->close();
+        $this->database->close();
     }
 
     public function testOverviewUsesSourceRetentionTimeAndSeverityBounds(): void

@@ -21,6 +21,7 @@ use Novora\UserCenterBundle\Recovery\RecoveryRequest;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
 use Novora\UserCenterBundle\Recovery\RecoveryTokenStoreInterface;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\SentMessage;
@@ -40,6 +41,7 @@ final class RecoveryOutboxTest extends TestCase
 {
     private const string TOKEN = 'abcdefghijklmnopqrstABCDEFGHIJKLMNOPQRST';
     private const string REQUEST = '0123456789abcdef0123456789abcdef';
+    private DatabaseFixture $database;
     private Connection $connection;
     private RecoveryDeliveryCipher $cipher;
     private RecoveryOutboxStore $outbox;
@@ -48,7 +50,8 @@ final class RecoveryOutboxTest extends TestCase
     protected function setUp(): void
     {
         $this->now = time();
-        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->database = new DatabaseFixture([RecoveryOutboxSchema::TABLE, 'fixture_tokens']);
+        $this->connection = $this->database->connection;
         (new RecoveryOutboxSchema($this->connection))->install();
         $this->cipher = new RecoveryDeliveryCipher(base64_encode(str_repeat('k', 32)), 'fixture');
         $this->outbox = new RecoveryOutboxStore($this->connection, $this->cipher, 'fixture');
@@ -59,7 +62,7 @@ final class RecoveryOutboxTest extends TestCase
         if ($this->connection->isTransactionActive()) {
             $this->connection->rollBack();
         }
-        $this->connection->close();
+        $this->database->close();
     }
 
     public function testAuthenticatedEncryptionBindsSourceAndRequest(): void
@@ -100,10 +103,16 @@ final class RecoveryOutboxTest extends TestCase
 
     public function testSeparateConnectionsSeeOnlyCommittedEntriesAndRejectStaleLeases(): void
     {
-        $path = tempnam(sys_get_temp_dir(), 'novora-outbox-');
-        self::assertIsString($path);
-        $first = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $path]);
-        $second = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $path]);
+        $path = null;
+        if ('sqlite' === $this->database->engine) {
+            $path = tempnam(sys_get_temp_dir(), 'novora-outbox-');
+            self::assertIsString($path);
+            $first = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $path]);
+            $second = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $path]);
+        } else {
+            $first = $this->connection;
+            $second = $this->database->peer();
+        }
 
         try {
             (new RecoveryOutboxSchema($first))->install();
@@ -131,9 +140,11 @@ final class RecoveryOutboxTest extends TestCase
             if ($first->isTransactionActive()) {
                 $first->rollBack();
             }
-            $first->close();
             $second->close();
-            unlink($path);
+            if (null !== $path) {
+                $first->close();
+                unlink($path);
+            }
         }
     }
 

@@ -35,6 +35,11 @@ final readonly class DemoRecoveryAccountHandler implements RecoveryAccountHandle
         return new RecoveryRecipient($user, $user->getUserIdentifier());
     }
 
+    public function verifiedRecoveryAddress(UserInterface $user): ?string
+    {
+        return $this->canRecover($user) ? $user->getUserIdentifier() : null;
+    }
+
     public function canRecover(UserInterface $user): bool
     {
         if (!$user instanceof DemoAccount) {

@@ -18,6 +18,9 @@ final readonly class DemoMailbox implements MailerInterface
 
     public function send(#[\SensitiveParameter] RawMessage $message, ?Envelope $envelope = null): void
     {
+        if ('1' === getenv('NOVORA_DEMO_FAIL_MAIL')) {
+            throw new \RuntimeException('Synthetic transient mailbox failure.');
+        }
         if (!$message instanceof Email || 1 !== count($message->getTo())
             || !str_ends_with($message->getTo()[0]->getAddress(), '@example.test')) {
             throw new \InvalidArgumentException('Only a synthetic demo message is allowed.');

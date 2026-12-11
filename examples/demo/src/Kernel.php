@@ -55,7 +55,7 @@ final class Kernel extends BaseKernel
     {
         $container->extension('framework', [
             'secret' => '%env(APP_SECRET)%',
-            'default_locale' => 'en',
+            'default_locale' => 'bg' === getenv('NOVORA_DEMO_LOCALE') ? 'bg' : 'en',
             'translator' => ['fallbacks' => ['en']],
             'csrf_protection' => true,
             'form' => ['enabled' => true],
@@ -242,8 +242,8 @@ final class Kernel extends BaseKernel
                 'landing_route' => 'demo_account',
             ]] : []),
             'design' => [
-                'layout' => 'host_layout.html.twig',
-                'theme' => 'auto',
+                'layout' => 'standalone' === getenv('NOVORA_DEMO_LAYOUT') ? '@NovoraUserCenter/layout.html.twig' : 'host_layout.html.twig',
+                'theme' => in_array(getenv('NOVORA_DEMO_THEME'), ['light', 'dark'], true) ? getenv('NOVORA_DEMO_THEME') : 'auto',
             ],
         ]);
 

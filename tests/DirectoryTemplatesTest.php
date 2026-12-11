@@ -33,14 +33,24 @@ final class DirectoryTemplatesTest extends TestCase
         $configuration = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
             'name' => ['label' => 'Name', 'sortable' => true, 'searchable' => true],
             'status' => ['label' => 'Status', 'type' => 'boolean'],
+            'roles' => ['label' => 'Roles', 'type' => 'list'],
         ], 25, 'status');
         $query = DirectoryQuery::fromInput(['status' => 'disabled'], $configuration);
-        $record = new UserRecord('1', ['name' => '<script>alert(1)</script>', 'status' => false]);
+        $record = new UserRecord('1', ['name' => '<script>alert(1)</script>', 'status' => false, 'roles' => ['ROLE_1', 'ROLE_2', 'ROLE_3', 'ROLE_4', 'ROLE_5']]);
         $html = $twig->render('@NovoraUserCenter/directory/index.html.twig', ['configuration' => $configuration, 'query' => $query, 'params' => $query->parameters(), 'page' => new DirectoryPage([$record], 1, 1, 25)]);
         self::assertStringContainsString('uc-status-disabled', $html);
+        self::assertStringContainsString('<main>', $html);
+        self::assertStringContainsString('aria-label="View account 1"', $html);
+        self::assertStringContainsString('aria-describedby="uc-table-hint"', $html);
+        self::assertStringContainsString('<details class="uc-table-details">', $html);
+        self::assertStringContainsString('Show 5 items', $html);
+        self::assertStringContainsString('ROLE_5', $html);
         self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
         self::assertStringNotContainsString('<script>alert(1)</script>', $html);
         $detail = $twig->render('@NovoraUserCenter/directory/show.html.twig', ['configuration' => $configuration, 'record' => $record]);
         self::assertStringContainsString('uc-status-disabled', $detail);
+        self::assertStringContainsString('<title>User profile</title>', $detail);
+        self::assertStringNotContainsString('uc-table-details', $detail);
+        self::assertStringContainsString('ROLE_5', $detail);
     }
 }

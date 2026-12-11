@@ -1,7 +1,7 @@
 {% extends configuration.layout %}
 {% trans_default_domain 'NovoraUserCenter' %}
 
-{% block title %}{{ 'security_center.title'|trans }}{% endblock %}
+{% block title %}{{ (target is null ? 'security_center.title' : 'security_center.account_title')|trans }}{% endblock %}
 
 {% block body %}
     <section class="uc uc-security-center" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">

@@ -1,0 +1,85 @@
+name: Browser accessibility
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-accessibility-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: ${{ matrix.browser }} / ${{ matrix.locale }} / ${{ matrix.theme }}
+    # Match the pinned Playwright browser/system dependency support matrix.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            locale: en
+            theme: auto
+            layout: host
+            symfony: '7.4.*'
+          - browser: chromium
+            locale: bg
+            theme: auto
+            layout: host
+            symfony: '8.2.*'
+          - browser: firefox
+            locale: bg
+            theme: dark
+            layout: host
+            symfony: '8.2.*'
+          - browser: firefox
+            locale: en
+            theme: light
+            layout: standalone
+            symfony: '7.4.*'
+    env:
+      NOVORA_BROWSER: ${{ matrix.browser }}
+      NOVORA_DEMO_LOCALE: ${{ matrix.locale }}
+      NOVORA_DEMO_THEME: ${{ matrix.theme }}
+      NOVORA_DEMO_LAYOUT: ${{ matrix.layout }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_sqlite, intl, gd, sodium
+          coverage: none
+          tools: composer:v2
+      - name: Install bundle into fresh demo
+        working-directory: examples/demo
+        env:
+          SYMFONY_VERSION: ${{ matrix.symfony }}
+        run: |
+          mapfile -t packages < <(php -r '$j=json_decode(file_get_contents("../../composer.json"), true); $d=json_decode(file_get_contents("composer.json"), true); foreach (array_unique(array_merge(array_keys($j["require"]),array_keys($d["require"]))) as $p) if(str_starts_with($p,"symfony/")) echo $p, PHP_EOL;')
+          constraints=()
+          for package in "${packages[@]}"; do
+            constraints+=(--with "${package}:${SYMFONY_VERSION}")
+          done
+          composer update --no-interaction --prefer-dist "${constraints[@]}"
+      - name: Install test-only browser dependencies
+        working-directory: examples/demo/tests/browser
+        run: |
+          node --version
+          npm install --ignore-scripts --no-audit --no-fund --no-package-lock
+          npx playwright install --with-deps "$NOVORA_BROWSER"
+      - name: Browser reflow, keyboard and axe checks
+        run: bash examples/demo/tests/browser-smoke.sh
+      - name: Upload synthetic screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ui-${{ matrix.browser }}-${{ matrix.locale }}-${{ matrix.theme }}
+          path: build/browser-audit/*.png
+          if-no-files-found: warn
+          retention-days: 7

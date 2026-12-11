@@ -1,6 +1,8 @@
 {% extends configuration.layout %}
 {% trans_default_domain 'NovoraUserCenter' %}
 
+{% block title %}{{ 'directory.profile'|trans }}{% endblock %}
+
 {% block body %}
     <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
         <a class="uc-back" href="{{ path('novora_user_center_index') }}">← {{ 'directory.back'|trans }}</a>

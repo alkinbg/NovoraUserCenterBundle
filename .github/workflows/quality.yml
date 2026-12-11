@@ -35,6 +35,19 @@ jobs:
       - name: PHPUnit coverage
         if: ${{ !cancelled() }}
         run: vendor/bin/phpunit --coverage-text --coverage-clover=build/coverage/clover.xml --coverage-html=build/coverage/html
+      - name: Real loopback SMTP retry regression
+        if: ${{ !cancelled() }}
+        run: |
+          work="$(mktemp -d)"
+          python3 tests/Fixtures/recovery_smtp_fixture.py "$work" &
+          smtp_pid=$!
+          trap 'kill "$smtp_pid" 2>/dev/null || true; rm -rf -- "$work"' EXIT
+          for i in {1..50}; do
+            [[ -s "$work/port" ]] && break
+            sleep 0.1
+          done
+          test -s "$work/port"
+          NOVORA_TEST_SMTP_PORT="$(cat "$work/port")" NOVORA_TEST_SMTP_CAPTURE_DIR="$work" vendor/bin/phpunit --filter testRealSmtpTemporaryFailureRetriesCommittedLink
       - name: Upload coverage
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7.0.2

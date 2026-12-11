@@ -20,7 +20,9 @@ use Novora\UserCenterBundle\Recovery\RecoveryRequest;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\User\InMemoryUser;
@@ -189,6 +191,55 @@ final class RecoveryOutboxTest extends TestCase
         self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
         self::assertNull($service->issueRequest($request));
         self::assertNull($service->issueRequest(new RecoveryRequest('viewer', str_repeat('b', 32), $this->now - 3601)));
+    }
+
+    public function testRealSmtpTemporaryFailureRetriesCommittedLink(): void
+    {
+        $port = getenv('NOVORA_TEST_SMTP_PORT');
+        $capture = getenv('NOVORA_TEST_SMTP_CAPTURE_DIR');
+        if (false === $port || false === $capture) {
+            self::markTestSkipped('Requires the disposable loopback SMTP fixture.');
+        }
+        self::assertNotFalse(filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]));
+        $user = new InMemoryUser('viewer', null);
+        $accounts = $this->createStub(RecoveryAccountHandlerInterface::class);
+        $accounts->method('transactional')->willReturnCallback(fn (\Closure $operation): mixed => $this->connection->transactional($operation));
+        $accounts->method('findRecipient')->willReturn(new RecoveryRecipient($user, 'verified@example.test'));
+        $accounts->method('canRecover')->willReturn(true);
+        $accounts->method('verifiedRecoveryAddress')->willReturn('verified@example.test');
+        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens->expects(self::once())->method('generateResetToken')->willReturn($this->delivery()->token);
+        $tokens->expects(self::exactly(2))->method('validateTokenAndFetchUser')->with(self::TOKEN)->willReturn($user);
+        $service = $this->service($accounts, $tokens);
+        self::assertNotNull($service->issueRequest(new RecoveryRequest('viewer', self::REQUEST, $this->now)));
+
+        $dsn = 'smtp://127.0.0.1:'.$port;
+        $first = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer(new Mailer(Transport::fromDsn($dsn))), null);
+        self::assertFalse($first->process($this->now));
+        unset($first);
+        $second = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer(new Mailer(Transport::fromDsn($dsn))), null);
+        self::assertTrue($second->process($this->now + 30));
+
+        foreach (['attempt-1.eml', 'attempt-2.eml'] as $name) {
+            $message = file_get_contents($capture.'/'.$name);
+            self::assertIsString($message);
+            self::assertStringContainsString('https://accounts.example.test/reset-password/verify?token='.self::TOKEN, quoted_printable_decode($message));
+        }
+        self::assertFileDoesNotExist($capture.'/attempt-3.eml');
+        self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
+    }
+
+    public function testCorruptedPayloadIsDiscardedAndReportedWithoutSending(): void
+    {
+        $this->record();
+        $this->connection->executeStatement('UPDATE '.RecoveryOutboxSchema::TABLE.' SET payload = ?', ['corrupt']);
+        $mail = $this->createMock(MailerInterface::class);
+        $mail->expects(self::never())->method('send');
+        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens->expects(self::never())->method('validateTokenAndFetchUser');
+        $worker = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $this->service($this->createStub(RecoveryAccountHandlerInterface::class), $tokens), $this->mailer($mail), null);
+        self::assertFalse($worker->process($this->now));
+        self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
     }
 
     public function testRevokedTokenAndChangedAddressAreNeverMailed(): void

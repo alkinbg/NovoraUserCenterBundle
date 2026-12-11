@@ -28,7 +28,11 @@ final readonly class RecoveryDeliveryWorker
             $payload = $this->cipher->open($claim->requestId, $claim->sealed);
             if (null === $payload || $payload->expiresAt !== $claim->expiresAt) {
                 $this->logger?->error('Novora recovery outbox payload is invalid.');
-            } elseif (null !== ($delivery = $this->recovery->prepareDelivery($payload))) {
+                $this->outbox->complete($claim);
+
+                return false;
+            }
+            if (null !== ($delivery = $this->recovery->prepareDelivery($payload))) {
                 // No token issuance here. The exact committed token is reused.
                 $this->mailer->send($delivery);
             }

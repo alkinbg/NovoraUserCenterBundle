@@ -21,7 +21,7 @@ final class ParallelDatabaseWorkers
                 if (false === $error) {
                     throw new \RuntimeException('Cannot allocate worker stderr.');
                 }
-                $process = proc_open([PHP_BINARY, __DIR__.'/database-worker.php', $scenario, (string) $i, (string) $now], [
+                $process = proc_open([PHP_BINARY, dirname(__DIR__).'/database-worker.php', $scenario, (string) $i, (string) $now], [
                     0 => ['pipe', 'r'],
                     1 => ['pipe', 'w'],
                     2 => $error,

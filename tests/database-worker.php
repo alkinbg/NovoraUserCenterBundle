@@ -25,7 +25,7 @@ use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use Novora\UserCenterBundle\Tests\Fixtures\RecoveryToken;
 use Symfony\Component\Validator\Validation;
 
-require __DIR__.'/../../vendor/autoload.php';
+require __DIR__.'/../vendor/autoload.php';
 
 try {
     $scenario = $argv[1] ?? '';
@@ -36,7 +36,7 @@ try {
         throw new LogicException('Server fixture required.');
     }
     $connection = DatabaseFixture::connect($engine);
-    $connection->connect();
+    $connection->fetchOne('SELECT 1');
     $cipher = new RecoveryDeliveryCipher(base64_encode(str_repeat('k', 32)), 'fixture');
     $outbox = new RecoveryOutboxStore($connection, $cipher, 'fixture');
     $sessions = new SessionStore($connection, new SessionConfiguration('fixture', 'main'));
@@ -51,7 +51,7 @@ try {
         }
     }
     if (in_array($scenario, ['issue', 'redeem'], true)) {
-        $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__], true);
+        $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true);
         if (method_exists($configuration, 'enableNativeLazyObjects')) {
             $configuration->enableNativeLazyObjects(true);
         }
@@ -71,6 +71,7 @@ try {
     }
 
     echo "ready\n";
+    fflush(STDOUT);
     if ("\n" !== fgets(STDIN)) {
         throw new LogicException('Fixture barrier was not released.');
     }

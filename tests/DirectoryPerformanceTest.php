@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Novora\UserCenterBundle\Tests;
+
+use Doctrine\DBAL\Configuration;
+use Doctrine\DBAL\Logging\Middleware;
+use Doctrine\ORM\EntityManager;
+use Doctrine\ORM\ORMSetup;
+use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
+use Novora\UserCenterBundle\Activity\ActivityConfiguration;
+use Novora\UserCenterBundle\Activity\ActivityReader;
+use Novora\UserCenterBundle\Activity\ActivitySchema;
+use Novora\UserCenterBundle\Activity\ActivityStore;
+use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
+use Novora\UserCenterBundle\Directory\DirectoryQuery;
+use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
+use Novora\UserCenterBundle\Tests\Fixtures\Account;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseQueryCounter;
+use PHPUnit\Framework\TestCase;
+
+final class DirectoryPerformanceTest extends TestCase
+{
+    public function testBoundedProjectionAndBatchedPresenceAtScale(): void
+    {
+        $counter = new DatabaseQueryCounter();
+        $dbal = new Configuration();
+        $dbal->setMiddlewares([new Middleware($counter)]);
+        $database = new DatabaseFixture(['accounts', ActivitySchema::EVENTS, ActivitySchema::PRESENCE], $dbal);
+
+        try {
+            $connection = $database->connection;
+            // Keep normal SQLite CI fast; server jobs use the full fixture.
+            $size = 'sqlite' === $database->engine ? 10000 : 100000;
+            $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true);
+            if (method_exists($configuration, 'enableNativeLazyObjects')) {
+                $configuration->enableNativeLazyObjects(true);
+            }
+            $manager = new EntityManager($connection, $configuration);
+            (new SchemaTool($manager))->createSchema([$manager->getClassMetadata(Account::class)]);
+            (new ActivitySchema($connection))->install();
+            $connection->transactional(static function () use ($connection, $size): void {
+                for ($start = 1; $start <= $size; $start += 250) {
+                    $rows = [];
+                    $parameters = [];
+                    for ($id = $start; $id < min($start + 250, $size + 1); ++$id) {
+                        $rows[] = 0 === $id % 2 ? '(?, ?, ?, FALSE, ?, ?)' : '(?, ?, ?, TRUE, ?, ?)';
+                        array_push($parameters, $id, sprintf('fixture-%06d@example.test', $id), sprintf('Fixture %06d', $id), '["ROLE_USER"]', 'fixture-not-a-real-password');
+                    }
+                    $connection->executeStatement('INSERT INTO accounts (id, email, fullName, enabled, roles, passwordHash) VALUES '.implode(', ', $rows), $parameters);
+                }
+            });
+            $registry = $this->createStub(ManagerRegistry::class);
+            $registry->method('getManagerForClass')->willReturn($manager);
+            $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+                'email' => ['label' => 'Email', 'searchable' => true, 'sortable' => true],
+                'name' => ['field' => 'fullName', 'label' => 'Name', 'searchable' => true],
+                'status' => ['field' => 'enabled', 'label' => 'Status', 'type' => 'boolean'],
+                'roles' => ['label' => 'Roles', 'type' => 'list'],
+            ], 100, 'status');
+            $directory = new DoctrineUserDirectory($registry, Account::class, $config);
+            $activityConfig = new ActivityConfiguration('fixture', ['main']);
+            $activity = new ActivityStore($connection, $activityConfig);
+            $reader = new ActivityReader($activity, $activityConfig, $directory, null);
+            $now = time();
+            for ($id = 1; $id <= 100; ++$id) {
+                $activity->touch((string) $id, $now);
+            }
+            $cases = [
+                'first_page' => [[], $size, '1'],
+                'deep_page' => [['page' => intdiv($size, 100)], $size, (string) ($size - 99)],
+                'substring' => [['q' => 'fixture-000'], 999, '1'],
+                'sorted_active' => [['sort' => 'email', 'direction' => 'desc', 'status' => 'active'], intdiv($size, 2), (string) ($size - 1)],
+            ];
+            foreach ($cases as $label => [$input, $total, $first]) {
+                $query = DirectoryQuery::fromInput($input, $config);
+                // Warm the ORM metadata and query compilation before measuring.
+                $directory->search($query);
+                $samples = [];
+                $peak = 0;
+                for ($sample = 0; $sample < 20; ++$sample) {
+                    $counter->reset();
+                    $baseline = memory_get_usage();
+                    memory_reset_peak_usage();
+                    $started = hrtime(true);
+                    $page = $directory->search($query);
+                    $presence = $reader->presence($page->items, $now);
+                    $samples[] = (hrtime(true) - $started) / 1000000;
+                    $peak = max($peak, memory_get_peak_usage() - $baseline);
+                    self::assertSame(3, $counter->queries, 'Directory count + page + one batched presence query.');
+                    self::assertSame($total, $page->total);
+                    self::assertCount(100, $page->items);
+                    self::assertSame($first, $page->items[0]->id);
+                    self::assertNotNull($presence);
+                    self::assertCount(100, $presence);
+                    self::assertSame(0, $manager->getUnitOfWork()->size(), 'Scalar projection must not hydrate managed entities.');
+                    if ('first_page' === $label) {
+                        self::assertSame(['status' => 'online', 'last_seen' => $now], $presence['1']);
+                    }
+                    unset($page, $presence);
+                }
+                sort($samples, SORT_NUMERIC);
+                self::assertLessThan(16 * 1024 * 1024, $peak, 'Bounded incremental PHP memory budget for the fixture projection.');
+                printf("\nNOVORA_PERF %s rows=%d scenario=%s queries=3 p50_ms=%.2f p95_ms=%.2f peak_extra_kib=%.1f\n",
+                    $database->engine, $size, $label, ($samples[9] + $samples[10]) / 2, $samples[18], $peak / 1024);
+                $counter->enabled = false;
+            }
+            $counter->reset();
+            self::assertSame((string) $size, $directory->find((string) $size)?->id);
+            self::assertSame(1, $counter->queries);
+            $counter->enabled = false;
+            $manager->close();
+        } finally {
+            $database->close();
+        }
+    }
+}

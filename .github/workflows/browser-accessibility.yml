@@ -14,7 +14,8 @@ concurrency:
 jobs:
   browser:
     name: ${{ matrix.browser }} / ${{ matrix.locale }} / ${{ matrix.theme }}
-    runs-on: ubuntu-latest
+    # Match the pinned Playwright browser/system dependency support matrix.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false

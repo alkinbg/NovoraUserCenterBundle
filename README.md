@@ -1,6 +1,6 @@
 # Novora UserCenter for Symfony
 
-[![CI](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml) [![Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml) [![Database compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml) [![Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml) [![Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml) [![Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/flex-installation.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/flex-installation.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml) [![Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml) [![Database compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml) [![Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml) [![Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml) [![Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/flex-installation.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/flex-installation.yml) [![Release distribution](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/release-distribution.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/release-distribution.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Your user model. Your rules. Your interface.**
 
@@ -64,7 +64,7 @@ php bin/console router:match /admin/user-center/users --method=GET
 
 Open `/admin/user-center/users` after signing in through your existing authentication flow. Verify anonymous and ordinary accounts cannot access either list or detail pages. The read-only directory needs no schema installation.
 
-Use the [installation guide](docs/wiki/Installation.md) for a complete walkthrough, [Employee configuration example](examples/employee.yaml) for a differently named model, and [existing YAML host fixture](examples/minimal-host/README.md) to reproduce an independent installation with a pre-existing user table and administration route. Review [configuration](docs/wiki/Configuration.md) and [custom user models](docs/wiki/Custom-User-Models.md) before adding columns. Never configure credentials or confidential fields; no automatic discovery can determine what is safe to disclose.
+Use the [installation guide](docs/wiki/Installation.md) for a complete walkthrough, [Employee configuration example](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/employee.yaml) for a differently named model, and [existing YAML host fixture](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/minimal-host/README.md) to reproduce an independent installation with a pre-existing user table and administration route. Review [configuration](docs/wiki/Configuration.md) and [custom user models](docs/wiki/Custom-User-Models.md) before adding columns. Never configure credentials or confidential fields; no automatic discovery can determine what is safe to disclose.
 
 ## Modules
 
@@ -87,11 +87,13 @@ Not supplied: administrative password changes, general HTTP anomaly detection, a
 
 ## Try it locally
 
-- [Full Symfony demo](examples/demo/README.md): working form login, synthetic accounts, optional modules, real HTTP and browser regression tests. Local-only; never deploy the fixture to production.
-- [Existing application integration](examples/minimal-host/README.md): separate standard YAML host, existing schema and routes, no optional recovery packages.
-- [HTML preview](examples/preview.html): illustrative mock data, not a running Symfony application.
+- [Full Symfony demo](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/demo/README.md): working form login, synthetic accounts, optional modules, real HTTP and browser regression tests. Local-only; never deploy the fixture to production.
+- [Existing application integration](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/minimal-host/README.md): separate standard YAML host, existing schema and routes, no optional recovery packages.
+- [HTML preview](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/preview.html): illustrative mock data, not a running Symfony application.
 
 ## Developer documentation
+
+Development commands require the complete source checkout; Composer's distribution archive intentionally excludes the development fixtures and workflows. Use the canonical repository documentation and examples linked here.
 
 [Handbook](docs/wiki/Home.md) · [Integration and production checklist](docs/wiki/Integration-Checklist.md) · [Configuration](docs/wiki/Configuration.md) · [Design and theming](docs/design.md) · [Troubleshooting](docs/wiki/Troubleshooting.md) · [Contributing](CONTRIBUTING.md)
 

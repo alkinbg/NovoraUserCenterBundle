@@ -1,0 +1,45 @@
+# Release readiness: version 1.0
+
+**Status: development snapshot; stable publication is not approved by this document.** The current goal is to verify the distribution and provide a clear, evidence-based release decision. A synthetic CI fixture or implementation-side security review does not satisfy an independent production review.
+
+## Verified baseline
+
+The [main baseline 0cbef77](https://github.com/alkinbg/NovoraUserCenterBundle/commit/0cbef776cd206471df9a3d53a8da85e06dbe5424) passed all six workflow groups:
+
+| Evidence | Scope |
+| --- | --- |
+| [Compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191087) | Five PHP/Symfony dependency combinations |
+| [Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191128) | Static analysis, style, 294 PHPUnit tests / 4142 assertions, 76.19% line coverage, separate SMTP regression, two HTTP demos |
+| [Database and concurrency](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191066) | Six server/DBAL jobs, bounded independent-process races and synthetic directory measurements |
+| [Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191122) | Chromium/Firefox, English/Bulgarian, responsive and themed views |
+| [Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191044) | Versioned docs/catalogues and two existing synthetic YAML hosts |
+| [Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191100) | Candidate recipe consistency and actual Flex installation/activation/removal |
+
+These results are for the specific baseline. Check the current commit's runs before making a release decision. The baseline has one PHPUnit deprecation and the SMTP test is intentionally skipped in the normal suite and run separately.
+
+## Distribution rehearsal
+
+The [Release distribution workflow](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/release-distribution.yml) adds an actual Composer ZIP installation on Symfony 7.4 and 8.2. It builds from the committed Git tree using export-ignore, verifies the runtime files against that tree, rejects development files and creates temporary Composer repository metadata for a simulated 1.0.0-RC1. It installs the same ZIP into the existing read-only host and the complete demo and executes their real integration tests. No GitHub release, actual version tag, Packagist listing or public Flex recipe is created.
+
+The rehearsal is not a test of the public Packagist index or GitHub-generated archive endpoint. Those checks require actual publication.
+
+## Open release gates
+
+- Independent human security review, including review of scope, host authorization, credential and lifecycle serialization, token/outbox transactions, session coverage and operational privacy. See [security audit](security-audit.md).
+- Security and configuration review in two real host applications, with documented host-specific results and the [integration checklist](wiki/Integration-Checklist.md). The two synthetic demo/fixture types are useful but do not count as external host acceptance.
+- Production-specific concurrency and load review, distributed session storage, mail transport and worker operation where those features are enabled. See [concurrency evidence](concurrency-performance.md).
+- Manual accessibility review, screen readers and representative physical devices. Automated browser checks do not certify WCAG compliance.
+- Maintainer acceptance of the final commit, compatibility promises, license notices and release notes. Do not waive these gates just because CI passes.
+
+## Publication procedure after gates pass
+
+1. Confirm the final commit and current successful CI; review the independent reports privately, record the accepted commit and approve the release. Preserve the package name `alkinbg/novora-user-center-bundle`.
+2. Finalize the Unreleased changelog under the actual approved version/date and update README/security/support statements. If release readiness requires a prerelease, explicitly approve its scope and communicate it as such.
+3. Tag the exact approved commit using the chosen Semantic Versioning tag and publish matching English release notes. Do not put a fixed version field into composer.json. Do not publish a stable release from this rehearsal.
+4. Sign in to [Packagist](https://packagist.org/), confirm the vendor namespace/ownership and [submit](https://packagist.org/packages/submit) the repository URL `https://github.com/alkinbg/NovoraUserCenterBundle`. Configure authenticated GitHub integration for package updates. Never store an API token in the repository or paste it into a public issue.
+5. In a clean host, verify the version is visible and install the actual approved version from Packagist using Composer's default repository and prefer-dist. Repeat the read-only and optional-module acceptance checks. Confirm the downloaded reference matches the approved commit.
+6. Submit the reviewed [Flex candidate](wiki/Flex-Installation.md) to Symfony recipes-contrib after the package/version is available. Verify the accepted public recipe separately. Until then, use the manual instructions; a local endpoint is not official recipe availability.
+
+If any mandatory gate fails, retain development status, fix the problem and repeat the relevant verification. Do not move an already published tag or silently replace a release. Follow a new-version advisory/patch process when appropriate.
+
+See [maintainer instructions](maintainers.md) and [SECURITY.md](../SECURITY.md).

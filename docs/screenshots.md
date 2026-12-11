@@ -15,7 +15,7 @@ The artifact is retained for 30 days; old runs may expire. The complete English 
 
 ## Reproduce the screenshots
 
-In a fresh disposable checkout, install the demo Composer dependencies as described in the [demo guide](../examples/demo/README.md). Install test-only browser tooling:
+In a fresh disposable checkout, install the demo Composer dependencies as described in the [demo guide](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/demo/README.md). Install test-only browser tooling:
 
 ```bash
 cd examples/demo/tests/browser
@@ -27,4 +27,4 @@ NOVORA_BROWSER=chromium NOVORA_DEMO_LOCALE=en NOVORA_DEMO_THEME=auto bash exampl
 
 The test writes PNGs to build/browser-audit. The ordinary demo already defaults to English. A browser screenshot is evidence of rendering, not proof of full accessibility or a production deployment.
 
-For an interactive static design illustration see [HTML preview](../examples/preview.html); it is distinct from the installed application.
+For an interactive static design illustration see [HTML preview](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/examples/preview.html); it is distinct from the installed application.

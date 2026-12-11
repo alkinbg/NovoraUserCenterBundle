@@ -35,6 +35,10 @@ Review the staged diff before committing, especially if wiki pages already exist
 
 The candidate for version 1.0 is under [recipes/alkinbg/novora-user-center-bundle/1.0](../recipes/alkinbg/novora-user-center-bundle/1.0). The [compiled endpoint](../recipes/flex/index.json) is a testable, custom-repository candidate, not an approved Symfony contrib recipe. Keep the candidate version aligned with the actual published package. The test only overrides the fixture's path repository version; it does not create a release. Source, generated manifest and endpoint consistency are checked by `python3 tests/flex-recipe.py`. After committing changes to the source recipe, run `python3 tests/flex-recipe.py --write` and commit the regenerated endpoint. Consult [Symfony's recipe guidelines](https://github.com/symfony/recipes-contrib) before submitting the minimal manifest, YAML files and post-install output to the separate contrib repository. Do not submit a recipe for a package version that is not available. Verify the actual published package and accepted recipe in a clean Flex project after publication; local endpoint tests do not establish that the public index offers the recipe. No external recipe PR or release is created by the test workflow.
 
+## Distribution rehearsal
+
+Run `SYMFONY_VERSION='7.4.*' bash tests/release-package.sh` and repeat for `8.2.*` from a clean source checkout. This verifies a Git export with the actual export-ignore rules, then installs that exact ZIP into the existing read-only host and full optional-module demo via Composer with no development dependencies. The temporary package repository simulates 1.0.0-RC1 without creating a real tag, contacting a publishing API or changing minimum-stability. See [release readiness](release-readiness.md).
+
 ## Release gate
 
 - All intended dependency combinations must pass CI.

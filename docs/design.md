@@ -41,13 +41,13 @@ Then use `design.layout: admin/novora_user_center_layout.html.twig`. Load the CS
 <link rel="stylesheet" href="{{ asset('bundles/novorausercenter/user-center.css') }}">
 ```
 
-The included layout is standalone. The bundle will not modify an application's navigation, login forms or other pages.
+The included layout is standalone and supplies a main landmark and translated page titles. A host layout should preserve the title/body blocks, supply its own main landmark, correct document language and accessible skip navigation, and avoid nesting main elements. Keep custom form themes accessible. The bundle will not modify an application's navigation, login forms or other pages. See the [browser and accessibility checks](ui-accessibility.md) for tested scope and remaining manual checks.
 
 ## Level 4: replace individual pieces
 
 Symfony's standard template override path is `templates/bundles/NovoraUserCenterBundle/`. The public templates are `layout.html.twig`, `directory/index.html.twig`, `directory/show.html.twig`, and `directory/cell.html.twig`. The index exposes `directory_header`, `directory_filters`, `directory_table`, and `directory_pagination` Twig blocks; the profile exposes `profile_details`. Use the usual `@!NovoraUserCenter/...` syntax when extending the original template from an override to avoid recursive inheritance.
 
-A column can set `template: admin/user-name.html.twig`. It receives only `column` (metadata) and `value` (projected display value), not the user entity. See `examples/name-cell.html.twig` for an initials-based presentation. That is a rendering example, not avatar upload functionality. Avoid `|raw` or untrusted HTML. The default styles are only a convenience: developers can provide their own Twig/CSS entirely.
+A column can set `template: admin/user-name.html.twig`. It receives `column` (metadata) and `value` (projected display value), not the user entity. The directory additionally passes `compact: true`; default list cells with more than four entries use a native disclosure in the directory, while profile values remain fully expanded. Custom cell templates can ignore this optional flag. See `examples/name-cell.html.twig` for an initials-based presentation. That is a rendering example, not avatar upload functionality. Avoid `|raw` or untrusted HTML. The default styles are only a convenience: developers can provide their own Twig/CSS entirely.
 
 ## Security Center
 

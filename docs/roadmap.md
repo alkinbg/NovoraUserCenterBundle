@@ -10,6 +10,23 @@ The project must remain maintainable by a small team. Each milestone should be i
 | 0.4 | Password & avatar integrations (incremental) | Existing Symfony hashers, constraints, reset tokens; explicit success/request events, pluggable avatar sources, no duplicate password logic |
 | 0.5 | Managed sessions, risk rules and Security Center | Alert-only mode by default, configurable failed-login/reset thresholds, optional local GeoIP, explicit uncertainty; false-positive and privacy tests; source-wide and section authorization for the dashboard; browser QA |
 
+## Release readiness toward 1.0
+
+The original functional milestones above are implemented in the development snapshot, not published stable versions. The current focus is on verification and developer experience rather than new features.
+
+| Phase | Deliverable | Evidence / remaining gate |
+| --- | --- | --- |
+| 17 | Architecture and SOLID | [Review](architecture-audit.md), lifecycle command and access refactoring |
+| 18 | Security and privacy | [Implementation-side review](security-audit.md); independent human review remains required |
+| 19 | Database compatibility | [Server engine and DBAL matrix](database-compatibility.md) |
+| 20 | Concurrency and performance | [Bounded races and synthetic directory measurements](concurrency-performance.md); production-specific load and lifecycle races remain |
+| 21 | UI/UX and accessibility | [Browser workflow](ui-accessibility.md); manual assistive technology and device review remain |
+| 22 | Documentation and developer experience | [Installation and integration checklist](wiki/Integration-Checklist.md), separate [existing-host fixture](../examples/minimal-host/README.md), documentation CI |
+| 23 | Symfony Flex and installation | Prepare and verify recipe, safe defaults, install/rollback; no published recipe yet |
+| 24 | Release 1.0 and Packagist | All release gates, independent real-host validation, maintainer approval, version/tag/publication |
+
+See [verification](verification.md) for recorded results and [maintainer gates](maintainers.md) before publishing. Synthetic CI integrations do not count as external production acceptance.
+
 ## Architectural principles for later features
 
 - Authentication and user persistence remain with the host. A read port does not imply a write port. Enable each mutation only when its handler and authorization policy are configured; use host form types and explicit writable fields.

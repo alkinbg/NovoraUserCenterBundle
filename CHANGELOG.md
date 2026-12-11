@@ -6,6 +6,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Added
 
+- Step-by-step manual integration guide, module/operations checklist, versioned documentation link checks and a separate conventional Symfony YAML host fixture that installs the bundle after seeding the existing user table and route.
+
 - Browser accessibility CI for the installed demos in Chromium and Firefox, including English/Bulgarian, light/dark/auto themes, desktop/mobile layouts, keyboard interactions, axe scans and synthetic screenshots.
 
 - Independent-process concurrency regression scenarios for presence, risk deduplication, session revocation, outbox leases and host-serialized recovery; measured directory projection and presence lookup on 100,000 synthetic accounts in server CI.

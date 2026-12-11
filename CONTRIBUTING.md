@@ -6,4 +6,4 @@ Keep changes focused. Start with an issue or a small PR. Run `composer smoke` an
 
 Use the standalone PHPStan 2.x and PHP CS Fixer 3.x tools (not runtime dependencies). Run `phpstan analyse --no-progress` and `php-cs-fixer fix --dry-run --diff` before submitting changes. To format code locally, run `php-cs-fixer fix`. With Xdebug or PCOV enabled, run `vendor/bin/phpunit --coverage-text --coverage-clover=build/coverage/clover.xml --coverage-html=build/coverage/html`. The quality workflow uploads coverage as an artifact; a coverage percentage is not a substitute for targeted regression tests.
 
-Test the actual [demo application](examples/demo/README.md) for UI and installation changes. Never use real credentials or customer data in demos or CI.
+Run `python3 tests/documentation.py` when changing the versioned handbook. Test the [existing YAML host](examples/minimal-host/README.md) for manual installation changes and the actual [demo application](examples/demo/README.md) for optional module integration. See the [UI browser checks](docs/ui-accessibility.md) for accessibility and responsive changes. Never use real credentials or customer data in demos or CI.

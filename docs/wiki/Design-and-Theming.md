@@ -19,7 +19,7 @@ Load the bundle stylesheet, then your own:
 }
 ```
 
-Select `design.theme: light`, `dark` or `auto`. Preserve contrast and visible keyboard focus when changing tokens.
+Select `design.theme: light`, `dark` or `auto`. Preserve contrast and visible keyboard focus when changing tokens, including the control border and invalid-field tokens. Keep the wide directory table keyboard-scrollable; long default list values use an expandable disclosure in the directory and remain fully visible in profiles. Host layouts must preserve document titles, language, a main landmark and accessible navigation.
 
 ## Host layout
 

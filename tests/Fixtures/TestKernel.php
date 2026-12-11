@@ -19,7 +19,7 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
-    /** @param null|array<string, mixed> $novoraConfiguration */
+    /** @param array<string, mixed>|null $novoraConfiguration */
     public function __construct(string $environment, bool $debug, private readonly ?array $novoraConfiguration = null)
     {
         parent::__construct($environment, $debug);

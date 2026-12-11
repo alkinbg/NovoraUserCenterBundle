@@ -8,7 +8,7 @@
     "is_contrib": true,
     "_links": {
         "repository": "github.com/alkinbg/NovoraUserCenterBundle",
-        "origin_template": "{package}:{version}@github.com/alkinbg/NovoraUserCenterBundle:main",
+        "origin_template": "{package}:{version}@github.com/alkinbg/NovoraUserCenterBundle:main/recipes",
         "recipe_template_relative": "{package_dotted}.{version}.json"
     }
 }

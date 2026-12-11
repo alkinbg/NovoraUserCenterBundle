@@ -25,7 +25,7 @@ SYMFONY_VERSION='7.4.*' bash examples/minimal-host/tests/flex-install.sh
 SYMFONY_VERSION='8.2.*' bash examples/minimal-host/tests/flex-install.sh
 ```
 
-The test seeds the existing application before requiring Novora, checks the actual Flex lock recipe version/ref and copied files, and runs standard Symfony cache/assets Composer auto-scripts. It verifies inactive container and route behavior, unchanged host configuration and database, then explicit read-only activation and standard Composer removal. After removal it checks the bundle and recipe lock entries, configuration files and published assets are absent, while the original routes, registered host bundles, host files and database still work. These are synthetic host tests, not independent production deployments.
+The test seeds the existing application before requiring Novora, checks the actual Flex lock recipe version/ref and copied files, and runs standard Symfony cache/assets Composer auto-scripts. It verifies inactive container and route behavior, unchanged versioned host configuration and database (Symfony regenerates its own reference.php/schema.json metadata), then explicit read-only activation and standard Composer removal. After removal it checks the bundle and recipe lock entries, configuration files and published assets are absent, while the original routes, registered host bundles, host files and database still work. These are synthetic host tests, not independent production deployments.
 
 ## Activate after installation
 

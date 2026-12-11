@@ -71,9 +71,13 @@ snapshot() {
     php -r '$db=new PDO("sqlite:var/host.sqlite"); echo hash("sha256",json_encode([$db->query("SELECT * FROM sqlite_master ORDER BY name")->fetchAll(PDO::FETCH_ASSOC),$db->query("SELECT * FROM employees ORDER BY employeeId")->fetchAll(PDO::FETCH_ASSOC)],JSON_THROW_ON_ERROR));'
 }
 baseline="$(snapshot)"
-# Compare host-owned configuration and source files; Flex may reformat bundles.php,
-# so compare its actual registered array separately rather than byte formatting.
-find src config -type f ! -path 'config/bundles.php' -print0 | sort -z | xargs -0 sha256sum > "$work/host-files.sha256"
+# Compare every versioned host-owned source/config file, not Symfony's
+# regenerated config/reference.php or config/schema.json. Flex may reformat
+# bundles.php, so compare its registered array separately.
+(
+    cd "$repo/examples/minimal-host"
+    find src config -type f ! -path 'config/bundles.php' -print0
+) | sort -z | xargs -0 sha256sum > "$work/host-files.sha256"
 php -r 'echo json_encode(require "config/bundles.php",JSON_THROW_ON_ERROR);' > "$work/host-bundles.json"
 printf 'unrelated host file\n' > public/host.txt
 host_asset="$(sha256sum public/host.txt)"

@@ -12,3 +12,4 @@
 /examples/demo/var/
 /examples/demo/composer.lock
 /examples/demo/public/bundles/
+/examples/demo/tests/browser/node_modules/

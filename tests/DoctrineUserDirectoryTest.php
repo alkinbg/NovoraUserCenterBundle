@@ -121,6 +121,43 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertSame(0, $directory->search(DirectoryQuery::fromInput(['q' => '%missing'], $config))->total);
     }
 
+    public function testUnicodeCaseInsensitiveSearchOnSqliteDoesNotChangeHostLower(): void
+    {
+        if ($this->postgres) {
+            self::markTestSkipped('SQLite-specific Unicode folding and host-function isolation.');
+        }
+
+        $connection = $this->manager->getConnection();
+        $hostLower = $connection->fetchOne("SELECT LOWER('АЛКИН')");
+        foreach ([
+            new GuidAccount('aa977ca9-946f-4ad0-91ce-135dd1c39382', 'АЛКИН %_!'),
+            new GuidAccount('aa977ca9-946f-4ad0-91ce-135dd1c39383', 'алкин друг'),
+            new GuidAccount('aa977ca9-946f-4ad0-91ce-135dd1c39384', 'АлКиН 100X'),
+            new GuidAccount('aa977ca9-946f-4ad0-91ce-135dd1c39385', 'Straße'),
+        ] as $entity) {
+            $this->manager->persist($entity);
+        }
+        $this->manager->flush();
+        $this->manager->clear();
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'name' => ['label' => 'Name', 'searchable' => true],
+        ], 1);
+        $directory = new DoctrineUserDirectory($this->registry, GuidAccount::class, $config);
+
+        foreach (['алкин', 'АЛКИН', 'АлКиН'] as $term) {
+            $page = $directory->search(DirectoryQuery::fromInput(['q' => $term, 'page' => 2], $config));
+            self::assertSame(3, $page->total);
+            self::assertSame(2, $page->page);
+            self::assertSame('алкин друг', $page->items[0]->values['name']);
+        }
+        $literal = $directory->search(DirectoryQuery::fromInput(['q' => 'алкин %_!'], $config));
+        self::assertSame(1, $literal->total);
+        self::assertSame('АЛКИН %_!', $literal->items[0]->values['name']);
+        self::assertSame(1, $directory->search(DirectoryQuery::fromInput(['q' => 'STRASSE'], $config))->total);
+        self::assertSame(0, $directory->search(DirectoryQuery::fromInput(['q' => 'алкин_'], $config))->total);
+        self::assertSame($hostLower, $connection->fetchOne("SELECT LOWER('АЛКИН')"));
+    }
+
     public function testCompletelyDifferentMappedUserWithStringIdentifier(): void
     {
         $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [

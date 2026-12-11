@@ -104,7 +104,8 @@ novora_user_center:
 | avatar.source | Stable source namespace for local storage |
 | avatar.identity_resolver | Host AvatarIdentityResolverInterface service for self-service |
 | avatar.rate_limiter | Required limiter service for avatar writes |
-| lifecycle.handler | Optional host UserLifecycleHandlerInterface service |
+| lifecycle.handler | Optional host UserLifecycleHandlerInterface command handler |
+| lifecycle.form | Required UserLifecycleFormInterface HTTP adapter when lifecycle operations are enabled |
 | lifecycle.operations | Explicit enabled operations: create, roles, enable, disable, delete (default empty) |
 | design.theme | auto, light or dark |
 | design.layout | Trusted Twig layout with a body block |

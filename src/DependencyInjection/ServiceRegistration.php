@@ -27,6 +27,7 @@ use Novora\UserCenterBundle\Controller\DirectoryController;
 use Novora\UserCenterBundle\Controller\EditController;
 use Novora\UserCenterBundle\Controller\LifecycleController;
 use Novora\UserCenterBundle\Controller\SwitchController;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
@@ -98,7 +99,7 @@ final class ServiceRegistration
         $this->registerLifecycle($services, $config['lifecycle'], $config['activity'], $activityReader);
         $centerAccess = $this->registerSecurityCenter($services, $config['security_center'], $sessionAdmin, $activityReader, $riskListener);
         $services->set(DirectoryController::class)
-            ->args([new ReferenceConfigurator(UserDirectoryInterface::class), new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.authorization_checker'), new ReferenceConfigurator('twig'), new ReferenceConfigurator(AccountActions::class), $activityReader, $avatarPresenter, new ReferenceConfigurator(LifecycleActions::class), $sessionAdmin, $centerAccess])
+            ->args([new ReferenceConfigurator(UserDirectoryInterface::class), new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.authorization_checker'), new ReferenceConfigurator('twig'), new ReferenceConfigurator(DirectoryAccess::class), new ReferenceConfigurator(AccountActions::class), $activityReader, $avatarPresenter, new ReferenceConfigurator(LifecycleActions::class), $sessionAdmin, $centerAccess])
             ->tag('controller.service_arguments');
     }
 
@@ -112,6 +113,8 @@ final class ServiceRegistration
         new DirectoryConfiguration($config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title']);
         $services->set('novora_user_center.configuration', DirectoryConfiguration::class)
             ->args([$config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title']]);
+        $services->set(DirectoryAccess::class)
+            ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.authorization_checker')]);
         if (null === $config['adapter']) {
             $services->set('novora_user_center.directory.doctrine', DoctrineUserDirectory::class)
                 ->args([new ReferenceConfigurator('doctrine'), $config['user_class'], new ReferenceConfigurator('novora_user_center.configuration')]);
@@ -133,7 +136,7 @@ final class ServiceRegistration
         $editorRef = null === $editor ? null : new ReferenceConfigurator($editor);
         $switchRef = null === $switchAdapter ? null : new ReferenceConfigurator($switchAdapter);
         $services->set(AccountActions::class)
-            ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.authorization_checker'), new ReferenceConfigurator('security.token_storage'), $editorRef, $switchRef]);
+            ->args([new ReferenceConfigurator(DirectoryAccess::class), new ReferenceConfigurator('security.authorization_checker'), new ReferenceConfigurator('security.token_storage'), $editorRef, $switchRef]);
         $services->set(AccountActionVoter::class)
             ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.access.decision_manager'), $editorRef, $switchRef])
             ->tag('security.voter');
@@ -431,13 +434,16 @@ final class ServiceRegistration
     {
         $operations = $lifecycle['operations'];
         $lifecycleHandler = $lifecycle['handler'];
+        $lifecycleForm = $lifecycle['form'];
         if (!array_is_list($operations) || array_diff($operations, array_column(LifecycleOperation::cases(), 'value'))
             || count(array_unique($operations)) !== count($operations)
-            || (null !== $lifecycleHandler && (!is_string($lifecycleHandler) || '' === $lifecycleHandler))
-            || ([] !== $operations && null === $lifecycleHandler)) {
-            throw new \InvalidArgumentException('Lifecycle operations require a host handler and an explicit, distinct operation list.');
+            || (null !== $lifecycleHandler && (!is_string($lifecycleHandler) || '' === trim($lifecycleHandler)))
+            || (null !== $lifecycleForm && (!is_string($lifecycleForm) || '' === trim($lifecycleForm)))
+            || ([] !== $operations && (null === $lifecycleHandler || null === $lifecycleForm))) {
+            throw new \InvalidArgumentException('Lifecycle operations require a host command handler, form adapter and an explicit, distinct operation list.');
         }
         $lifecycleRef = null === $lifecycleHandler || [] === $operations ? null : new ReferenceConfigurator($lifecycleHandler);
+        $formRef = null === $lifecycleForm || [] === $operations ? null : new ReferenceConfigurator($lifecycleForm);
         $services->set(LifecycleActions::class)->args([new ReferenceConfigurator('security.authorization_checker'), $operations]);
         $services->set(LifecycleVoter::class)
             ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.access.decision_manager'), $lifecycleRef, $operations])
@@ -445,7 +451,7 @@ final class ServiceRegistration
         $services->set(LifecycleActivityRecorder::class)
             ->args([null === $activityReader ? null : new ReferenceConfigurator(ActivityStore::class), null === $activityReader ? null : new ReferenceConfigurator($activity['identity_resolver']), (new ReferenceConfigurator('logger'))->nullOnInvalid()]);
         $services->set(LifecycleController::class)
-            ->args([new ReferenceConfigurator(UserDirectoryInterface::class), new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator(AccountActions::class), new ReferenceConfigurator(LifecycleActions::class), new ReferenceConfigurator(LifecycleActivityRecorder::class), new ReferenceConfigurator('twig'), new ReferenceConfigurator('security.firewall.map'), $lifecycleRef, null === $lifecycleRef ? null : new ReferenceConfigurator('security.csrf.token_manager')])
+            ->args([new ReferenceConfigurator(UserDirectoryInterface::class), new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator(AccountActions::class), new ReferenceConfigurator(LifecycleActions::class), new ReferenceConfigurator(LifecycleActivityRecorder::class), new ReferenceConfigurator('twig'), new ReferenceConfigurator('security.firewall.map'), $lifecycleRef, $formRef, null === $lifecycleRef ? null : new ReferenceConfigurator('security.csrf.token_manager')])
             ->tag('controller.service_arguments');
     }
 
@@ -455,7 +461,7 @@ final class ServiceRegistration
         $centerAccess = null;
         if ($securityCenter['enabled']) {
             $services->set(SecurityCenterAccess::class)
-                ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.authorization_checker'), $sessionAdmin]);
+                ->args([new ReferenceConfigurator(DirectoryAccess::class), new ReferenceConfigurator('security.authorization_checker'), $sessionAdmin]);
             $centerAccess = new ReferenceConfigurator(SecurityCenterAccess::class);
             $services->set(SecurityCenterReader::class)
                 ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator(UserDirectoryInterface::class), $centerAccess, null === $activityReader ? null : new ReferenceConfigurator(ActivityStore::class), null === $riskListener ? null : new ReferenceConfigurator(RiskStore::class), null === $sessionAdmin ? null : new ReferenceConfigurator(SessionStore::class), $securityCenter['list_limit'], (new ReferenceConfigurator('logger'))->nullOnInvalid()]);

@@ -184,6 +184,7 @@ final class BundleConfiguration
                 ->arrayNode('lifecycle')->addDefaultsIfNotSet()
                     ->children()
                         ->scalarNode('handler')->defaultNull()->end()
+                        ->scalarNode('form')->defaultNull()->end()
                         ->arrayNode('operations')->scalarPrototype()->end()->defaultValue([])->end()
                     ->end()
                 ->end()

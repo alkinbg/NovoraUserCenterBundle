@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Tests;
 
 use Novora\UserCenterBundle\Controller\DirectoryController;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryPage;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
@@ -77,6 +78,8 @@ final class DirectoryControllerTest extends TestCase
         });
         $twig = new Environment(new ArrayLoader(['@NovoraUserCenter/directory/index.html.twig' => '{{ page.items[0].values.email }}']));
 
-        return new DirectoryController($directory, new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['email' => ['label' => 'Email']]), $authorization, $twig);
+        $configuration = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['email' => ['label' => 'Email']]);
+
+        return new DirectoryController($directory, $configuration, $authorization, $twig, new DirectoryAccess($configuration, $authorization));
     }
 }

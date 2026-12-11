@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Account;
 
-use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\UserRecord;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 final readonly class AccountActions
 {
     public function __construct(
-        private DirectoryConfiguration $configuration,
+        private DirectoryAccess $access,
         private AuthorizationCheckerInterface $authorization,
         private TokenStorageInterface $tokens,
         private ?UserEditHandlerInterface $editor,
@@ -24,11 +24,7 @@ final readonly class AccountActions
 
     public function requireDirectoryAccess(): void
     {
-        if (!$this->authorization->isGranted('IS_AUTHENTICATED_FULLY')
-            || !$this->authorization->isGranted($this->configuration->accessRole)
-            || $this->authorization->isGranted('IS_IMPERSONATOR')) {
-            throw new AccessDeniedException();
-        }
+        $this->access->requireGranted();
     }
 
     public function actor(): UserInterface

@@ -17,6 +17,9 @@ php bin/console novora:recovery:outbox install --no-interaction
 php bin/console novora:recovery:outbox install --no-interaction
 php bin/console demo:verify-recovery-atomicity token --no-interaction
 php bin/console demo:verify-recovery-atomicity outbox --no-interaction
+for scenario in direct actor-revoked target-promoted protected-admin invalid-roles invalid-create weak-password; do
+    php bin/console demo:verify-lifecycle-command "$scenario" --no-interaction
+done
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:sessions:maintenance install --no-interaction

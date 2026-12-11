@@ -12,6 +12,7 @@ use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
 use Novora\UserCenterBundle\Lifecycle\LifecycleActivityRecorder;
 use Novora\UserCenterBundle\Lifecycle\LifecycleConflictException;
 use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
+use Novora\UserCenterBundle\Lifecycle\UserLifecycleFormInterface;
 use Novora\UserCenterBundle\Lifecycle\UserLifecycleHandlerInterface;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -37,6 +38,7 @@ final readonly class LifecycleController
         private Environment $twig,
         private FirewallMap $firewalls,
         private ?UserLifecycleHandlerInterface $handler,
+        private ?UserLifecycleFormInterface $forms,
         private ?CsrfTokenManagerInterface $csrf,
     ) {
     }
@@ -46,7 +48,7 @@ final readonly class LifecycleController
     {
         $this->accounts->requireDirectoryAccess();
         $kind = LifecycleOperation::tryFrom($operation);
-        if (null === $kind || null === $this->handler || null === $this->csrf || !$this->actions->isEnabled($kind)) {
+        if (null === $kind || null === $this->handler || null === $this->forms || null === $this->csrf || !$this->actions->isEnabled($kind)) {
             throw new NotFoundHttpException();
         }
         $firewall = $this->firewalls->getFirewallConfig($request);
@@ -90,7 +92,7 @@ final readonly class LifecycleController
             }
         }
 
-        $form = $this->handler->createForm($action);
+        $form = $this->forms->createForm($action);
         if ('lifecycle' !== $form->getName() || 'POST' !== $form->getConfig()->getMethod()
             || !$form->getConfig()->getOption('csrf_protection', false) || $form->getConfig()->getOption('allow_extra_fields', false)) {
             throw new \LogicException('The host lifecycle form must be named lifecycle, POST-only, CSRF protected and reject extra fields.');
@@ -102,7 +104,11 @@ final readonly class LifecycleController
         if ($request->isMethod('POST') && !$confirmationMissing && $form->isSubmitted() && $form->isValid() && [] === $form->getExtraData()) {
             $actor = $this->accounts->actor();
             try {
-                $id = $this->handler->execute($actor, $action, $form);
+                $command = $this->forms->toCommand($action, $form);
+                if ($command->operation() !== $kind || $command->targetId() !== $target?->id) {
+                    throw new \LogicException('The lifecycle command must match the authorized operation and target.');
+                }
+                $id = $this->handler->execute($actor, $command);
                 $this->activity->record($actor, $kind, $target->id ?? $id);
                 $destination = LifecycleOperation::Delete === $kind
                     ? $urls->generate('novora_user_center_index')

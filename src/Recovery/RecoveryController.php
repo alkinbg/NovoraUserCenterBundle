@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
@@ -124,7 +125,9 @@ final readonly class RecoveryController
         $token = $request->query->all()['token'] ?? null;
         $session->remove(self::SESSION_TOKEN);
         if (is_string($token) && preg_match('/\A[A-Za-z0-9]{40}\z/', $token)) {
-            $session->migrate(true);
+            if (!$session->migrate(true)) {
+                throw new ServiceUnavailableHttpException(null, 'Recovery session is unavailable.');
+            }
             $session->set(self::SESSION_TOKEN, $token);
         }
 

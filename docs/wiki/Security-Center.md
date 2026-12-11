@@ -51,7 +51,7 @@ A zero count means zero matching retained records were read successfully, not pr
 
 ## Privacy and performance
 
-The dashboard uses private, no-store, no-referrer and noindex responses. Keep it behind the host's trusted authentication and authorization boundaries, redact query strings as appropriate in operational logs, and disable production profiling. Apply the same headers to error responses through the host/proxy. The page renders only explicitly projected account fields and minimal alert/event data. No secret keys, raw IP addresses, reset links, session IDs, credentials or raw user-agent strings are displayed by this module.
+The dashboard uses private, no-store, no-referrer and noindex responses. Keep it behind the host's trusted authentication and authorization boundaries, redact query strings as appropriate in operational logs, and disable production profiling. Matched bundle error responses receive the same headers from the response listener. Protect pre-routing errors and host/proxy responses separately. The page renders only explicitly projected account fields and minimal alert/event data. No secret keys, raw IP addresses, reset links, session IDs, credentials or raw user-agent strings are displayed by this module.
 
 Aggregate queries use the existing source/time indexes, server-side counts and grouped summaries. Account counts reuse the directory search contract (bounded page and matching count); no full directory scan is used to infer identities from hashes. Lists fetch at most the configured limit. No automatic refresh or polling is installed. Test the actual database, retention volume, query plans, proxy configuration and host authorization before production.
 

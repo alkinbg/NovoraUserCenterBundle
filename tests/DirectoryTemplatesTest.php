@@ -38,9 +38,13 @@ final class DirectoryTemplatesTest extends TestCase
         $record = new UserRecord('1', ['name' => '<script>alert(1)</script>', 'status' => false]);
         $html = $twig->render('@NovoraUserCenter/directory/index.html.twig', ['configuration' => $configuration, 'query' => $query, 'params' => $query->parameters(), 'page' => new DirectoryPage([$record], 1, 1, 25)]);
         self::assertStringContainsString('uc-status-disabled', $html);
+        self::assertStringContainsString('<main>', $html);
+        self::assertStringContainsString('aria-label="View account 1"', $html);
+        self::assertStringContainsString('aria-describedby="uc-table-hint"', $html);
         self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
         self::assertStringNotContainsString('<script>alert(1)</script>', $html);
         $detail = $twig->render('@NovoraUserCenter/directory/show.html.twig', ['configuration' => $configuration, 'record' => $record]);
         self::assertStringContainsString('uc-status-disabled', $detail);
+        self::assertStringContainsString('<title>User profile</title>', $detail);
     }
 }

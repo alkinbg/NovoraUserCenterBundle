@@ -1,6 +1,8 @@
 {% extends configuration.layout %}
 {% trans_default_domain 'NovoraUserCenter' %}
 
+{% block title %}{{ configuration.title|trans }}{% endblock %}
+
 {% block body %}
     <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
         {% block directory_header %}
@@ -54,7 +56,8 @@
                 </form>
             {% endblock %}
             {% block directory_table %}
-                <div class="uc-table-scroll" tabindex="0" role="region" aria-label="{{ 'directory.table'|trans }}">
+                <p class="uc-table-hint" id="uc-table-hint">{{ 'directory.scroll_hint'|trans }}</p>
+                <div class="uc-table-scroll" tabindex="0" role="region" aria-label="{{ 'directory.table'|trans }}" aria-describedby="uc-table-hint">
                     <table class="uc-table">
                         <thead><tr>
                             {% for column in configuration.columns %}
@@ -92,7 +95,7 @@
                                     <td>{% include '@NovoraUserCenter/activity/presence.html.twig' with {observation: observation} only %}</td>
                                     <td>{% include '@NovoraUserCenter/activity/last_seen.html.twig' with {observation: observation} only %}</td>
                                 {% endif %}
-                                <td class="uc-action-cell"><a class="uc-button uc-small" href="{{ path('novora_user_center_show', {id: record.id}) }}">{{ 'directory.view'|trans }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td>
+                                <td class="uc-action-cell"><a class="uc-button uc-small" href="{{ path('novora_user_center_show', {id: record.id}) }}" aria-label="{{ 'directory.view_account'|trans({'%id%': record.id}) }}">{{ 'directory.view'|trans }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></td>
                             </tr>
                         {% else %}
                             <tr><td class="uc-empty" colspan="{{ configuration.columns|length + 1 + (activity_visible|default(false) ? 2 : 0) }}">{{ 'directory.empty'|trans }}</td></tr>

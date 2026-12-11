@@ -181,6 +181,9 @@
       <trans-unit id="security_center.activity_note"><source>security_center.activity_note</source><target>История на известни акаунти; може да се различава от рисковите наблюдения.</target></trans-unit>
       <trans-unit id="security_center.no_telemetry"><source>security_center.no_telemetry</source><target>Няма активирани или разрешени допълнителни данни за сигурността в този изглед.</target></trans-unit>
       <trans-unit id="security_center.disclaimer"><source>security_center.disclaimer</source><target>Броячите отразяват конфигурирани източници и запазени наблюдения, а не доказателство за безопасност или активна връзка. Обхватът може да се различава; липсващите данни не са нула.</target></trans-unit>
+      <trans-unit id="directory.scroll_hint"><source>directory.scroll_hint</source><target>Превъртете таблицата хоризонтално, за да видите всички колони.</target></trans-unit>
+      <trans-unit id="directory.view_account"><source>directory.view_account</source><target>Преглед на акаунт %id%</target></trans-unit>
+      <trans-unit id="sessions.revoke_named"><source>sessions.revoke_named</source><target>Прекрати сесията %number%: %client%</target></trans-unit>
     </body>
   </file>
 </xliff>

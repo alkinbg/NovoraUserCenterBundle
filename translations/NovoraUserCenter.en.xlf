@@ -181,6 +181,9 @@
       <trans-unit id="security_center.activity_note"><source>security_center.activity_note</source><target>Known-account history; may differ from risk observations.</target></trans-unit>
       <trans-unit id="security_center.no_telemetry"><source>security_center.no_telemetry</source><target>No additional security telemetry is enabled or authorized for this view.</target></trans-unit>
       <trans-unit id="security_center.disclaimer"><source>security_center.disclaimer</source><target>Counts reflect configured sources and retained observations, not proof of safety or live connectivity. Telemetry and directory scopes may differ; missing data is not zero.</target></trans-unit>
+      <trans-unit id="directory.scroll_hint"><source>directory.scroll_hint</source><target>Scroll the table horizontally to see all columns.</target></trans-unit>
+      <trans-unit id="directory.view_account"><source>directory.view_account</source><target>View account %id%</target></trans-unit>
+      <trans-unit id="sessions.revoke_named"><source>sessions.revoke_named</source><target>Revoke session %number%: %client%</target></trans-unit>
     </body>
   </file>
 </xliff>

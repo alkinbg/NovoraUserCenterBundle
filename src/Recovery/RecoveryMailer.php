@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Recovery;
 
+use Symfony\Component\Mailer\Transport\NullTransport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -19,6 +20,9 @@ final readonly class RecoveryMailer
         private Environment $twig,
         private TranslatorInterface $translator,
     ) {
+        if ($transport instanceof NullTransport) {
+            throw new \InvalidArgumentException('Recovery requires a real synchronous delivery transport, not null://.');
+        }
     }
 
     public function send(#[\SensitiveParameter] RecoveryDelivery $delivery): void

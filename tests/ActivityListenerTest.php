@@ -78,6 +78,7 @@ final class ActivityListenerTest extends TestCase
         $listener = $this->listener();
         $request = Request::create('/login', 'POST');
         $passport = new SelfValidatingPassport(new UserBadge('viewer', fn (): UserInterface => $this->viewer->getUser()));
+        $this->tokens->setToken($this->viewer);
         $listener->loginSucceeded(new LoginSuccessEvent($this->authenticator, $passport, $this->viewer, $request, null, 'main'));
         $listener->loginSucceeded(new LoginSuccessEvent($this->authenticator, $passport, $this->viewer, $request, null, 'untracked'));
         $failure = new LoginFailureEvent(new BadCredentialsException(), $this->authenticator, $request, null, 'main', $passport);
@@ -88,6 +89,22 @@ final class ActivityListenerTest extends TestCase
 
         self::assertSame(['login_failed', 'login_succeeded'], $types);
         self::assertArrayHasKey(ActivityIdentity::key('2'), $this->store->lastSeen(['2'], time()));
+    }
+
+    public function testRejectedOrReplacedLoginDoesNotRecordSuccessOrPresence(): void
+    {
+        $listener = $this->listener();
+        $request = Request::create('/login', 'POST');
+        $passport = new SelfValidatingPassport(new UserBadge('viewer', fn (): UserInterface => $this->viewer->getUser()));
+        $this->tokens->setToken($this->viewer);
+        $listener->loginSucceeded(new LoginSuccessEvent($this->authenticator, $passport, $this->viewer, $request, new Response('', 403), 'main'));
+        $this->tokens->setToken(null);
+        $listener->loginSucceeded(new LoginSuccessEvent($this->authenticator, $passport, $this->viewer, $request, null, 'main'));
+        $this->tokens->setToken($this->actor);
+        $listener->loginSucceeded(new LoginSuccessEvent($this->authenticator, $passport, $this->viewer, $request, null, 'main'));
+
+        self::assertSame([], $this->store->history('2', time()));
+        self::assertSame([], $this->store->lastSeen(['2'], time()));
     }
 
     public function testLogoutDoesNotErasePresenceFromOtherSessions(): void

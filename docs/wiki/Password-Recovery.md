@@ -68,7 +68,7 @@ services:
         arguments: ['%env(NOVORA_RECOVERY_MAILER_DSN)%']
 ```
 
-Set its DSN to a real SMTP or synchronous provider transport. Do not configure null, spool or queue-only transports. The recovery mailer requires TransportInterface and rejects a null send result (including a rejected message event); the application's ordinary Messenger-backed mailer remains unchanged.
+Set its DSN to a real SMTP or synchronous provider transport. Do not configure null, spool or queue-only transports, including null transports hidden in failover/round-robin groups. A direct Symfony NullTransport is rejected by the recovery mailer. Custom or composite transport implementations must honor the synchronous acceptance contract; a returned SentMessage is not independently verifiable proof of remote delivery. The recovery mailer requires TransportInterface and rejects a null send result (including a rejected message event); the application's ordinary Messenger-backed mailer remains unchanged.
 
 Configure Symfony Forms, Validator, CSRF, session, translation and a **public, security-enabled stateful firewall** for these routes. The optional module is disabled unless a host handler is configured. Import routes separately and link to `novora_user_center_recovery_request` from your sign-in page:
 

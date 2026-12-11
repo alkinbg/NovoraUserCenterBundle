@@ -19,6 +19,12 @@ final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
+    /** @param array<string, mixed>|null $novoraConfiguration */
+    public function __construct(string $environment, bool $debug, private readonly ?array $novoraConfiguration = null)
+    {
+        parent::__construct($environment, $debug);
+    }
+
     public function registerBundles(): iterable
     {
         yield new FrameworkBundle();
@@ -35,7 +41,7 @@ final class TestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return sys_get_temp_dir().'/novora-user-center-test/'.getmypid().'/cache';
+        return sys_get_temp_dir().'/novora-user-center-test/'.getmypid().'/cache-'.hash('sha256', serialize($this->novoraConfiguration));
     }
 
     public function getLogDir(): string
@@ -73,7 +79,7 @@ final class TestKernel extends Kernel
                 ]],
             ],
         ]);
-        $container->extension('novora_user_center', [
+        $container->extension('novora_user_center', $this->novoraConfiguration ?? [
             'user_class' => Account::class,
             'columns' => ['email' => ['label' => 'Email', 'searchable' => true]],
         ]);
@@ -84,6 +90,8 @@ final class TestKernel extends Kernel
         $routes->add('fixture_host_users', '/admin/users')
             ->controller([HostUsersController::class, 'index'])
             ->methods(['GET', 'POST']);
-        $routes->import($this->getProjectDir().'/config/routes.php')->prefix('/admin/user-center');
+        if (false !== ($this->novoraConfiguration['enabled'] ?? true)) {
+            $routes->import($this->getProjectDir().'/config/routes.php')->prefix('/admin/user-center');
+        }
     }
 }

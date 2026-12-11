@@ -1,6 +1,6 @@
 # Novora UserCenter for Symfony
 
-[![CI](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml) [![Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml) [![Database compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml) [![Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml) [![Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/ci.yml) [![Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/quality.yml) [![Database compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml) [![Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/browser-accessibility.yml) [![Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml) [![Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/flex-installation.yml/badge.svg)](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/flex-installation.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Your user model. Your rules. Your interface.**
 
@@ -19,6 +19,8 @@ composer config repositories.novora-user-center path /absolute/path/to/NovoraUse
 composer require 'alkinbg/novora-user-center-bundle:@dev'
 ```
 
+If your host uses Flex without the candidate recipe and its automatic post-update scripts require a fully configured container, perform this manual source installation with `--no-scripts`, complete the registration/configuration below, then rerun the host's normal Composer scripts. See [Flex installation](docs/wiki/Flex-Installation.md) for the separately tested inactive recipe; it is not yet a published Symfony contrib recipe.
+
 Add the following entry to the existing `config/bundles.php` array if it is not already registered:
 
 ```php
@@ -29,6 +31,7 @@ Create `config/packages/novora_user_center.yaml`. Begin with one existing mapped
 
 ```yaml
 novora_user_center:
+    enabled: true
     user_class: App\Entity\User
     access_role: ROLE_USER_CENTER_ADMIN
     columns:

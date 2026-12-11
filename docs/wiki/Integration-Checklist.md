@@ -4,7 +4,7 @@ Start with the read-only directory. This is a staged integration guide, not a re
 
 ## 1. Select the integration surface
 
-The core routes use the host's chosen administration prefix. Optional routes must be imported only after their feature is configured and tested. The table refers to configuration sections below the novora_user_center root, and to route resources under @NovoraUserCenterBundle/config/.
+The [candidate Flex recipe](Flex-Installation.md) starts inactive and imports no routes. Configure the real directory and set enabled: true before activating the core route import. Inactive mode rejects existing directory mappings and enabled modules; it is not a runtime switch for an operational security system. The core routes use the host's chosen administration prefix. Optional routes must be imported only after their feature is configured and tested. The table refers to configuration sections below the novora_user_center root, and to route resources under @NovoraUserCenterBundle/config/.
 
 | Feature | Enable/configure | Route resource | Host obligations |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Commands are Symfony console arguments (prefix with php bin/console). Review act
 - Measure directory queries using the actual engine, schema and collation. Validate indexes and capacity against the real workload. [Synthetic database and concurrency checks](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/docs/concurrency-performance.md) do not replace host-specific testing.
 - Verify host layouts and custom fields in real browsers, including keyboard navigation and screen readers. [Automated browser checks](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/docs/ui-accessibility.md) are not a WCAG certification.
 - Plan failure and rollback: disable access and remove optional routes before removing handlers. Stop new recovery requests, drain or explicitly discard queued work under a reviewed token-invalidation policy, then stop workers. Session module activation/deactivation requires coordinated invalidation and fresh sign-in; removing the registry alone is not safe rollback. Retain or erase separately stored records only under the host's reviewed retention policy.
-- Confirm the original application still works and test rollback in staging. Remove registration, routes, configuration and the Composer dependency together when uninstalling. Do not automatically delete host entities or data, or invoke destructive schema commands.
+- Confirm the original application still works and test rollback in staging. Remove registration, routes, configuration and the Composer dependency together when uninstalling. Back up recipe-owned configuration before Flex removal; Flex may remove those files even when edited. See [Flex Installation](Flex-Installation.md) for the read-only removal procedure and limitations. Do not automatically delete host entities or data, or invoke destructive schema commands.
 
 ## 5. Release and extension contracts
 

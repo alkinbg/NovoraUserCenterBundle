@@ -6,12 +6,17 @@ namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Novora\UserCenterBundle\Activity\ActivityListener;
 use Novora\UserCenterBundle\Avatar\AvatarAccountController;
 use Novora\UserCenterBundle\Controller\DirectoryController;
+use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Password\PasswordChangeController;
 use Novora\UserCenterBundle\Recovery\RecoveryController;
+use Novora\UserCenterBundle\Risk\RiskListener;
+use Novora\UserCenterBundle\Security\PrivateResponseListener;
 use Novora\UserCenterBundle\SecurityCenter\SecurityCenterController;
 use Novora\UserCenterBundle\Session\SessionController;
+use Novora\UserCenterBundle\Session\SessionGuard;
 use Novora\UserCenterBundle\Tests\Fixtures\Account;
 use Novora\UserCenterBundle\Tests\Fixtures\TestKernel;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +25,45 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class BundleIntegrationTest extends TestCase
 {
+    public function testDisabledInstallationRegistersNoOperationalServicesOrRoutes(): void
+    {
+        $kernel = new TestKernel('test', true, ['enabled' => false]);
+
+        try {
+            $kernel->boot();
+            $container = $kernel->getContainer()->get('test.service_container');
+            foreach ([DirectoryController::class, UserDirectoryInterface::class, ActivityListener::class, RiskListener::class, SessionGuard::class, PrivateResponseListener::class, RecoveryController::class, SecurityCenterController::class] as $service) {
+                self::assertFalse($container->has($service), $service);
+            }
+            $routes = $container->get('router')->getRouteCollection();
+            self::assertNull($routes->get('novora_user_center_index'));
+            self::assertNotNull($routes->get('fixture_host_users'));
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, string}> */
+    public static function invalidEnabledConfigurations(): iterable
+    {
+        yield 'missing mapping' => [['enabled' => true], 'Configure novora_user_center.user_class or a custom adapter.'];
+        yield 'missing columns' => [['enabled' => true, 'user_class' => Account::class], 'Configure at least one explicitly allowed column.'];
+    }
+
+    #[DataProvider('invalidEnabledConfigurations')]
+    public function testEnabledInstallationStillRequiresExplicitMappingAndColumns(array $configuration, string $message): void
+    {
+        $kernel = new TestKernel('test', true, $configuration);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        try {
+            $kernel->boot();
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     public function testMinimalConfigurationDoesNotExposeOptionalControllers(): void
     {
         $kernel = new TestKernel('test', true);

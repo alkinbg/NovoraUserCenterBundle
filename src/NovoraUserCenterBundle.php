@@ -23,6 +23,10 @@ final class NovoraUserCenterBundle extends AbstractBundle
     /** @param array<string, mixed> $config */
     public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
+        if (!$config['enabled']) {
+            return;
+        }
+
         (new ServiceRegistration())->register($configurator->services(), $config);
     }
 }

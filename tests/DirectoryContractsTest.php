@@ -19,6 +19,7 @@ final class DirectoryContractsTest extends TestCase
     {
         yield 'empty identifier' => ['', []];
         yield 'oversized identifier' => [str_repeat('a', 257), []];
+        yield 'NUL identifier' => ["invalid\0id", []];
         yield 'invalid UTF-8 identifier' => ["\xFF", []];
         yield 'entity object' => ['1', ['name' => new \stdClass()]];
         yield 'nested array' => ['1', ['roles' => [['ROLE_USER']]]];

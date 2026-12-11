@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Tests;
 
-use Doctrine\DBAL\DriverManager;
 use Novora\UserCenterBundle\Activity\ActivityConfiguration;
 use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
@@ -12,13 +11,15 @@ use Novora\UserCenterBundle\Activity\ActivityStore;
 use Novora\UserCenterBundle\Activity\ActivityType;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Directory\UserRecord;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\TestCase;
 
 final class ActivityReaderPrivacyTest extends TestCase
 {
     public function testHistoryOnlyDisclosesActorsVisibleThroughScopedDirectory(): void
     {
-        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $database = new DatabaseFixture([ActivitySchema::EVENTS, ActivitySchema::PRESENCE]);
+        $connection = $database->connection;
 
         try {
             (new ActivitySchema($connection))->install();
@@ -41,7 +42,7 @@ final class ActivityReaderPrivacyTest extends TestCase
             // The read-side filter does not mutate audit records or retention.
             self::assertSame(['visible', 'outside', 'outside', 'lookup-failure', 'alias'], array_column($store->history('subject', $now), 'actor_id'));
         } finally {
-            $connection->close();
+            $database->close();
         }
     }
 }

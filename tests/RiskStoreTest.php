@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Novora\UserCenterBundle\Activity\ActivityIdentity;
 use Novora\UserCenterBundle\Risk\ImpossibleTravelDetector;
 use Novora\UserCenterBundle\Risk\NewContextDetector;
@@ -23,6 +22,7 @@ use Novora\UserCenterBundle\Risk\RiskSchema;
 use Novora\UserCenterBundle\Risk\RiskScope;
 use Novora\UserCenterBundle\Risk\RiskStore;
 use Novora\UserCenterBundle\Risk\ThresholdDetector;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -30,6 +30,7 @@ final class RiskStoreTest extends TestCase
 {
     private const int NOW = 3000000;
 
+    private DatabaseFixture $database;
     private Connection $connection;
     private RiskConfiguration $configuration;
     private RiskKeys $keys;
@@ -37,7 +38,8 @@ final class RiskStoreTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->database = new DatabaseFixture([RiskSchema::ALERTS, RiskSchema::EVENTS]);
+        $this->connection = $this->database->connection;
         $this->configuration = new RiskConfiguration('fixture', ['main'], 2);
         $this->keys = new RiskKeys($this->configuration, str_repeat('fixture-', 8));
         $schema = new RiskSchema($this->connection);
@@ -48,7 +50,7 @@ final class RiskStoreTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->connection->close();
+        $this->database->close();
     }
 
     public function testBruteForceCorrelatesKnownAccountAcrossClientsAndDeduplicatesAlerts(): void

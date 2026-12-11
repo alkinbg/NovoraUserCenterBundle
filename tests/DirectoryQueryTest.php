@@ -22,6 +22,12 @@ final class DirectoryQueryTest extends TestCase
         self::assertSame(1, $query->page);
     }
 
+    public function testNulSearchIsRejectedBeforeReachingDatabase(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name', 'searchable' => true]]);
+        self::assertSame('', DirectoryQuery::fromInput(['q' => "a\0b"], $config)->search);
+    }
+
     /** @return iterable<string, array{string}> */
     public static function forbiddenFields(): iterable
     {

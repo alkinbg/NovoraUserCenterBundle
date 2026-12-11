@@ -13,7 +13,7 @@ final readonly class UserRecord
     /** @param array<array-key, mixed> $values */
     public function __construct(public string $id, array $values)
     {
-        if ('' === $id || strlen($id) > 256 || !preg_match('//u', $id)) {
+        if ('' === $id || strlen($id) > 256 || !preg_match('//u', $id) || str_contains($id, "\0")) {
             throw new \InvalidArgumentException('The user identifier must be a non-empty UTF-8 string of at most 256 bytes.');
         }
         $validated = [];

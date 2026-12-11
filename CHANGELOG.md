@@ -6,6 +6,9 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Added
 
+- Cross-database compatibility CI for MySQL 8.4, MariaDB 11.4 and PostgreSQL 18 with DBAL 3.10 and 4.x, exercising the real stores and SymfonyCasts ORM recovery persistence.
+- Reject non-canonical directory ID aliases and NUL bytes in directory IDs and search terms consistently across database collations.
+
 - Read-only user directory and profile with explicit field configuration.
 - Doctrine ORM adapter and a replaceable directory contract.
 - Server-side search, sorting, status filtering and pagination.

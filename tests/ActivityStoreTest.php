@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\DriverManager;
 use Novora\UserCenterBundle\Activity\ActivityConfiguration;
 use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
@@ -13,17 +12,20 @@ use Novora\UserCenterBundle\Activity\ActivityStore;
 use Novora\UserCenterBundle\Activity\ActivityType;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Directory\UserRecord;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\TestCase;
 
 final class ActivityStoreTest extends TestCase
 {
+    private DatabaseFixture $database;
     private Connection $connection;
     private ActivityStore $store;
     private ActivityConfiguration $configuration;
 
     protected function setUp(): void
     {
-        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->database = new DatabaseFixture([ActivitySchema::EVENTS, ActivitySchema::PRESENCE]);
+        $this->connection = $this->database->connection;
         $this->configuration = new ActivityConfiguration('source-a', ['main']);
         $schema = new ActivitySchema($this->connection);
         $schema->install();
@@ -33,7 +35,7 @@ final class ActivityStoreTest extends TestCase
 
     protected function tearDown(): void
     {
-        $this->connection->close();
+        $this->database->close();
     }
 
     public function testPresenceIsMonotonicThrottledAndCaseSensitive(): void
@@ -106,14 +108,10 @@ final class ActivityStoreTest extends TestCase
 
     public function testReadFailureIsNotReportedAsAnEmptyHistory(): void
     {
-        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
-
-        try {
-            $reader = new ActivityReader(new ActivityStore($connection, $this->configuration), $this->configuration, $this->createStub(UserDirectoryInterface::class), null);
-            self::assertNull($reader->presence([new UserRecord('1', [])], 1000));
-            self::assertNull($reader->history('1', 1000));
-        } finally {
-            $connection->close();
-        }
+        $this->connection->createSchemaManager()->dropTable(ActivitySchema::EVENTS);
+        $this->connection->createSchemaManager()->dropTable(ActivitySchema::PRESENCE);
+        $reader = new ActivityReader($this->store, $this->configuration, $this->createStub(UserDirectoryInterface::class), null);
+        self::assertNull($reader->presence([new UserRecord('1', [])], 1000));
+        self::assertNull($reader->history('1', 1000));
     }
 }

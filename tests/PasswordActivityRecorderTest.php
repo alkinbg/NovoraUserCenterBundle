@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Tests;
 
-use Doctrine\DBAL\DriverManager;
 use Novora\UserCenterBundle\Activity\ActivityConfiguration;
 use Novora\UserCenterBundle\Activity\ActivityIdentityResolverInterface;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
@@ -12,6 +11,7 @@ use Novora\UserCenterBundle\Activity\ActivityStore;
 use Novora\UserCenterBundle\Activity\ActivityType;
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordOperation;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -20,7 +20,8 @@ final class PasswordActivityRecorderTest extends TestCase
 {
     public function testResetStagesAreSeparateAndOnlyRetainedChangesCount(): void
     {
-        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $database = new DatabaseFixture([ActivitySchema::EVENTS, ActivitySchema::PRESENCE]);
+        $connection = $database->connection;
 
         try {
             (new ActivitySchema($connection))->install();
@@ -57,7 +58,7 @@ final class PasswordActivityRecorderTest extends TestCase
             self::assertSame([], $store->history('unknown', time()));
             self::assertSame(0, $store->passwordSummary('1', time())['reset_completed']);
         } finally {
-            $connection->close();
+            $database->close();
         }
     }
 

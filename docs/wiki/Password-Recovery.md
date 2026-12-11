@@ -10,7 +10,7 @@ composer require symfonycasts/reset-password-bundle:^1.25 symfony/mailer symfony
 composer require symfony/doctrine-messenger
 ```
 
-Register SymfonyCastsResetPasswordBundle if Flex did not register it. Implement its request entity and repository following the upstream documentation. Its token storage must participate in the same transaction as the host password write; do not put it on the separate Novora activity connection. Review and apply a host-owned migration for the reset-request schema.
+Register SymfonyCastsResetPasswordBundle if Flex did not register it. Implement its request entity and repository following the upstream documentation. Implement Novora's RecoveryTokenRepositoryInterface on the actual SymfonyCasts repository; its connection() must return the DBAL connection used by its real reads and writes (for ORM repositories, getEntityManager()->getConnection()). The account handler and outbox must use that exact connection object, not just another connection to the same database. Do not put either on the separate Novora activity connection. Review and apply a host-owned migration for the reset-request schema.
 
 ```yaml
 symfonycasts_reset_password:
@@ -22,9 +22,6 @@ symfonycasts_reset_password:
 framework:
     router:
         default_uri: 'https://accounts.example.com'
-    mailer:
-        dsn: '%env(MAILER_DSN)%'
-        message_bus: false
     messenger:
         transports:
             novora_recovery:
@@ -54,8 +51,24 @@ novora_user_center:
         outbox_key: '%env(NOVORA_RECOVERY_OUTBOX_KEY)%'
         request_limiter: limiter.novora_recovery_request
         completion_limiter: limiter.novora_recovery_complete
-        # mailer: mailer
+        token_repository: App\Repository\ResetPasswordRequestRepository
+        token_lifetime: 3600
+        token_throttle: 300
+        delivery_transport: app.novora_recovery_transport
 ```
+
+Register a dedicated synchronous mail transport service (not MailerInterface):
+
+```yaml
+# config/services.yaml
+services:
+    app.novora_recovery_transport:
+        class: Symfony\Component\Mailer\Transport\TransportInterface
+        factory: ['Symfony\Component\Mailer\Transport', 'fromDsn']
+        arguments: ['%env(NOVORA_RECOVERY_MAILER_DSN)%']
+```
+
+Set its DSN to a real SMTP or synchronous provider transport. Do not configure null, spool or queue-only transports. The recovery mailer requires TransportInterface and rejects a null send result (including a rejected message event); the application's ordinary Messenger-backed mailer remains unchanged.
 
 Configure Symfony Forms, Validator, CSRF, session, translation and a **public, security-enabled stateful firewall** for these routes. The optional module is disabled unless a host handler is configured. Import routes separately and link to `novora_user_center_recovery_request` from your sign-in page:
 
@@ -73,10 +86,13 @@ Implement RecoveryAccountHandlerInterface:
 - findRecipient resolves an eligible account and its **stored verified recovery email**, never a destination supplied by the request. Return null for unknown, ambiguous, disabled, protected, externally managed or otherwise ineligible accounts. Use your canonical identifier normalization and source/tenant policy.
 - canRecover refreshes account state and checks eligibility again, including at token redemption.
 - verifiedRecoveryAddress returns the current verified recovery address of the exact resolved account (or null). The delivery worker revalidates the token, eligibility and this address immediately before attempting email delivery.
+- connection returns the actual DBAL connection used by this account handler.
 - transactional serializes recovery and other writes that affect account identity, credential state or eligibility. Use the same database/transaction for SymfonyCasts request persistence and password mutation. Use the exact same DBAL connection service for the outbox. Commit before returning; roll token, outbox and credential writes back together on failure. A simple unchecked transaction is insufficient if competing token issuances/redemptions can read stale state. Use suitable row locks or a shared serialization point.
 - savePassword uses the configured Symfony password hasher and writes the new hash inside the current transaction. Never commit independently or log credentials.
 
-The service validates and consumes the token again inside that boundary, reapplies the shared password policy to fresh state and persists the new password. SymfonyCasts removeResetRequest invalidates all outstanding requests for that user when its repository implements the documented contract. Reject stale tokens after any other password change, recovery-address change, deletion or eligibility change; integrate repository invalidation into those host writes, or bind tokens to a credential/address version. Never reuse account identifiers. The demo uses a SQLite guard row and an upstream HMAC user-identifier input bound to current credential/address state; it also removes requests on lifecycle changes. This is a concrete example, not a universal concurrency strategy.
+RecoveryPersistence owns issuance, outbox persistence and redemption. It checks connection object identity across the account handler, the explicitly selected token repository and the outbox before writes, rejects ambient transactions, verifies the transaction nesting level around the write and requires commit before returning. SymfonyCastsRecoveryTokenStore constructs its helper with that exact repository rather than accepting a separately wired global helper. Its lifetime and throttle settings are explicit; align them with any existing SymfonyCasts flow sharing the repository. Upstream helper construction is isolated in one adapter and covered by compatibility tests; run upstream expired-request cleanup separately. Custom repositories still have to honor the connection contract and must not commit independently or use hidden secondary storage.
+
+The persistence adapter validates and consumes the token again inside that boundary, reapplies the shared password policy to fresh state and persists the new password. SymfonyCasts removeResetRequest invalidates all outstanding requests for that user when its repository implements the documented contract. Reject stale tokens after any other password change, recovery-address change, deletion or eligibility change; integrate repository invalidation into those host writes, or bind tokens to a credential/address version. Never reuse account identifiers. The demo uses a SQLite guard row and an upstream HMAC user-identifier input bound to current credential/address state; it also removes requests on lifecycle changes. This is a concrete example, not a universal concurrency strategy.
 
 Invalidate or rotate existing sessions, remember-me cookies and API credentials according to the host's security model. The module invalidates the anonymous recovery session and redirects to a configured local login route; it does not authenticate the user or guarantee revocation of other credentials. Use the host's session-refresh mechanisms.
 
@@ -96,7 +112,7 @@ Run the issuance Messenger consumer and schedule the delivery command regularly 
 
 Delivery attempts are bounded to six, with exponential backoff; the next attempt is never scheduled beyond token expiry. Mailer and unexpected delivery failures are logged without raw exception messages or request data. The command returns a failure exit status when an attempt fails; monitor this and the scheduler. Configure the mail transport timeout and worker termination well below the five-minute lease. A crash or uncertain SMTP acknowledgement can cause duplicate emails containing the same link, not exactly-once mail. No new token is created by a delivery retry. A concurrent change can occur after the last validation and before SMTP accepts the message; the host must invalidate the token when credentials/address/eligibility change, so such a link cannot grant access. No guarantee of eventual mail delivery is possible when the mail server remains unavailable or the token expires.
 
-The outbox table contains encrypted bearer material until completion/expiry. Restrict database and key access, disable production profiling, apply backup retention, and schedule cleanup even during outages. Opaque receipts contain no identifiers or bearer credentials. No raw bearer link enters the request queue, activity store or risk store. The mailer must send synchronously in the separate delivery command (`framework.mailer.message_bus: false`); a downstream asynchronous mailer would need its own secure retry/retention guarantees.
+The outbox table contains encrypted bearer material until completion/expiry. Restrict database and key access, disable production profiling, apply backup retention, and schedule cleanup even during outages. Opaque receipts contain no identifiers or bearer credentials. No raw bearer link enters the request queue, activity store or risk store. The dedicated recovery TransportInterface bypasses Messenger; no application-wide message_bus change is required. A non-null transport result indicates transport acceptance, not delivery to the recipient's inbox.
 
 ## Abuse and privacy boundaries
 
@@ -104,7 +120,7 @@ All syntactically valid, admitted request submissions redirect to the same gener
 
 The mail URL uses the explicitly configured HTTPS origin, never an incoming Host header. Set the router's default_uri/base path appropriately. The verify GET stores the token only in the server-side session and redirects to a clean URL, without consuming it. The reset form requires CSRF and only POST may consume the token. Invalid, expired and used tokens have the same generic error. Authenticated/impersonated visitors and stateless firewalls are rejected. The route responses are private, non-cacheable and no-referrer. Do not use third-party scripts or assets on recovery pages.
 
-Protect the transport, failed-message store, limiter cache, reset table, mail provider and session store. The queue contains a submitted identifier (personal data), not the token or password. Use a trusted internal broker with access controls; configure retention and avoid dumping envelopes. The email contains a bearer reset link. Redact token parameters and password/request bodies in access logs, APM and error reports; disable production profiling. Configure no-store/no-referrer headers for error responses as well. The configured mailer must send synchronously in the outbox delivery worker; an additional asynchronous mailer queue is secret-bearing.
+Protect the transport, failed-message store, limiter cache, reset table, mail provider and session store. The queue contains a submitted identifier (personal data), not the token or password. Use a trusted internal broker with access controls; configure retention and avoid dumping envelopes. The email contains a bearer reset link. Redact token parameters and password/request bodies in access logs, APM and error reports; disable production profiling. Configure no-store/no-referrer headers for error responses as well. Recovery delivery uses its explicit synchronous transport; do not replace it with an asynchronous or no-op transport.
 
 If queue submission fails, the public response stays generic and a sanitized error is logged. Token issuance and the delivery outbox share the same transaction. Configure monitoring and cleanup, including the upstream expired-request command or equivalent retention. No password-changed notification is supplied. Use HTTPS and a strong application secret, with a plan for token invalidation on rotation.
 
@@ -114,7 +130,7 @@ If activity is enabled, the worker records eligible known-account requests (incl
 
 Override `recovery/request.html.twig`, `recovery/check.html.twig`, `recovery/invalid.html.twig`, `recovery/complete.html.twig`, `recovery/email.txt.twig` and `recovery/email.html.twig` using standard Symfony bundle overrides. The forms use the configured layout, so that layout must support unauthenticated visitors. Email translations use the configured locale; English and Bulgarian are supplied.
 
-The [demo](https://github.com/alkinbg/NovoraUserCenterBundle/tree/main/examples/demo) uses a real Doctrine Messenger queue, SymfonyCasts repository and a private synthetic MailerInterface mailbox instead of SMTP. It exercises the complete flow, including a simulated transient failure followed by retry of the same committed link in a separate process, without sending external email. A separate Quality job exercises Symfony's actual SMTP transport against a disposable loopback SMTP server that rejects the first DATA with a temporary 451 response and accepts the second. This does not certify the host's production mail provider. Test your own identity policies, transaction semantics, concurrent requests, real mail transport and deployment configuration before production.
+The [demo](https://github.com/alkinbg/NovoraUserCenterBundle/tree/main/examples/demo) uses a real Doctrine Messenger queue, SymfonyCasts repository and a private synthetic TransportInterface mailbox instead of SMTP. Both installed demos inject failures after real token insertion and after outbox insertion, checking that neither row survives the rollback. It exercises the complete flow, including a simulated transient failure followed by retry of the same committed link in a separate process, without sending external email. A separate Quality job exercises Symfony's actual SMTP transport against a disposable loopback SMTP server that rejects the first DATA with a temporary 451 response and accepts the second. This does not certify the host's production mail provider. Test your own identity policies, transaction semantics, concurrent requests, real mail transport and deployment configuration before production.
 
 ## References
 

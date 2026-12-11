@@ -43,9 +43,11 @@ use Novora\UserCenterBundle\Recovery\RecoveryDeliveryWorker;
 use Novora\UserCenterBundle\Recovery\RecoveryMailer;
 use Novora\UserCenterBundle\Recovery\RecoveryOutboxSchema;
 use Novora\UserCenterBundle\Recovery\RecoveryOutboxStore;
+use Novora\UserCenterBundle\Recovery\RecoveryPersistence;
 use Novora\UserCenterBundle\Recovery\RecoveryRequestHandler;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
+use Novora\UserCenterBundle\Recovery\SymfonyCastsRecoveryTokenStore;
 use Novora\UserCenterBundle\Risk\ImpossibleTravelDetector;
 use Novora\UserCenterBundle\Risk\NewContextDetector;
 use Novora\UserCenterBundle\Risk\RiskConfiguration;
@@ -71,7 +73,7 @@ use Novora\UserCenterBundle\Session\SessionStore;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ReferenceConfigurator;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ServicesConfigurator;
 use Symfony\Component\HttpKernel\KernelEvents;
-use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
@@ -330,14 +332,17 @@ final class ServiceRegistration
     private function registerRecovery(ServicesConfigurator $services, array $recovery, ?ReferenceConfigurator $riskListener): void
     {
         if (null !== $recovery['handler']) {
-            if (!interface_exists(ResetPasswordHelperInterface::class) || !interface_exists(MailerInterface::class)
+            if (!interface_exists(ResetPasswordHelperInterface::class) || !interface_exists(TransportInterface::class)
                 || !interface_exists(SenderInterface::class) || !extension_loaded('sodium')) {
                 throw new \LogicException('Recovery requires symfonycasts/reset-password-bundle, symfony/mailer, symfony/messenger and ext-sodium.');
             }
-            foreach (['handler', 'public_origin', 'sender', 'login_route', 'locale', 'request_transport', 'request_limiter', 'completion_limiter', 'mailer', 'outbox_connection', 'outbox_source', 'outbox_key'] as $key) {
+            foreach (['handler', 'public_origin', 'sender', 'login_route', 'locale', 'request_transport', 'request_limiter', 'completion_limiter', 'delivery_transport', 'token_repository', 'outbox_connection', 'outbox_source', 'outbox_key'] as $key) {
                 if (!is_string($recovery[$key]) || '' === trim($recovery[$key])) {
                     throw new \InvalidArgumentException('Recovery requires a non-empty '.$key.' setting.');
                 }
+            }
+            if ($recovery['token_throttle'] > $recovery['token_lifetime']) {
+                throw new \InvalidArgumentException('Recovery token throttle cannot exceed token lifetime.');
             }
             $settings = new RecoverySettings($recovery['public_origin'], $recovery['sender'], $recovery['login_route'], $recovery['locale']);
             $services->set(RecoverySettings::class)
@@ -346,10 +351,14 @@ final class ServiceRegistration
             $services->set(RecoveryOutboxSchema::class)->args([new ReferenceConfigurator($recovery['outbox_connection'])]);
             $services->set(RecoveryOutboxStore::class)
                 ->args([new ReferenceConfigurator($recovery['outbox_connection']), new ReferenceConfigurator(RecoveryDeliveryCipher::class), $recovery['outbox_source']]);
+            $services->set(SymfonyCastsRecoveryTokenStore::class)
+                ->args([new ReferenceConfigurator($recovery['token_repository']), '%kernel.secret%', $recovery['token_lifetime'], $recovery['token_throttle']]);
+            $services->set(RecoveryPersistence::class)
+                ->args([new ReferenceConfigurator($recovery['handler']), new ReferenceConfigurator(SymfonyCastsRecoveryTokenStore::class), new ReferenceConfigurator(PasswordPolicy::class), new ReferenceConfigurator('validator'), new ReferenceConfigurator(RecoveryOutboxStore::class)]);
             $services->set(RecoveryService::class)
-                ->args([new ReferenceConfigurator($recovery['handler']), new ReferenceConfigurator(ResetPasswordHelperInterface::class), new ReferenceConfigurator(PasswordPolicy::class), new ReferenceConfigurator('validator'), new ReferenceConfigurator(PasswordActivityRecorder::class), new ReferenceConfigurator(RecoveryOutboxStore::class)]);
+                ->args([new ReferenceConfigurator(RecoveryPersistence::class), new ReferenceConfigurator(PasswordActivityRecorder::class)]);
             $services->set(RecoveryMailer::class)
-                ->args([new ReferenceConfigurator(RecoverySettings::class), new ReferenceConfigurator($recovery['mailer']), new ReferenceConfigurator('router'), new ReferenceConfigurator('twig'), new ReferenceConfigurator('translator')]);
+                ->args([new ReferenceConfigurator(RecoverySettings::class), new ReferenceConfigurator($recovery['delivery_transport']), new ReferenceConfigurator('router'), new ReferenceConfigurator('twig'), new ReferenceConfigurator('translator')]);
             $services->set(RecoveryDeliveryWorker::class)
                 ->args([new ReferenceConfigurator(RecoveryOutboxStore::class), new ReferenceConfigurator(RecoveryDeliveryCipher::class), new ReferenceConfigurator(RecoveryService::class), new ReferenceConfigurator(RecoveryMailer::class), (new ReferenceConfigurator('logger'))->nullOnInvalid()]);
             $services->set(RecoveryOutboxCommand::class)

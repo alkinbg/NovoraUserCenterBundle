@@ -21,6 +21,11 @@ final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterfac
         }
     }
 
+    public function connection(): Connection
+    {
+        return $this->connection;
+    }
+
     public function hasReceipt(string $requestId): bool
     {
         $this->requireIssuanceTransaction();

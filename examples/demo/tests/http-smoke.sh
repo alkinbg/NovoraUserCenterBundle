@@ -15,6 +15,8 @@ php bin/console demo:seed --no-interaction
 php bin/console messenger:setup-transports --no-interaction
 php bin/console novora:recovery:outbox install --no-interaction
 php bin/console novora:recovery:outbox install --no-interaction
+php bin/console demo:verify-recovery-atomicity token --no-interaction
+php bin/console demo:verify-recovery-atomicity outbox --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:sessions:maintenance install --no-interaction

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Recovery;
 
+use Doctrine\DBAL\Connection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -12,6 +13,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 interface RecoveryAccountHandlerInterface
 {
+    /** The exact connection used for account lookup, writes and serialization. */
+    public function connection(): Connection;
+
     /** Resolve an eligible account and its verified, stored recovery address. */
     public function findRecipient(#[\SensitiveParameter] string $identifier): ?RecoveryRecipient;
 
@@ -23,7 +27,8 @@ interface RecoveryAccountHandlerInterface
 
     /**
      * Serialize recovery operations and other credential/identity writes.
-     * Return only after commit; roll back token, outbox and credential changes on failure.
+     * Own the outermost transaction on connection(), invoke the operation once,
+     * return only after commit and roll back all writes on failure.
      *
      * @template T
      *

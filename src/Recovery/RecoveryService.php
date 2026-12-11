@@ -6,22 +6,14 @@ namespace Novora\UserCenterBundle\Recovery;
 
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordOperation;
-use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
-use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
-use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 
 final readonly class RecoveryService
 {
     public function __construct(
-        private RecoveryAccountHandlerInterface $accounts,
-        private ResetPasswordHelperInterface $tokens,
-        private PasswordPolicy $policy,
-        private ValidatorInterface $validator,
+        private RecoveryPersistence $persistence,
         private PasswordActivityRecorder $activity,
-        private RecoveryOutboxWriterInterface $outbox,
     ) {
     }
 
@@ -32,40 +24,15 @@ final readonly class RecoveryService
 
     public function issueRequest(#[\SensitiveParameter] RecoveryRequest $request): ?RecoveryDelivery
     {
-        $now = time();
-        if (!$request->isCurrent($now)) {
-            return null;
+        $result = $this->persistence->issueRequest($request);
+        if (null !== $result->known) {
+            $this->activity->record($result->known, PasswordOperation::ResetRequested);
         }
-        [$known, $delivery] = $this->accounts->transactional(function () use ($request, $now): array {
-            if ($this->outbox->hasReceipt($request->id)) {
-                return [null, null];
-            }
-            $recipient = $this->accounts->findRecipient($request->identifier);
-            $known = null;
-            $delivery = null;
-            if (null !== $recipient && $this->accounts->canRecover($recipient->user)) {
-                $known = $recipient->user;
-                try {
-                    $delivery = new RecoveryDelivery($recipient, $this->tokens->generateResetToken($recipient->user));
-                } catch (ResetPasswordExceptionInterface) {
-                    // Account-level throttling is not an HTTP signal.
-                }
-            }
-
-            // Even a no-delivery outcome receives an opaque, short-lived
-            // receipt. Redelivering the issuance message must not mint a token.
-            $this->outbox->record($request->id, $delivery, $request->requestedAt + RecoveryRequest::MAX_AGE, $now);
-
-            return [$known, $delivery];
-        });
-        if (null !== $known) {
-            $this->activity->record($known, PasswordOperation::ResetRequested);
-        }
-        if (null !== $delivery) {
-            $this->activity->record($delivery->recipient->user, PasswordOperation::ResetIssued);
+        if (null !== $result->delivery) {
+            $this->activity->record($result->delivery->recipient->user, PasswordOperation::ResetIssued);
         }
 
-        return $delivery;
+        return $result->delivery;
     }
 
     public function prepareDelivery(#[\SensitiveParameter] RecoveryDeliveryPayload $payload): ?RecoveryDelivery
@@ -74,7 +41,7 @@ final readonly class RecoveryService
             return null;
         }
         $user = $this->resolve($payload->token);
-        if (null === $user || $this->accounts->verifiedRecoveryAddress($user) !== $payload->email) {
+        if (null === $user || $this->persistence->verifiedRecoveryAddress($user) !== $payload->email) {
             return null;
         }
 
@@ -86,33 +53,12 @@ final readonly class RecoveryService
 
     public function resolve(#[\SensitiveParameter] string $token): ?UserInterface
     {
-        if (!preg_match('/\A[A-Za-z0-9]{40}\z/', $token)) {
-            return null;
-        }
-
-        try {
-            $user = $this->tokens->validateTokenAndFetchUser($token);
-        } catch (ResetPasswordExceptionInterface) {
-            return null;
-        }
-
-        return $user instanceof UserInterface && $this->accounts->canRecover($user) ? $user : null;
+        return $this->persistence->resolve($token);
     }
 
     public function complete(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): bool
     {
-        $user = $this->accounts->transactional(function () use ($token, $password): ?UserInterface {
-            $user = $this->resolve($token);
-            if (null === $user || count($this->validator->validate($password, $this->policy->constraints($user))) > 0) {
-                return null;
-            }
-            // Validate and consume while holding the same write serialization
-            // boundary as the new password. Never commit one without the other.
-            $this->tokens->removeResetRequest($token);
-            $this->accounts->savePassword($user, $password);
-
-            return $user;
-        });
+        $user = $this->persistence->complete($token, $password);
         if (null === $user) {
             return false;
         }

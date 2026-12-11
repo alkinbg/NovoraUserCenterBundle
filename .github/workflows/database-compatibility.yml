@@ -74,6 +74,8 @@ jobs:
       - name: Exercise actual SQL, schema installation, transactions and isolation
         run: >-
           vendor/bin/phpunit
-          --filter '(DoctrineUserDirectoryTest|ActivityStoreTest|ActivityReaderPrivacyTest|PasswordActivityRecorderTest|SessionStoreTest|RiskStoreTest|SecurityCenterTest|RecoveryOutboxTest|RecoveryDatabaseTest)'
+          --filter '(DoctrineUserDirectoryTest|ActivityStoreTest|ActivityReaderPrivacyTest|PasswordActivityRecorderTest|SessionStoreTest|RiskStoreTest|SecurityCenterTest|RecoveryOutboxTest|RecoveryDatabaseTest|DirectoryPerformanceTest)'
+      - name: Concurrent database writers (independent PHP processes)
+        run: php tests/database-concurrency.php
       - name: Audit dependencies
         run: composer audit --no-interaction

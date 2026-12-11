@@ -112,7 +112,7 @@ phpstan analyse --no-progress
 php-cs-fixer fix --dry-run --diff
 ```
 
-`tests/smoke.php` runs without Composer and tests the pure PHP contracts. The PHPUnit suite includes real SQLite ORM integration fixtures for two differently named entities, controller authorization checks, Twig rendering tests, and a real Symfony Kernel/firewall integration test. These integration tests require installed dependencies and `pdo_sqlite`. The compatibility and quality workflows verify supported dependency targets, run static analysis and style checks, and generate coverage reports. See the linked workflow results and verification notes before using this development snapshot. See [verification](docs/verification.md).
+`tests/smoke.php` runs without Composer and tests the pure PHP contracts. The PHPUnit suite includes real SQLite ORM integration fixtures for two differently named entities, controller authorization checks, Twig rendering tests, and a real Symfony Kernel/firewall integration test. These integration tests require installed dependencies and `pdo_sqlite`. The compatibility and quality workflows verify supported dependency targets, run static analysis and style checks, and generate coverage reports. See the linked workflow results and verification notes before using this development snapshot. See [verification](docs/verification.md) and [concurrency and performance](docs/concurrency-performance.md).
 
 ## Security
 

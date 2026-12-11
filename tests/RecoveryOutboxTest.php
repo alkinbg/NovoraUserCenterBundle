@@ -23,6 +23,7 @@ use Novora\UserCenterBundle\Recovery\RecoverySettings;
 use Novora\UserCenterBundle\Recovery\RecoveryTokenStoreInterface;
 use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport;
@@ -226,6 +227,32 @@ final class RecoveryOutboxTest extends TestCase
         self::assertIsString($before);
         self::assertSame($before, $this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
         self::assertNull($this->outbox->claim($this->now));
+    }
+
+    public function testWorkerCannotReportCompletionOfReclaimedLease(): void
+    {
+        $this->record();
+        $user = new InMemoryUser('viewer', null);
+        $accounts = $this->createStub(RecoveryAccountHandlerInterface::class);
+        $accounts->method('canRecover')->willReturn(true);
+        $accounts->method('verifiedRecoveryAddress')->willReturn('verified@example.test');
+        $tokens = $this->createStub(RecoveryTokenStoreInterface::class);
+        $tokens->method('validateTokenAndFetchUser')->willReturn($user);
+        $transport = $this->createMock(TransportInterface::class);
+        $replacement = null;
+        $transport->expects(self::once())->method('send')->willReturnCallback(function (Email $email) use (&$replacement): SentMessage {
+            $replacement = $this->outbox->claim($this->now + RecoveryOutboxStore::LEASE_SECONDS);
+
+            return new SentMessage($email, Envelope::create($email));
+        });
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with('Novora recovery delivery lease was lost before acknowledgement.');
+        $worker = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $this->service($accounts, $tokens), $this->mailer($transport), $logger);
+
+        self::assertFalse($worker->process($this->now));
+        self::assertNotNull($replacement);
+        self::assertSame(2, $replacement->attempts);
+        self::assertTrue($this->outbox->complete($replacement));
     }
 
     public function testRealSmtpTemporaryFailureRetriesCommittedLink(): void

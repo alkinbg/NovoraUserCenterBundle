@@ -6,6 +6,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Added
 
+- Independent-process concurrency regression scenarios for presence, risk deduplication, session revocation, outbox leases and host-serialized recovery; measured directory projection and presence lookup on 100,000 synthetic accounts in server CI.
+
 - Cross-database compatibility CI for MySQL 8.4, MariaDB 11.4 and PostgreSQL 18 with DBAL 3.10 and 4.x, exercising the real stores and SymfonyCasts ORM recovery persistence.
 - Reject non-canonical directory ID aliases and NUL bytes in directory IDs and search terms consistently across database collations.
 
@@ -40,6 +42,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 - Separate optional lifecycle form adapters from typed command handlers; consolidate common directory request authorization. Existing pre-release lifecycle integrations must supply a form adapter and accept immutable commands instead of Symfony FormInterface objects.
 
 ### Security
+
+- Recovery delivery workers no longer report committed completion when their outbox lease has been reclaimed before acknowledgement.
 
 - Recovery delivery requires a dedicated synchronous mail transport and a non-null acceptance result. Token persistence now explicitly selects a connection-aware SymfonyCasts repository; the recovery persistence adapter rejects mismatched DBAL connections and ambient transactions. Existing pre-release recovery integrations must update the handler, repository and configuration; no schema change is required by this follow-up.
 

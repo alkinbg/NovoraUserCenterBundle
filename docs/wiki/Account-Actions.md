@@ -59,7 +59,7 @@ Include the banner in the host's authenticated base layout, including the landin
 
 The banner provides an explicit POST/CSRF exit control. Override the edit page, profile actions, switch form or banner using the bundle's standard Twig override mechanism. Scope any custom CSS and preserve keyboard accessibility.
 
-Do not configure a second independent switch-user entry point that bypasses these restrictions. The application remains responsible for authorization of its business operations during impersonation. Persistent security audit, session revocation and support for other impersonation flows are not part of this milestone. Use a scoped directory adapter for multi-tenant applications.
+Do not configure a second independent switch-user entry point that bypasses these restrictions. The application remains responsible for authorization of its business operations during impersonation. The separate [activity module](Activity-and-Presence.md) can retain observed native impersonation events, not an immutable security audit. The [managed sessions module](Session-Management.md) can guard the original registered session when configured for the same supported firewall. Neither feature covers arbitrary external impersonation flows. Use a scoped directory adapter for multi-tenant applications.
 
 ## Examples
 

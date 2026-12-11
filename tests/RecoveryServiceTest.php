@@ -7,6 +7,7 @@ namespace Novora\UserCenterBundle\Tests;
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Novora\UserCenterBundle\Recovery\RecoveryAccountHandlerInterface;
+use Novora\UserCenterBundle\Recovery\RecoveryOutboxWriterInterface;
 use Novora\UserCenterBundle\Recovery\RecoveryRecipient;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use PHPUnit\Framework\TestCase;
@@ -117,6 +118,6 @@ final class RecoveryServiceTest extends TestCase
 
     private function service(RecoveryAccountHandlerInterface $accounts, ResetPasswordHelperInterface $tokens): RecoveryService
     {
-        return new RecoveryService($accounts, $tokens, new PasswordPolicy(), Validation::createValidator(), new PasswordActivityRecorder(null, null, null));
+        return new RecoveryService($accounts, $tokens, new PasswordPolicy(), Validation::createValidator(), new PasswordActivityRecorder(null, null, null), $this->createStub(RecoveryOutboxWriterInterface::class));
     }
 }

@@ -19,6 +19,7 @@ use Novora\UserCenterBundle\Avatar\AvatarPresenter;
 use Novora\UserCenterBundle\Avatar\GravatarProvider;
 use Novora\UserCenterBundle\Avatar\LocalAvatarStore;
 use Novora\UserCenterBundle\Command\ActivityMaintenanceCommand;
+use Novora\UserCenterBundle\Command\RecoveryOutboxCommand;
 use Novora\UserCenterBundle\Command\RiskMaintenanceCommand;
 use Novora\UserCenterBundle\Command\SessionMaintenanceCommand;
 use Novora\UserCenterBundle\Controller\AvatarImageController;
@@ -37,7 +38,11 @@ use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordChangeController;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Novora\UserCenterBundle\Recovery\RecoveryController;
+use Novora\UserCenterBundle\Recovery\RecoveryDeliveryCipher;
+use Novora\UserCenterBundle\Recovery\RecoveryDeliveryWorker;
 use Novora\UserCenterBundle\Recovery\RecoveryMailer;
+use Novora\UserCenterBundle\Recovery\RecoveryOutboxSchema;
+use Novora\UserCenterBundle\Recovery\RecoveryOutboxStore;
 use Novora\UserCenterBundle\Recovery\RecoveryRequestHandler;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
@@ -326,10 +331,10 @@ final class ServiceRegistration
     {
         if (null !== $recovery['handler']) {
             if (!interface_exists(ResetPasswordHelperInterface::class) || !interface_exists(MailerInterface::class)
-                || !interface_exists(SenderInterface::class)) {
-                throw new \LogicException('Recovery requires symfonycasts/reset-password-bundle, symfony/mailer and symfony/messenger.');
+                || !interface_exists(SenderInterface::class) || !extension_loaded('sodium')) {
+                throw new \LogicException('Recovery requires symfonycasts/reset-password-bundle, symfony/mailer, symfony/messenger and ext-sodium.');
             }
-            foreach (['handler', 'public_origin', 'sender', 'login_route', 'locale', 'request_transport', 'request_limiter', 'completion_limiter', 'mailer'] as $key) {
+            foreach (['handler', 'public_origin', 'sender', 'login_route', 'locale', 'request_transport', 'request_limiter', 'completion_limiter', 'mailer', 'outbox_connection', 'outbox_source', 'outbox_key'] as $key) {
                 if (!is_string($recovery[$key]) || '' === trim($recovery[$key])) {
                     throw new \InvalidArgumentException('Recovery requires a non-empty '.$key.' setting.');
                 }
@@ -337,12 +342,21 @@ final class ServiceRegistration
             $settings = new RecoverySettings($recovery['public_origin'], $recovery['sender'], $recovery['login_route'], $recovery['locale']);
             $services->set(RecoverySettings::class)
                 ->args([$settings->publicOrigin, $settings->sender, $settings->loginRoute, $settings->locale]);
+            $services->set(RecoveryDeliveryCipher::class)->args([$recovery['outbox_key'], $recovery['outbox_source']]);
+            $services->set(RecoveryOutboxSchema::class)->args([new ReferenceConfigurator($recovery['outbox_connection'])]);
+            $services->set(RecoveryOutboxStore::class)
+                ->args([new ReferenceConfigurator($recovery['outbox_connection']), new ReferenceConfigurator(RecoveryDeliveryCipher::class), $recovery['outbox_source']]);
             $services->set(RecoveryService::class)
-                ->args([new ReferenceConfigurator($recovery['handler']), new ReferenceConfigurator(ResetPasswordHelperInterface::class), new ReferenceConfigurator(PasswordPolicy::class), new ReferenceConfigurator('validator'), new ReferenceConfigurator(PasswordActivityRecorder::class)]);
+                ->args([new ReferenceConfigurator($recovery['handler']), new ReferenceConfigurator(ResetPasswordHelperInterface::class), new ReferenceConfigurator(PasswordPolicy::class), new ReferenceConfigurator('validator'), new ReferenceConfigurator(PasswordActivityRecorder::class), new ReferenceConfigurator(RecoveryOutboxStore::class)]);
             $services->set(RecoveryMailer::class)
                 ->args([new ReferenceConfigurator(RecoverySettings::class), new ReferenceConfigurator($recovery['mailer']), new ReferenceConfigurator('router'), new ReferenceConfigurator('twig'), new ReferenceConfigurator('translator')]);
+            $services->set(RecoveryDeliveryWorker::class)
+                ->args([new ReferenceConfigurator(RecoveryOutboxStore::class), new ReferenceConfigurator(RecoveryDeliveryCipher::class), new ReferenceConfigurator(RecoveryService::class), new ReferenceConfigurator(RecoveryMailer::class), (new ReferenceConfigurator('logger'))->nullOnInvalid()]);
+            $services->set(RecoveryOutboxCommand::class)
+                ->args([new ReferenceConfigurator(RecoveryOutboxSchema::class), new ReferenceConfigurator(RecoveryOutboxStore::class), new ReferenceConfigurator(RecoveryDeliveryWorker::class)])
+                ->tag('console.command');
             $services->set(RecoveryRequestHandler::class)
-                ->args([new ReferenceConfigurator(RecoveryService::class), new ReferenceConfigurator(RecoveryMailer::class), (new ReferenceConfigurator('logger'))->nullOnInvalid()])
+                ->args([new ReferenceConfigurator(RecoveryService::class), (new ReferenceConfigurator('logger'))->nullOnInvalid()])
                 ->tag('messenger.message_handler');
             $services->set(RecoveryController::class)
                 ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator(RecoverySettings::class), new ReferenceConfigurator(RecoveryService::class), new ReferenceConfigurator(PasswordPolicy::class), new ReferenceConfigurator('form.factory'), new ReferenceConfigurator('security.csrf.token_manager'), new ReferenceConfigurator('security.firewall.map'), new ReferenceConfigurator('security.token_storage'), new ReferenceConfigurator($recovery['request_transport']), new ReferenceConfigurator($recovery['request_limiter']), new ReferenceConfigurator($recovery['completion_limiter']), new ReferenceConfigurator('router'), new ReferenceConfigurator('twig'), (new ReferenceConfigurator('logger'))->nullOnInvalid(), $riskListener])

@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 export APP_SECRET="$(php -r 'echo bin2hex(random_bytes(32));')"
+export NOVORA_RECOVERY_OUTBOX_KEY="$(php -r 'echo base64_encode(random_bytes(32));')"
 export DEMO_PASSWORD="$(php -r 'echo bin2hex(random_bytes(16));')"
 
 # CI and manual checks must use a fresh, disposable checkout; never reset existing data.
@@ -12,6 +13,8 @@ if [[ -e var/demo.sqlite || -e var/activity.sqlite ]]; then
 fi
 php bin/console demo:seed --no-interaction
 php bin/console messenger:setup-transports --no-interaction
+php bin/console novora:recovery:outbox install --no-interaction
+php bin/console novora:recovery:outbox install --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:activity:maintenance install --no-interaction
 php bin/console novora:sessions:maintenance install --no-interaction
@@ -377,12 +380,30 @@ grep -q 'If the account is eligible' "$work/recovery-check.html"
 [[ ! -d var/mailbox ]]
 php -r '$db=new PDO("sqlite:var/demo.sqlite"); if((int)$db->query("SELECT COUNT(*) FROM demo_reset_requests")->fetchColumn()!==0) exit(1); if((int)$db->query("SELECT COUNT(*) FROM messenger_messages")->fetchColumn()!==4) exit(1);'
 php bin/console messenger:consume novora_recovery --limit=4 --time-limit=15 --no-interaction
+[[ ! -d var/mailbox ]]
+# The token and encrypted outbox payload must already be committed. Receipts
+# for throttled or unknown/protected accounts carry no address or token.
+sealed_before="$(php -r '$db=new PDO("sqlite:var/demo.sqlite"); if((int)$db->query("SELECT COUNT(*) FROM demo_reset_requests")->fetchColumn()!==1 || (int)$db->query("SELECT COUNT(*) FROM novora_uc_recovery_outbox")->fetchColumn()!==4)exit(1); $rows=$db->query("SELECT payload FROM novora_uc_recovery_outbox WHERE payload IS NOT NULL")->fetchAll(PDO::FETCH_COLUMN); if(count($rows)!==1 || str_contains($rows[0],"@example.test"))exit(1); echo $rows[0];')"
+if NOVORA_DEMO_FAIL_MAIL=1 php bin/console novora:recovery:outbox deliver --no-interaction; then
+    echo "Expected the synthetic mail transport failure." >&2
+    exit 1
+fi
+[[ ! -d var/mailbox ]]
+sealed_after="$(php -r '$db=new PDO("sqlite:var/demo.sqlite"); if((int)$db->query("SELECT COUNT(*) FROM demo_reset_requests")->fetchColumn()!==1)exit(1); $row=$db->query("SELECT payload, attempts FROM novora_uc_recovery_outbox WHERE payload IS NOT NULL")->fetch(PDO::FETCH_ASSOC); if(!$row || (int)$row["attempts"]!==1)exit(1); echo $row["payload"];')"
+[[ "$sealed_before" == "$sealed_after" ]]
+# Advance the fixture's retry schedule without waiting or changing the clock.
+php -r '$db=new PDO("sqlite:var/demo.sqlite"); if($db->exec("UPDATE novora_uc_recovery_outbox SET available_at=0 WHERE payload IS NOT NULL")!==1)exit(1);'
+php bin/console novora:recovery:outbox deliver --no-interaction
 [[ "$(find var/mailbox -type f | wc -l)" -eq 1 ]]
+php -r '$db=new PDO("sqlite:var/demo.sqlite"); if((int)$db->query("SELECT COUNT(*) FROM demo_reset_requests")->fetchColumn()!==1 || (int)$db->query("SELECT COUNT(*) FROM novora_uc_recovery_outbox WHERE payload IS NOT NULL")->fetchColumn()!==0)exit(1);'
 first_message="$(find var/mailbox -type f -print -quit)"
 mail_token() {
     php -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); if($m["to"]!=="viewer@example.test" || !preg_match("~https://demo\.example\.test/reset-password/verify\?token=([A-Za-z0-9]{40})~",$m["text"],$matches) || !str_contains($m["html"],$matches[0])) exit(1); echo $matches[1];' "$1"
 }
 first_token="$(mail_token "$first_message")"
+# Verify the delivered link is precisely the one committed before the failure.
+NOVORA_TEST_TOKEN="$first_token" NOVORA_TEST_SEALED="$sealed_before" php -r '$raw=base64_decode(getenv("NOVORA_TEST_SEALED"),true); $key=base64_decode(getenv("NOVORA_RECOVERY_OUTBOX_KEY"),true); $nonce=substr($raw,0,SODIUM_CRYPTO_SECRETBOX_NONCEBYTES); $data=json_decode(sodium_crypto_secretbox_open(substr($raw,SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),$nonce,$key),true,512,JSON_THROW_ON_ERROR); if($data["token"]!==getenv("NOVORA_TEST_TOKEN") || $data["email"]!=="viewer@example.test")exit(1);'
+unset sealed_before sealed_after
 NOVORA_TEST_TOKEN="$first_token" php -r '$db=new PDO("sqlite:var/demo.sqlite"); $rows=$db->query("SELECT * FROM demo_reset_requests")->fetchAll(PDO::FETCH_ASSOC); if(count($rows)!==1 || str_contains(json_encode($rows),getenv("NOVORA_TEST_TOKEN"))) exit(1);'
 verify_token() {
     local token="$1" jar="$2"
@@ -420,6 +441,7 @@ submit_reset() {
 [[ "$(submit_reset "$work/expired.cookies" "$expired_csrf" "$reset_password" "$reset_password")" == 400 ]]
 [[ "$(request_reset "$recovery_token" viewer@example.test)" == 303 ]]
 php bin/console messenger:consume novora_recovery --limit=1 --time-limit=15 --no-interaction
+php bin/console novora:recovery:outbox deliver --no-interaction
 [[ "$(find var/mailbox -type f | wc -l)" -eq 2 ]]
 second_message="$(find var/mailbox -type f ! -path "$first_message" -print -quit)"
 second_token="$(mail_token "$second_message")"
@@ -461,6 +483,7 @@ for attempt in $(seq 1 6); do
 done
 [[ "$(request_reset "$recovery_token" final@example.test)" == 429 ]]
 php bin/console messenger:consume novora_recovery --limit=6 --time-limit=15 --no-interaction
+php bin/console novora:recovery:outbox deliver --no-interaction
 [[ "$(find var/mailbox -type f | wc -l)" -eq 2 ]]
 rm -- "$first_message" "$second_message"
 echo "Checking managed browser sessions and enforcement across independent cookies."

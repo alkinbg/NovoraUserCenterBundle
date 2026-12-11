@@ -88,6 +88,9 @@ novora_user_center:
 | recovery.login_route | Trusted local login route after success |
 | recovery.locale | Email translation locale (default en) |
 | recovery.request_transport | Explicit durable asynchronous Messenger transport service |
+| recovery.outbox_connection | Exact same DBAL connection service used for host token/password transactions |
+| recovery.outbox_source | Unique non-empty source namespace (lowercase letters, digits, dot, underscore, hyphen; maximum 64 characters) |
+| recovery.outbox_key | Dedicated base64-encoded random 32-byte encryption key from a secret store; never share with other sources |
 | recovery.request_limiter | Required limiter service for requests |
 | recovery.completion_limiter | Required limiter service for token handling |
 | recovery.mailer | MailerInterface service ID (default mailer) |

@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Novora\UserCenterBundle\Tests;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
+use Novora\UserCenterBundle\Password\PasswordPolicy;
+use Novora\UserCenterBundle\Recovery\RecoveryAccountHandlerInterface;
+use Novora\UserCenterBundle\Recovery\RecoveryDelivery;
+use Novora\UserCenterBundle\Recovery\RecoveryDeliveryCipher;
+use Novora\UserCenterBundle\Recovery\RecoveryDeliveryWorker;
+use Novora\UserCenterBundle\Recovery\RecoveryMailer;
+use Novora\UserCenterBundle\Recovery\RecoveryOutboxSchema;
+use Novora\UserCenterBundle\Recovery\RecoveryOutboxStore;
+use Novora\UserCenterBundle\Recovery\RecoveryRecipient;
+use Novora\UserCenterBundle\Recovery\RecoveryRequest;
+use Novora\UserCenterBundle\Recovery\RecoveryService;
+use Novora\UserCenterBundle\Recovery\RecoverySettings;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Mailer\Mailer;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\Transport;
+use Symfony\Component\Mime\Email;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Validator\Validation;
+use Symfony\Contracts\Translation\TranslatorInterface;
+use SymfonyCasts\Bundle\ResetPassword\Exception\InvalidResetPasswordTokenException;
+use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
+use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+
+final class RecoveryOutboxTest extends TestCase
+{
+    private const string TOKEN = 'abcdefghijklmnopqrstABCDEFGHIJKLMNOPQRST';
+    private const string REQUEST = '0123456789abcdef0123456789abcdef';
+    private Connection $connection;
+    private RecoveryDeliveryCipher $cipher;
+    private RecoveryOutboxStore $outbox;
+    private int $now;
+
+    protected function setUp(): void
+    {
+        $this->now = time();
+        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        (new RecoveryOutboxSchema($this->connection))->install();
+        $this->cipher = new RecoveryDeliveryCipher(base64_encode(str_repeat('k', 32)), 'fixture');
+        $this->outbox = new RecoveryOutboxStore($this->connection, $this->cipher, 'fixture');
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->connection->isTransactionActive()) {
+            $this->connection->rollBack();
+        }
+        $this->connection->close();
+    }
+
+    public function testAuthenticatedEncryptionBindsSourceAndRequest(): void
+    {
+        $sealed = $this->cipher->seal(self::REQUEST, $this->delivery());
+        self::assertStringNotContainsString(self::TOKEN, $sealed);
+        self::assertStringNotContainsString('verified@example.test', $sealed);
+        self::assertSame(self::TOKEN, $this->cipher->open(self::REQUEST, $sealed)?->token);
+        self::assertSame('verified@example.test', $this->cipher->open(self::REQUEST, $sealed)?->email);
+        self::assertNotSame($sealed, $this->cipher->seal(self::REQUEST, $this->delivery()));
+        self::assertNull($this->cipher->open(str_repeat('a', 32), $sealed));
+        self::assertNull((new RecoveryDeliveryCipher(base64_encode(str_repeat('k', 32)), 'other'))->open(self::REQUEST, $sealed));
+        self::assertNull((new RecoveryDeliveryCipher(base64_encode(str_repeat('x', 32)), 'fixture'))->open(self::REQUEST, $sealed));
+        $bytes = base64_decode($sealed, true);
+        self::assertIsString($bytes);
+        $bytes[30] = chr(ord($bytes[30]) ^ 1);
+        self::assertNull($this->cipher->open(self::REQUEST, base64_encode($bytes)));
+    }
+
+    public function testIssuanceCannotUseAnIndependentConnection(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->outbox->record(self::REQUEST, $this->delivery(), $this->now + 3600, $this->now);
+    }
+
+    public function testTokenAndOutboxRollbackTogether(): void
+    {
+        $this->connection->executeStatement('CREATE TABLE fixture_tokens (id INTEGER PRIMARY KEY)');
+        $this->connection->beginTransaction();
+        $this->connection->insert('fixture_tokens', ['id' => 1]);
+        $this->outbox->record(self::REQUEST, $this->delivery(), $this->now + 3600, $this->now);
+        self::assertTrue($this->outbox->hasReceipt(self::REQUEST));
+        $this->connection->rollBack();
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM fixture_tokens'));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE));
+        self::assertNull($this->outbox->claim($this->now));
+    }
+
+    public function testSeparateConnectionsSeeOnlyCommittedEntriesAndRejectStaleLeases(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'novora-outbox-');
+        self::assertIsString($path);
+        $first = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $path]);
+        $second = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $path]);
+
+        try {
+            (new RecoveryOutboxSchema($first))->install();
+            $one = new RecoveryOutboxStore($first, $this->cipher, 'fixture');
+            $two = new RecoveryOutboxStore($second, $this->cipher, 'fixture');
+            $first->beginTransaction();
+            $one->record(self::REQUEST, $this->delivery(), $this->now + 3600, $this->now);
+            self::assertNull($two->claim($this->now));
+            $first->commit();
+
+            $claim = $two->claim($this->now);
+            self::assertNotNull($claim);
+            self::assertNull($one->claim($this->now));
+            $reclaimed = $one->claim($this->now + RecoveryOutboxStore::LEASE_SECONDS);
+            self::assertNotNull($reclaimed);
+            self::assertSame($claim->sealed, $reclaimed->sealed);
+            self::assertSame(2, $reclaimed->attempts);
+            self::assertFalse($two->complete($claim));
+            self::assertTrue($one->complete($reclaimed));
+            self::assertNull($two->claim($this->now + RecoveryOutboxStore::LEASE_SECONDS));
+            $first->beginTransaction();
+            self::assertTrue($one->hasReceipt(self::REQUEST));
+            $first->commit();
+        } finally {
+            if ($first->isTransactionActive()) {
+                $first->rollBack();
+            }
+            $first->close();
+            $second->close();
+            unlink($path);
+        }
+    }
+
+    public function testRetryIsBoundedAndExpiryClearsCiphertext(): void
+    {
+        $this->record();
+        $now = $this->now;
+        for ($i = 1; $i <= RecoveryOutboxStore::MAX_ATTEMPTS; ++$i) {
+            $claim = $this->outbox->claim($now);
+            self::assertNotNull($claim);
+            self::assertSame($i, $claim->attempts);
+            self::assertTrue($this->outbox->retry($claim, $now));
+            self::assertNull($this->outbox->claim($now));
+            $now += 300;
+        }
+        self::assertNull($this->outbox->claim($now));
+        self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
+        self::assertSame(1, $this->outbox->purge($this->now + 3600));
+
+        $this->record();
+        self::assertNull($this->outbox->claim($this->now + 3600));
+        self::assertSame(1, $this->outbox->purge($this->now + 3600));
+    }
+
+    public function testSeparateDeliveryAttemptsReuseTheSameCommittedToken(): void
+    {
+        $user = new InMemoryUser('viewer', null);
+        $accounts = $this->createStub(RecoveryAccountHandlerInterface::class);
+        $accounts->method('transactional')->willReturnCallback(fn (\Closure $operation): mixed => $this->connection->transactional($operation));
+        $accounts->method('findRecipient')->willReturn(new RecoveryRecipient($user, 'verified@example.test'));
+        $accounts->method('canRecover')->willReturn(true);
+        $accounts->method('verifiedRecoveryAddress')->willReturn('verified@example.test');
+        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens->expects(self::once())->method('generateResetToken')->with($user)->willReturn($this->delivery()->token);
+        $tokens->expects(self::exactly(2))->method('validateTokenAndFetchUser')->with(self::TOKEN)->willReturn($user);
+        $service = $this->service($accounts, $tokens);
+        $request = new RecoveryRequest('viewer', self::REQUEST, $this->now);
+        self::assertNotNull($service->issueRequest($request));
+        self::assertNull($service->issueRequest($request));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE));
+
+        $attempts = 0;
+        $mail = $this->createMock(MailerInterface::class);
+        $mail->expects(self::exactly(2))->method('send')->willReturnCallback(static function (Email $email) use (&$attempts): void {
+            self::assertSame('verified@example.test', $email->getTo()[0]->getAddress());
+            self::assertSame('https://accounts.example.test/reset-password/verify?token='.self::TOKEN, $email->getTextBody());
+            if (1 === ++$attempts) {
+                throw new \RuntimeException('Synthetic transient failure.');
+            }
+        });
+        $first = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer($mail), null);
+        self::assertFalse($first->process($this->now));
+        self::assertNull($first->process($this->now));
+        // Fresh worker instance reads the same persisted ciphertext.
+        $second = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer($mail), null);
+        self::assertTrue($second->process($this->now + 30));
+        self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
+        self::assertNull($service->issueRequest($request));
+        self::assertNull($service->issueRequest(new RecoveryRequest('viewer', str_repeat('b', 32), $this->now - 3601)));
+    }
+
+    public function testRealSmtpTemporaryFailureRetriesCommittedLink(): void
+    {
+        $port = getenv('NOVORA_TEST_SMTP_PORT');
+        $capture = getenv('NOVORA_TEST_SMTP_CAPTURE_DIR');
+        if (false === $port || false === $capture) {
+            self::markTestSkipped('Requires the disposable loopback SMTP fixture.');
+        }
+        self::assertNotFalse(filter_var($port, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]));
+        $user = new InMemoryUser('viewer', null);
+        $accounts = $this->createStub(RecoveryAccountHandlerInterface::class);
+        $accounts->method('transactional')->willReturnCallback(fn (\Closure $operation): mixed => $this->connection->transactional($operation));
+        $accounts->method('findRecipient')->willReturn(new RecoveryRecipient($user, 'verified@example.test'));
+        $accounts->method('canRecover')->willReturn(true);
+        $accounts->method('verifiedRecoveryAddress')->willReturn('verified@example.test');
+        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens->expects(self::once())->method('generateResetToken')->willReturn($this->delivery()->token);
+        $tokens->expects(self::exactly(2))->method('validateTokenAndFetchUser')->with(self::TOKEN)->willReturn($user);
+        $service = $this->service($accounts, $tokens);
+        self::assertNotNull($service->issueRequest(new RecoveryRequest('viewer', self::REQUEST, $this->now)));
+
+        $dsn = 'smtp://127.0.0.1:'.$port;
+        $first = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer(new Mailer(Transport::fromDsn($dsn))), null);
+        self::assertFalse($first->process($this->now));
+        unset($first);
+        $second = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $service, $this->mailer(new Mailer(Transport::fromDsn($dsn))), null);
+        self::assertTrue($second->process($this->now + 30));
+
+        foreach (['attempt-1.eml', 'attempt-2.eml'] as $name) {
+            $message = file_get_contents($capture.'/'.$name);
+            self::assertIsString($message);
+            self::assertStringContainsString('https://accounts.example.test/reset-password/verify?token='.self::TOKEN, quoted_printable_decode($message));
+        }
+        self::assertFileDoesNotExist($capture.'/attempt-3.eml');
+        self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
+    }
+
+    public function testCorruptedPayloadIsDiscardedAndReportedWithoutSending(): void
+    {
+        $this->record();
+        $this->connection->executeStatement('UPDATE '.RecoveryOutboxSchema::TABLE.' SET payload = ?', ['corrupt']);
+        $mail = $this->createMock(MailerInterface::class);
+        $mail->expects(self::never())->method('send');
+        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens->expects(self::never())->method('validateTokenAndFetchUser');
+        $worker = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $this->service($this->createStub(RecoveryAccountHandlerInterface::class), $tokens), $this->mailer($mail), null);
+        self::assertFalse($worker->process($this->now));
+        self::assertNull($this->connection->fetchOne('SELECT payload FROM '.RecoveryOutboxSchema::TABLE));
+    }
+
+    public function testRevokedTokenAndChangedAddressAreNeverMailed(): void
+    {
+        $this->record();
+        $user = new InMemoryUser('viewer', null);
+        $accounts = $this->createStub(RecoveryAccountHandlerInterface::class);
+        $accounts->method('canRecover')->willReturn(true);
+        $accounts->method('verifiedRecoveryAddress')->willReturn('changed@example.test');
+        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens->expects(self::exactly(2))->method('validateTokenAndFetchUser')->willReturnCallback(
+            static function () use ($user): InMemoryUser {
+                static $attempt = 0;
+                if (1 === ++$attempt) {
+                    throw new InvalidResetPasswordTokenException();
+                }
+
+                return $user;
+            },
+        );
+        $mail = $this->createMock(MailerInterface::class);
+        $mail->expects(self::never())->method('send');
+        $worker = new RecoveryDeliveryWorker($this->outbox, $this->cipher, $this->service($accounts, $tokens), $this->mailer($mail), null);
+        self::assertTrue($worker->process($this->now));
+        $this->connection->transactional(function (): void {
+            $this->outbox->record(str_repeat('c', 32), $this->delivery(), $this->now + 3600, $this->now);
+        });
+        self::assertTrue($worker->process($this->now));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE.' WHERE payload IS NOT NULL'));
+    }
+
+    private function record(): void
+    {
+        $this->connection->transactional(function (): void {
+            $this->outbox->record(self::REQUEST, $this->delivery(), $this->now + 3600, $this->now);
+        });
+    }
+
+    private function delivery(): RecoveryDelivery
+    {
+        return new RecoveryDelivery(
+            new RecoveryRecipient(new InMemoryUser('viewer', null), 'verified@example.test'),
+            new ResetPasswordToken(self::TOKEN, new \DateTimeImmutable('@'.($this->now + 3600)), $this->now),
+        );
+    }
+
+    private function service(RecoveryAccountHandlerInterface $accounts, ResetPasswordHelperInterface $tokens): RecoveryService
+    {
+        return new RecoveryService($accounts, $tokens, new PasswordPolicy(), Validation::createValidator(), new PasswordActivityRecorder(null, null, null), $this->outbox);
+    }
+
+    private function mailer(MailerInterface $mail): RecoveryMailer
+    {
+        $urls = $this->createStub(UrlGeneratorInterface::class);
+        $urls->method('generate')->willReturn('/reset-password/verify?token='.self::TOKEN);
+        $twig = new Environment(new ArrayLoader([
+            '@NovoraUserCenter/recovery/email.txt.twig' => '{{ reset_url }}',
+            '@NovoraUserCenter/recovery/email.html.twig' => '{{ reset_url }}',
+        ]));
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturn('Reset your password');
+
+        return new RecoveryMailer(new RecoverySettings('https://accounts.example.test', 'security@example.test', 'app_login'), $mail, $urls, $twig, $translator);
+    }
+}

@@ -51,6 +51,7 @@
     },
     "require-dev": {
         "ext-gd": "*",
+        "ext-sodium": "*",
         "phpunit/phpunit": "^13.5",
         "symfony/cache": "^7.4 || ^8.1",
         "symfony/clock": "^7.4 || ^8.1",
@@ -91,6 +92,7 @@
         "symfony/http-client": "Required by Symfony's optional compromised-password check when the host does not already provide an HTTP client.",
         "ext-gd": "Required only for local avatar upload and normalization (JPEG/PNG).",
         "ext-mbstring": "Required for Unicode search using the default SQLite directory adapter.",
+        "ext-sodium": "Required for authenticated encryption of the optional password recovery outbox.",
         "symfonycasts/reset-password-bundle": "Required only for the optional complete password recovery module (token lifecycle).",
         "symfony/mailer": "Required for the optional recovery email delivery.",
         "symfony/messenger": "Required for the optional asynchronous recovery request processing."

@@ -15,12 +15,15 @@ interface RecoveryAccountHandlerInterface
     /** Resolve an eligible account and its verified, stored recovery address. */
     public function findRecipient(#[\SensitiveParameter] string $identifier): ?RecoveryRecipient;
 
+    /** Return the current verified recovery address for this resolved account, or null. */
+    public function verifiedRecoveryAddress(UserInterface $user): ?string;
+
     /** Refresh and check the actual account, including source, status and recovery eligibility. */
     public function canRecover(UserInterface $user): bool;
 
     /**
      * Serialize recovery operations and other credential/identity writes.
-     * Return only after commit; roll back both token and credential changes on failure.
+     * Return only after commit; roll back token, outbox and credential changes on failure.
      *
      * @template T
      *

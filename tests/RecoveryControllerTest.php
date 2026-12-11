@@ -9,6 +9,7 @@ use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Novora\UserCenterBundle\Recovery\RecoveryAccountHandlerInterface;
 use Novora\UserCenterBundle\Recovery\RecoveryController;
+use Novora\UserCenterBundle\Recovery\RecoveryOutboxWriterInterface;
 use Novora\UserCenterBundle\Recovery\RecoveryRequest;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
@@ -209,6 +210,7 @@ final class RecoveryControllerTest extends TestCase
                 $policy,
                 $validator,
                 new PasswordActivityRecorder(null, null, null),
+                $this->createStub(RecoveryOutboxWriterInterface::class),
             ),
             $policy,
             $forms,

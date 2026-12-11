@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Tests;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
@@ -11,8 +13,10 @@ use Novora\UserCenterBundle\Recovery\RecoveryAccountHandlerInterface;
 use Novora\UserCenterBundle\Recovery\RecoveryController;
 use Novora\UserCenterBundle\Recovery\RecoveryOutboxWriterInterface;
 use Novora\UserCenterBundle\Recovery\RecoveryRequest;
+use Novora\UserCenterBundle\Recovery\RecoveryPersistence;
 use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
+use Novora\UserCenterBundle\Recovery\RecoveryTokenStoreInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security\FirewallConfig;
@@ -39,13 +43,23 @@ use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Validator\Validation;
-use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 final class RecoveryControllerTest extends TestCase
 {
     private const string TOKEN = 'abcdefghijklmnopqrstABCDEFGHIJKLMNOPQRST';
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        $this->connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->connection->close();
+    }
 
     /** @return iterable<string, array{bool, bool, bool, bool}> */
     public static function deniedVisitors(): iterable
@@ -79,7 +93,7 @@ final class RecoveryControllerTest extends TestCase
     {
         $accounts = $this->createMock(RecoveryAccountHandlerInterface::class);
         $accounts->expects(self::never())->method('findRecipient');
-        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens = $this->createMock(RecoveryTokenStoreInterface::class);
         $tokens->expects(self::never())->method('generateResetToken');
         $queue = $this->createMock(SenderInterface::class);
         $queue->expects(self::exactly(2))->method('send')->willReturnCallback(static function (Envelope $envelope): Envelope {
@@ -126,7 +140,7 @@ final class RecoveryControllerTest extends TestCase
 
     public function testVerifyRedirectsWithoutConsumingAndMalformedLinkClearsSession(): void
     {
-        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens = $this->createMock(RecoveryTokenStoreInterface::class);
         $tokens->expects(self::never())->method('validateTokenAndFetchUser');
         $tokens->expects(self::never())->method('removeResetRequest');
         $controller = $this->controller(resetTokens: $tokens);
@@ -145,10 +159,10 @@ final class RecoveryControllerTest extends TestCase
         $user = new InMemoryUser('viewer', null);
         $accounts = $this->createMock(RecoveryAccountHandlerInterface::class);
         $accounts->method('canRecover')->willReturn(true);
-        $accounts->method('transactional')->willReturnCallback(static fn (\Closure $operation): mixed => $operation());
+        $accounts->method('transactional')->willReturnCallback(fn (\Closure $operation): mixed => $this->connection->transactional($operation));
         $password = 'Synthetic-Fixture-Password-5831';
         $accounts->expects(self::once())->method('savePassword')->with($user, $password);
-        $tokens = $this->createMock(ResetPasswordHelperInterface::class);
+        $tokens = $this->createMock(RecoveryTokenStoreInterface::class);
         $tokens->method('validateTokenAndFetchUser')->with(self::TOKEN)->willReturn($user);
         $tokens->expects(self::once())->method('removeResetRequest')->with(self::TOKEN);
         $controller = $this->controller($accounts, $tokens);
@@ -168,7 +182,7 @@ final class RecoveryControllerTest extends TestCase
 
     private function controller(
         ?RecoveryAccountHandlerInterface $accounts = null,
-        ?ResetPasswordHelperInterface $resetTokens = null,
+        ?RecoveryTokenStoreInterface $resetTokens = null,
         ?SenderInterface $queue = null,
         ?TokenStorage $securityTokens = null,
         ?FirewallConfig $firewall = null,
@@ -200,17 +214,19 @@ final class RecoveryControllerTest extends TestCase
             '@NovoraUserCenter/recovery/complete.html.twig' => 'reset form',
         ]));
         $policy = new PasswordPolicy();
+        $accounts ??= $this->createStub(RecoveryAccountHandlerInterface::class);
+        $resetTokens ??= $this->createStub(RecoveryTokenStoreInterface::class);
+        $outbox = $this->createStub(RecoveryOutboxWriterInterface::class);
+        $accounts->method('connection')->willReturn($this->connection);
+        $resetTokens->method('connection')->willReturn($this->connection);
+        $outbox->method('connection')->willReturn($this->connection);
 
         return new RecoveryController(
             new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name']]),
             new RecoverySettings('https://example.test', 'security@example.test', 'app_login'),
             new RecoveryService(
-                $accounts ?? $this->createStub(RecoveryAccountHandlerInterface::class),
-                $resetTokens ?? $this->createStub(ResetPasswordHelperInterface::class),
-                $policy,
-                $validator,
+                new RecoveryPersistence($accounts, $resetTokens, $policy, $validator, $outbox),
                 new PasswordActivityRecorder(null, null, null),
-                $this->createStub(RecoveryOutboxWriterInterface::class),
             ),
             $policy,
             $forms,

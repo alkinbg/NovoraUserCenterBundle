@@ -9,6 +9,7 @@ use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
+use SymfonyCasts\Bundle\ResetPassword\Exception\TooManyPasswordRequestsException;
 
 /** @internal Owns the entire recovery write boundary. */
 final readonly class RecoveryPersistence
@@ -41,7 +42,7 @@ final readonly class RecoveryPersistence
                 $known = $recipient->user;
                 try {
                     $delivery = new RecoveryDelivery($recipient, $this->tokens->generateResetToken($recipient->user));
-                } catch (ResetPasswordExceptionInterface) {
+                } catch (TooManyPasswordRequestsException) {
                     // Account-level throttling is not an HTTP signal.
                 }
             }

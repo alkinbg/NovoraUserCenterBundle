@@ -354,7 +354,7 @@ final class ServiceRegistration
             $services->set(SymfonyCastsRecoveryTokenStore::class)
                 ->args([new ReferenceConfigurator($recovery['token_repository']), '%kernel.secret%', $recovery['token_lifetime'], $recovery['token_throttle']]);
             $services->set(RecoveryPersistence::class)
-                ->args([new ReferenceConfigurator($recovery['handler']), new ReferenceConfigurator(SymfonyCastsRecoveryTokenStore::class), new ReferenceConfigurator(RecoveryOutboxStore::class), new ReferenceConfigurator(PasswordPolicy::class), new ReferenceConfigurator('validator')]);
+                ->args([new ReferenceConfigurator($recovery['handler']), new ReferenceConfigurator(SymfonyCastsRecoveryTokenStore::class), new ReferenceConfigurator(PasswordPolicy::class), new ReferenceConfigurator('validator'), new ReferenceConfigurator(RecoveryOutboxStore::class)]);
             $services->set(RecoveryService::class)
                 ->args([new ReferenceConfigurator(RecoveryPersistence::class), new ReferenceConfigurator(PasswordActivityRecorder::class)]);
             $services->set(RecoveryMailer::class)

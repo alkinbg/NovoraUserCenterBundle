@@ -1,0 +1,134 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Novora\UserCenterBundle\Recovery;
+
+use Doctrine\DBAL\Connection;
+use Novora\UserCenterBundle\Password\PasswordPolicy;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
+
+/** @internal Owns the entire recovery write boundary. */
+final readonly class RecoveryPersistence
+{
+    public function __construct(
+        private RecoveryAccountHandlerInterface $accounts,
+        private RecoveryTokenStoreInterface $tokens,
+        private PasswordPolicy $policy,
+        private ValidatorInterface $validator,
+        private RecoveryOutboxWriterInterface $outbox,
+    ) {
+        $this->connection();
+    }
+
+    public function issueRequest(#[\SensitiveParameter] RecoveryRequest $request): RecoveryIssuance
+    {
+        $now = time();
+        if (!$request->isCurrent($now)) {
+            return new RecoveryIssuance(null, null);
+        }
+
+        return $this->transactional(function () use ($request, $now): RecoveryIssuance {
+            if ($this->outbox->hasReceipt($request->id)) {
+                return new RecoveryIssuance(null, null);
+            }
+            $recipient = $this->accounts->findRecipient($request->identifier);
+            $known = null;
+            $delivery = null;
+            if (null !== $recipient && $this->accounts->canRecover($recipient->user)) {
+                $known = $recipient->user;
+                try {
+                    $delivery = new RecoveryDelivery($recipient, $this->tokens->generateResetToken($recipient->user));
+                } catch (ResetPasswordExceptionInterface) {
+                    // Account-level throttling is not an HTTP signal.
+                }
+            }
+
+            // Even a no-delivery outcome receives an opaque, short-lived
+            // receipt. Redelivering the issuance message must not mint a token.
+            $this->outbox->record($request->id, $delivery, $request->requestedAt + RecoveryRequest::MAX_AGE, $now);
+
+            return new RecoveryIssuance($known, $delivery);
+        });
+    }
+
+    public function verifiedRecoveryAddress(UserInterface $user): ?string
+    {
+        return $this->accounts->verifiedRecoveryAddress($user);
+    }
+
+    public function resolve(#[\SensitiveParameter] string $token): ?UserInterface
+    {
+        if (!preg_match('/\A[A-Za-z0-9]{40}\z/', $token)) {
+            return null;
+        }
+
+        try {
+            $user = $this->tokens->validateTokenAndFetchUser($token);
+        } catch (ResetPasswordExceptionInterface) {
+            return null;
+        }
+
+        return $user instanceof UserInterface && $this->accounts->canRecover($user) ? $user : null;
+    }
+
+    public function complete(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): ?UserInterface
+    {
+        return $this->transactional(function () use ($token, $password): ?UserInterface {
+            $user = $this->resolve($token);
+            if (null === $user || count($this->validator->validate($password, $this->policy->constraints($user))) > 0) {
+                return null;
+            }
+            // Validate and consume while holding the same write serialization
+            // boundary as the new password. Never commit one without the other.
+            $this->tokens->removeResetRequest($token);
+            $this->accounts->savePassword($user, $password);
+
+            return $user;
+        });
+    }
+
+    private function connection(): Connection
+    {
+        $connection = $this->accounts->connection();
+        if ($connection !== $this->tokens->connection() || $connection !== $this->outbox->connection()) {
+            throw new \LogicException('Recovery accounts, token repository and outbox must share the exact same DBAL connection.');
+        }
+
+        return $connection;
+    }
+
+    /**
+     * @template T
+     *
+     * @param \Closure(): T $operation
+     *
+     * @return T
+     */
+    private function transactional(\Closure $operation): mixed
+    {
+        $connection = $this->connection();
+        if ($connection->isTransactionActive()) {
+            throw new \LogicException('Recovery must own the outermost transaction.');
+        }
+
+        $result = $this->accounts->transactional(function () use ($connection, $operation): mixed {
+            if (1 !== $connection->getTransactionNestingLevel()) {
+                throw new \LogicException('The host must open the recovery transaction on the configured connection.');
+            }
+            $result = $operation();
+            if (1 !== $connection->getTransactionNestingLevel()) {
+                throw new \LogicException('The recovery transaction boundary changed during the write.');
+            }
+
+            return $result;
+        });
+        if ($connection->isTransactionActive()) {
+            throw new \LogicException('The host must commit the recovery transaction before returning.');
+        }
+
+        return $result;
+    }
+}

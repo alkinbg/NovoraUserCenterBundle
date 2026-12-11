@@ -29,3 +29,5 @@ Tests reuse the existing regression suite where possible. SQLite-specific full U
 The fixture requires an explicit disposable-database opt-in for server tests, fixed loopback connection parameters, an empty dedicated database and a restricted list of fixture-owned tables for teardown. Never point it at real account data. Only a disposable database's encoding/collation is configured by the preflight. There is no production migration.
 
 Run the existing normal PHPUnit suite for SQLite and consult the [database workflow](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml) for all six server jobs. A passing run verifies the listed store and ORM scenarios, not every host-specific HTTP integration on every engine. The installed demo remains SQLite-based. Full host authorization, concurrency, performance and deployment verification are separate release gates.
+
+The subsequent [concurrency and performance checks](concurrency-performance.md) run in every server database matrix job. They verify the specified independent-process scenarios and record query count, memory and timing observations on synthetic data.

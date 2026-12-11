@@ -1,0 +1,33 @@
+# Concurrency & performance — phase 20
+
+## Reproducible checks
+
+Run the [Database compatibility workflow](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/database-compatibility.yml). The six MySQL 8.4 / MariaDB 11.4 / PostgreSQL 18 jobs (DBAL 3.10 and 4.x) use independent PHP processes and a start barrier; the fixture database is disposable, loopback-only, empty at setup, and explicitly opted in. Eight children establish their own connections before each contested operation. They have a bounded timeout, are terminated on failure, and report only synthetic scenario state. The first four scenarios repeat for three fresh rounds.
+
+| Scenario | Required invariant |
+| --- | --- |
+| First presence write and competing timestamps | One row; the largest fixture timestamp survives. |
+| Concurrent identical risk findings | One alert and one successful insertion. |
+| Session end versus touch of a previously active record | Revocation survives; subsequent lookup fails even after purge. |
+| Competing outbox claims | One lease winner per due receipt, one attempt; expiry allows another lease to claim it. |
+| Mixed recovery request IDs and duplicate issuance messages | One real ORM token, one deliverable encrypted payload, one receipt per distinct request. |
+| Concurrent redemption | Exactly one successful credential change, its password remains stored, the token is consumed. |
+
+The recovery fixture implements the host's required serialization contract with a row lock on the single synthetic account, before resolving current token/account state. This is not a generic locking policy for hosts with arbitrary identity stores. Other hosts must serialize password and identity writes with recovery and lifecycle changes using their own verified transaction boundary. These tests are bounded races, not a proof over all possible interleavings. Revocation does not cancel requests that already passed authorization. The recovery worker now checks the result of outbox completion: a reclaimed lease cannot be reported as a committed acknowledgement. Ambiguous SMTP outcomes may resend the same link; no exactly-once delivery guarantee.
+
+## Directory workload
+
+The normal SQLite test uses 10,000 synthetic accounts; each server job uses 100,000. Fixture inserts are outside the measured interval. Twenty samples per scenario are taken after a warm-up: first page, deepest page, literal substring search and descending email sort with status filtering. Each page contains 100 records. The test measures actual executed statements via DBAL logging middleware without storing queries or parameter values. It includes the single batched activity presence read, verifies totals and identities, checks the ORM UnitOfWork remains empty and enforces a 16 MiB incremental PHP-memory ceiling. Exact ID lookup must execute one statement; every nonempty page plus presence must execute three.
+
+The NOVORA_PERF lines in CI report median and p95 elapsed milliseconds and incremental PHP peak memory. Timing is observational, not a portable latency SLA or a hard timing threshold on shared runners. The fixture has only the default account primary key: real hosts should inspect EXPLAIN plans and index their own sorting/status fields as appropriate. Leading-wildcard case-insensitive search and exact counts may scan large tables, and deep offset pagination has a growing database cost. Use a host-specific directory adapter with appropriate indexes/search/pagination strategy if the measured workload requires it.
+
+These are service/ORM measurements, not end-to-end HTTP throughput or full production load tests. They exclude browser rendering, network RTT, password hashing at production cost, optional avatar/provider I/O, host voters and arbitrary integrations. History actor visibility remains bounded by the configured history limit but can require one scoped lookup per unique actor. Full lifecycle races, multi-node session handlers, provider latency, large retention datasets, and production resource sizing require separate host-specific validation. No runtime dependency or database schema change is introduced.
+
+To reproduce the fixture checks on a disposable service configured as in the workflow:
+
+```bash
+NOVORA_TEST_DATABASE=mysql NOVORA_DISPOSABLE_DATABASE=1 vendor/bin/phpunit --filter DirectoryPerformanceTest
+NOVORA_TEST_DATABASE=mysql NOVORA_DISPOSABLE_DATABASE=1 php tests/database-concurrency.php
+```
+
+Never use a production database for these commands.

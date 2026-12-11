@@ -61,7 +61,7 @@ Choose an unused prefix inside the application's authenticated firewall. Preserv
 
 ## Step 5: verify and open the directory
 
-Enable Twig, the translator and asset support in the host's existing framework configuration. Then run:
+Enable Twig, the translator and asset support in the host's existing framework configuration. Retain the application's own default locale and existing fallbacks, adding en as the final fallback if it is not already present. See [Internationalization](Internationalization.md). Then run:
 
 ```bash
 php bin/console assets:install public

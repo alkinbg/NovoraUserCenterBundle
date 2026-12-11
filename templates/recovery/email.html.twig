@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="{{ locale }}">
+<html lang="{{ locale|replace({'_': '-'}) }}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ 'recovery.email.subject'|trans({}, 'NovoraUserCenter', locale) }}</title></head>
 <body style="margin:0;padding:24px;background:#f4f6fa;font-family:Arial,sans-serif;color:#17233c;">
     <div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dfe4ec;border-radius:12px;padding:32px;">
-        <p style="font-size:12px;letter-spacing:1.5px;color:#667085;">ACCOUNT SECURITY</p>
+        <p style="font-size:12px;letter-spacing:1.5px;color:#667085;">{{ 'recovery.email.eyebrow'|trans({}, 'NovoraUserCenter', locale) }}</p>
         <h1 style="font-size:24px;margin:0 0 16px;">{{ 'recovery.email.subject'|trans({}, 'NovoraUserCenter', locale) }}</h1>
         <p>{{ 'recovery.email.intro'|trans({}, 'NovoraUserCenter', locale) }}</p>
         <p style="margin:24px 0;"><a href="{{ reset_url }}" style="display:inline-block;background:#2458d4;color:#fff;text-decoration:none;padding:12px 20px;border-radius:6px;">{{ 'recovery.complete.title'|trans({}, 'NovoraUserCenter', locale) }}</a></p>

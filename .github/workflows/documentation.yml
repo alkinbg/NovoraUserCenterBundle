@@ -20,6 +20,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tests/documentation.py
+      - run: python3 tests/internationalization.py
 
   existing-host:
     name: Existing YAML host (${{ matrix.symfony }})

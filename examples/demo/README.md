@@ -2,6 +2,8 @@
 
 This is a separate Symfony application that installs the bundle from the surrounding checkout using a Composer path repository. It demonstrates real form authentication, an existing Doctrine user model, a customized layout and synthetic SQLite data. It requires PHP 8.4+, Composer 2, GD and PDO SQLite. It is not a production deployment template.
 
+The demo starts in English by default. Bulgarian is available for localization testing by setting NOVORA_DEMO_LOCALE=bg before first container compilation in a fresh disposable checkout. For public screenshots use the English configuration. See the [English showcase](../../docs/screenshots.md) and [internationalization guide](../../docs/wiki/Internationalization.md).
+
 ## Run locally
 
 From the repository root:

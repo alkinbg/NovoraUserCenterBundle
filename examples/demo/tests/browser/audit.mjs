@@ -141,6 +141,21 @@ async function keyboardDirectory(page, profile) {
     const linkNames = await table.locator('a[aria-label]').evaluateAll(links => links.map(link => link.getAttribute('aria-label')));
     assert.equal(linkNames.length, 12);
     assert.equal(new Set(linkNames).size, linkNames.length, 'Row action names must be distinct.');
+    const readable = await table.locator('tbody tr').first().evaluate(row => {
+        const name = row.querySelector('.uc-person');
+        const action = row.querySelector('.uc-action-cell .uc-button');
+        return { nameWidth: name.getBoundingClientRect().width, actionHeight: action.getBoundingClientRect().height, rowHeight: row.getBoundingClientRect().height };
+    });
+    check(readable.nameWidth >= 144 && readable.actionHeight <= 56 && readable.rowHeight <= 150, 'Directory row was squeezed or made unreadably tall: ' + JSON.stringify(readable));
+    const details = table.locator('details.uc-table-details').first();
+    assert.equal(await details.getAttribute('open'), null, 'Large lists should start compact.');
+    await details.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    check(await details.evaluate(el => el.open), 'Large lists must expand using the keyboard.');
+    check(await details.locator('.uc-tag').count() > 4, 'All configured list values remain available.');
+    await page.keyboard.press('Enter');
+    check(!(await details.evaluate(el => el.open)), 'The list disclosure must close using the keyboard.');
+    await table.evaluate(el => { el.scrollLeft = 0; });
     if (profile.width < 600) {
         check(await table.evaluate(el => el.scrollWidth > el.clientWidth), 'Wide table should scroll within its region.');
         await table.focus();

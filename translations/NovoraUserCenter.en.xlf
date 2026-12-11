@@ -184,6 +184,7 @@
       <trans-unit id="directory.scroll_hint"><source>directory.scroll_hint</source><target>Scroll the table horizontally to see all columns.</target></trans-unit>
       <trans-unit id="directory.view_account"><source>directory.view_account</source><target>View account %id%</target></trans-unit>
       <trans-unit id="sessions.revoke_named"><source>sessions.revoke_named</source><target>Revoke session %number%: %client%</target></trans-unit>
+      <trans-unit id="directory.list_items"><source>directory.list_items</source><target>Show %count% items</target></trans-unit>
     </body>
   </file>
 </xliff>

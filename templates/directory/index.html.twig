@@ -61,7 +61,7 @@
                     <table class="uc-table">
                         <thead><tr>
                             {% for column in configuration.columns %}
-                                <th scope="col"{% if query.sort == column.key %} aria-sort="{{ query.direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
+                                <th scope="col" class="uc-column-{{ column.type }}"{% if query.sort == column.key %} aria-sort="{{ query.direction == 'asc' ? 'ascending' : 'descending' }}"{% endif %}>
                                     {% if column.sortable %}
                                         <a class="uc-sort" href="{{ path('novora_user_center_index', params|merge({sort: column.key, direction: query.sort == column.key and query.direction == 'asc' ? 'desc' : 'asc', page: 1})) }}">
                                             {{ column.label|trans }} <span aria-hidden="true">{{ query.sort == column.key ? (query.direction == 'asc' ? '↑' : '↓') : '↕' }}</span>
@@ -79,14 +79,14 @@
                         {% for record in page.items %}
                             <tr>
                                 {% for column in configuration.columns %}
-                                    <td>
+                                    <td class="uc-column-{{ column.type }}">
                                         {% if column.key == avatar_column|default(null) and avatars[record.id] is defined %}
                                             <span class="uc-person">
                                                 {% include '@NovoraUserCenter/avatar/image.html.twig' with {avatar: avatars[record.id]} only %}
-                                                {% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}
+                                                {% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null, compact: true} only %}
                                             </span>
                                         {% else %}
-                                            {% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null} only %}
+                                            {% include column.template ?? '@NovoraUserCenter/directory/cell.html.twig' with {column: column, value: record.values[column.key] ?? null, compact: true} only %}
                                         {% endif %}
                                     </td>
                                 {% endfor %}

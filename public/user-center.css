@@ -197,3 +197,19 @@
 .uc-form .uc-delete-confirm input{margin-top:2px;}
 @media (max-width:600px){.uc :where(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){font-size:16px;}.uc-button{min-height:44px;}.uc-small{min-height:36px;}.uc-header{gap:14px;}.uc-field{flex-basis:100%;}.uc-form,.uc-session-list,.uc-sc-panel{min-width:0;}.uc-session-details{flex:1 1 145px;}.uc-profile-heading .uc-avatar-photo{--uc-avatar-size:48px;}.uc-pagination nav{max-width:100%;}.uc-stat{min-width:0;}.uc-form .uc-delete-confirm{min-height:44px;align-items:center;}}
 @media (forced-colors:active){.uc :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline-color:Highlight;}.uc-status,.uc-tag,.uc-avatar,.uc-sc-severity{border:1px solid currentColor;}}
+
+/* Preserve readable columns instead of compressing text into individual letters.
+   The scroll region, not the document, owns the overflow. */
+.uc-table :is(th,td){min-width:7rem;}
+.uc-table .uc-column-text{min-width:11rem;max-width:22rem;}
+.uc-table .uc-column-list{min-width:13rem;max-width:22rem;}
+.uc-table .uc-column-datetime{min-width:10rem;}
+.uc-table td:has(.uc-person){min-width:12rem;}
+.uc-table td:has(.uc-presence){min-width:9rem;}
+.uc-table .uc-person{min-width:9rem;}
+.uc-table .uc-action-cell{min-width:8rem;}
+.uc-table .uc-action-cell .uc-button{white-space:nowrap;overflow-wrap:normal;}
+.uc-table-details{max-width:22rem;}
+.uc-table-details summary{cursor:pointer;color:var(--uc-primary);font-weight:600;min-height:28px;padding-block:4px;text-decoration:underline;text-underline-offset:3px;}
+.uc-table-details summary:focus-visible{outline:2px solid var(--uc-focus);outline-offset:3px;}
+.uc-table-details[open] .uc-tags{margin-top:8px;}

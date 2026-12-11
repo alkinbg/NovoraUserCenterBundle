@@ -6,7 +6,10 @@
 {% elseif column.type == 'datetime' %}
     <time datetime="{{ value|date('c') }}">{{ value|date('Y-m-d H:i') }}</time>
 {% elseif column.type == 'list' %}
+    {% set collapsed = compact|default(false) and value|length > 4 %}
+    {% if collapsed %}<details class="uc-table-details"><summary>{{ 'directory.list_items'|trans({'%count%': value|length}) }}</summary>{% endif %}
     <span class="uc-tags">{% for item in value %}<span class="uc-tag">{{ item }}</span>{% else %}<span class="uc-muted">—</span>{% endfor %}</span>
+    {% if collapsed %}</details>{% endif %}
 {% else %}
     {{ value }}
 {% endif %}

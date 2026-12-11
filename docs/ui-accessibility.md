@@ -7,7 +7,7 @@ The bundle remains server-rendered Twig and scoped, dependency-free CSS. Test-on
 - Descriptive localized document titles and a main landmark in the standalone layout.
 - Contextual row actions and session revoke names for assistive technology; a labeled keyboard-scrollable directory region with a visible hint.
 - Stronger input/button borders, keyboard outlines including textareas, invalid-field styling, inline checkbox labels and wrapped controls. Explicit theme overrides and automatic OS light/dark preferences remain supported.
-- Responsive layout at 390 and 320 CSS pixels, with horizontal scrolling confined to the genuinely two-dimensional directory table. Long values and Bulgarian labels wrap rather than making the entire document scroll horizontally.
+- Responsive layout at 390 and 320 CSS pixels, with horizontal scrolling confined to the genuinely two-dimensional directory table. Typed minimum column widths prevent character-by-character text compression, and lists with more than four entries use a native keyboard-operable disclosure in the directory only. Every list value remains available; profiles and custom cell templates retain their ordinary rendering. Browser checks cover collapsed row size and keyboard expansion.
 - Host layout example includes a keyboard skip link and correctly styled host links. The standalone layout is exercised separately. Host overrideability, routing, CSRF and business logic remain unchanged.
 
 ## Automated acceptance

@@ -1,6 +1,8 @@
 {% extends configuration.layout %}
 {% trans_default_domain 'NovoraUserCenter' %}
 
+{% block title %}{{ ('lifecycle.' ~ operation.value)|trans }}{% endblock %}
+
 {% block body %}
     {% set return_path = record is null ? path('novora_user_center_index') : path('novora_user_center_show', {id: record.id}) %}
     <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">

@@ -1,6 +1,8 @@
 {% extends configuration.layout %}
 {% trans_default_domain 'NovoraUserCenter' %}
 
+{% block title %}{{ 'action.edit_title'|trans }}{% endblock %}
+
 {% block body %}
     <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
         <a class="uc-back" href="{{ path('novora_user_center_show', {id: record.id}) }}">← {{ 'action.cancel'|trans }}</a>

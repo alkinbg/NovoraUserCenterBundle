@@ -1,6 +1,8 @@
 {% extends configuration.layout %}
 {% trans_default_domain 'NovoraUserCenter' %}
 
+{% block title %}{{ (target is null ? 'sessions.own' : 'sessions.title')|trans }}{% endblock %}
+
 {% block body %}
     <section class="uc" data-uc-theme="{{ configuration.theme }}" aria-labelledby="uc-title">
         {% if target is not null %}
@@ -61,7 +63,7 @@
                                 <input type="hidden" name="operation" value="one">
                                 <input type="hidden" name="reference" value="{{ session.reference }}">
                                 <input type="hidden" name="_token" value="{{ entry.token }}">
-                                <button class="uc-button" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m11-8h6v16h-6"/></svg>{{ 'sessions.revoke'|trans }}</button>
+                                <button class="uc-button" type="submit" aria-label="{{ 'sessions.revoke_named'|trans({'%number%': loop.index, '%client%': session.client.browser ~ ' · ' ~ session.client.platform}) }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m11-8h6v16h-6"/></svg>{{ 'sessions.revoke'|trans }}</button>
                             </form>
                         {% endif %}
                     </article>

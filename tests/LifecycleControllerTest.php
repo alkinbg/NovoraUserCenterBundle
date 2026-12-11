@@ -124,16 +124,35 @@ final class LifecycleControllerTest extends TestCase
         self::assertSame('conflict', $response->getContent());
     }
 
-    public function testMappedCommandCannotChangeAuthorizedTargetOrOperation(): void
+    /** @return iterable<string, array{LifecycleOperation, string}> */
+    public static function mismatchedCommands(): iterable
+    {
+        yield 'different target' => [LifecycleOperation::Delete, '3'];
+        yield 'different operation' => [LifecycleOperation::Disable, '2'];
+    }
+
+    #[DataProvider('mismatchedCommands')]
+    public function testMappedCommandCannotChangeAuthorizedTargetOrOperation(LifecycleOperation $operation, string $id): void
     {
         $handler = $this->createMock(UserLifecycleHandlerInterface::class);
         $handler->expects(self::never())->method('execute');
         $forms = $this->createStub(UserLifecycleFormInterface::class);
         $forms->method('createForm')->willReturn($this->validForm());
-        $forms->method('toCommand')->willReturn(new LifecycleTargetCommand(LifecycleOperation::Disable, '3'));
+        $forms->method('toCommand')->willReturn(new LifecycleTargetCommand($operation, $id));
         $this->expectException(\LogicException::class);
 
         $this->controller($handler, $forms, $this->directory(), ['delete'])->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $this->createStub(UrlGeneratorInterface::class));
+    }
+
+    public function testInvalidFormNeverMapsOrExecutesACommand(): void
+    {
+        $handler = $this->createMock(UserLifecycleHandlerInterface::class);
+        $handler->expects(self::never())->method('execute');
+        $forms = $this->createMock(UserLifecycleFormInterface::class);
+        $forms->expects(self::once())->method('createForm')->willReturn($this->validForm(false));
+        $forms->expects(self::never())->method('toCommand');
+
+        self::assertSame(422, $this->controller($handler, $forms, $this->directory(), ['delete'])->manage($this->request('POST', ['confirm_delete' => 'yes']), 'delete', $this->createStub(UrlGeneratorInterface::class))->getStatusCode());
     }
 
     /** @param list<string> $operations */
@@ -182,7 +201,7 @@ final class LifecycleControllerTest extends TestCase
         return $request;
     }
 
-    private function validForm(): FormInterface
+    private function validForm(bool $valid = true): FormInterface
     {
         $config = $this->createStub(FormConfigInterface::class);
         $config->method('getMethod')->willReturn('POST');
@@ -191,7 +210,7 @@ final class LifecycleControllerTest extends TestCase
         $form->method('getName')->willReturn('lifecycle');
         $form->method('getConfig')->willReturn($config);
         $form->method('isSubmitted')->willReturn(true);
-        $form->method('isValid')->willReturn(true);
+        $form->method('isValid')->willReturn($valid);
         $form->method('getExtraData')->willReturn([]);
         $form->method('createView')->willReturn(new FormView());
 

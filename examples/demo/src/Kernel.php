@@ -13,6 +13,7 @@ use Novora\Demo\Account\DemoLifecycleHandler;
 use Novora\Demo\Account\DemoPasswordChangeHandler;
 use Novora\Demo\Account\DemoUserChecker;
 use Novora\Demo\Command\SeedCommand;
+use Novora\Demo\Command\VerifyLifecycleCommand;
 use Novora\Demo\Command\VerifyRecoveryAtomicityCommand;
 use Novora\Demo\Controller\LoginController;
 use Novora\Demo\Entity\DemoAccount;
@@ -253,6 +254,7 @@ final class Kernel extends BaseKernel
         ;
         $services->set(LoginController::class)->tag('controller.service_arguments');
         $services->set(SeedCommand::class);
+        $services->set(VerifyLifecycleCommand::class);
         $services->set(VerifyRecoveryAtomicityCommand::class);
         $services->set(DemoAccountActions::class);
         $services->set(DemoActivityIdentityResolver::class);

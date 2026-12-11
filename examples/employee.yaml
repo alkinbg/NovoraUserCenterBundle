@@ -12,6 +12,7 @@ novora_user_center:
         name:
             field: displayName
             label: Name
+            searchable: true
             sortable: true
         department:
             label: Department

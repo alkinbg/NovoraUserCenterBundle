@@ -5,21 +5,27 @@ declare(strict_types=1);
 namespace Novora\Demo\Recovery;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\Persistence\ManagerRegistry;
 use Novora\Demo\Entity\DemoAccount;
 use Novora\Demo\Entity\DemoResetPasswordRequest;
+use Novora\UserCenterBundle\Recovery\RecoveryTokenRepositoryInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordRequestInterface;
 use SymfonyCasts\Bundle\ResetPassword\Persistence\Repository\ResetPasswordRequestRepositoryTrait;
-use SymfonyCasts\Bundle\ResetPassword\Persistence\ResetPasswordRequestRepositoryInterface;
 
 /** @extends ServiceEntityRepository<DemoResetPasswordRequest> */
-final class DemoResetPasswordRepository extends ServiceEntityRepository implements ResetPasswordRequestRepositoryInterface
+final class DemoResetPasswordRepository extends ServiceEntityRepository implements RecoveryTokenRepositoryInterface
 {
     use ResetPasswordRequestRepositoryTrait;
 
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, DemoResetPasswordRequest::class);
+    }
+
+    public function connection(): Connection
+    {
+        return $this->getEntityManager()->getConnection();
     }
 
     public function createResetPasswordRequest(object $user, \DateTimeInterface $expiresAt, string $selector, #[\SensitiveParameter] string $hashedToken): ResetPasswordRequestInterface

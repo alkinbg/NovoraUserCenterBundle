@@ -42,7 +42,14 @@ final readonly class RecoveryDeliveryWorker
 
             return false;
         }
-        $this->outbox->complete($claim);
+        if (!$this->outbox->complete($claim)) {
+            // Another worker reclaimed the lease (or maintenance cleared it).
+            // SMTP may have accepted the same link, but this attempt cannot
+            // acknowledge the newer lease or report a committed completion.
+            $this->logger?->warning('Novora recovery delivery lease was lost before acknowledgement.');
+
+            return false;
+        }
 
         return true;
     }

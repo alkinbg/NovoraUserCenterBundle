@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Tests\Fixtures;
 
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 
@@ -17,10 +18,10 @@ final readonly class DatabaseFixture
     public string $engine;
 
     /** @param list<string> $tables exact fixture-owned table names, in drop order */
-    public function __construct(private array $tables)
+    public function __construct(private array $tables, ?Configuration $configuration = null)
     {
         $this->engine = getenv('NOVORA_TEST_DATABASE') ?: 'sqlite';
-        $connection = self::connect($this->engine);
+        $connection = self::connect($this->engine, $configuration);
         try {
             if ([] !== $connection->createSchemaManager()->listTableNames()) {
                 throw new \LogicException('Database fixture requires an empty disposable database.');
@@ -67,10 +68,11 @@ final readonly class DatabaseFixture
         }
     }
 
-    private static function connect(string $engine): Connection
+    /** Open an independent connection using only the fixed fixture credentials. */
+    public static function connect(string $engine, ?Configuration $configuration = null): Connection
     {
         if ('sqlite' === $engine) {
-            return DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+            return DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true], $configuration);
         }
         if ('1' !== getenv('NOVORA_DISPOSABLE_DATABASE') || !in_array($engine, ['mysql', 'mariadb', 'postgres'], true)) {
             throw new \LogicException('Explicit disposable database opt-in and a supported fixture engine are required.');
@@ -84,6 +86,6 @@ final readonly class DatabaseFixture
             'user' => 'novora_fixture',
             'password' => 'fixture-only-password',
             'charset' => 'postgres' === $engine ? 'UTF8' : 'utf8mb4',
-        ]);
+        ], $configuration);
     }
 }

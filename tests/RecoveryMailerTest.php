@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mailer\Envelope;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -32,6 +33,19 @@ final class RecoveryMailerTest extends TestCase
         new RecoveryMailer(
             new RecoverySettings('https://accounts.example.test', 'security@example.test', 'app_login'),
             $mailer,
+            $this->createStub(UrlGeneratorInterface::class),
+            new Environment(new ArrayLoader([])),
+            $this->createStub(TranslatorInterface::class),
+        );
+    }
+
+    public function testNullTransportCannotDiscardRecoveryMailSilently(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new RecoveryMailer(
+            new RecoverySettings('https://accounts.example.test', 'security@example.test', 'app_login'),
+            Transport::fromDsn('null://null'),
             $this->createStub(UrlGeneratorInterface::class),
             new Environment(new ArrayLoader([])),
             $this->createStub(TranslatorInterface::class),

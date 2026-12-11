@@ -51,12 +51,12 @@ status() { curl --silent --show-error --output /dev/null --write-out '%{http_cod
 [[ "$(status "$base/bundles/novorausercenter/user-center.css")" == 200 ]]
 
 login() {
-    local email="$1" jar="$2" token agent
+    local email="$1" jar="$2" expected="${3:-302}" token agent
     agent="$(printenv DEMO_AGENT || printf 'NovoraSmoke/1.0')"
     curl --silent --show-error --fail --cookie-jar "$jar" "$base/login" > "$work/login.html"
     token="$(php -r '$dom=new DOMDocument(); @$dom->loadHTML(file_get_contents($argv[1])); $nodes=(new DOMXPath($dom))->query("//input[@name=\"_csrf_token\"]"); if(!$nodes || !$nodes->length){exit(1);} echo $nodes->item(0)->getAttribute("value");' "$work/login.html")"
     [[ -n "$token" ]]
-    [[ "$(status --user-agent "$agent" --cookie "$jar" --cookie-jar "$jar" --data-urlencode "_username=$email" --data-urlencode "_password=$DEMO_PASSWORD" --data-urlencode "_csrf_token=$token" "$base/login")" == 302 ]]
+    [[ "$(status --user-agent "$agent" --cookie "$jar" --cookie-jar "$jar" --data-urlencode "_username=$email" --data-urlencode "_password=$DEMO_PASSWORD" --data-urlencode "_csrf_token=$token" "$base/login")" == "$expected" ]]
 }
 
 # A valid password with an invalid CSRF token must not authenticate.
@@ -67,6 +67,10 @@ curl --silent --show-error --fail --cookie-jar "$work/rejected.cookies" "$base/l
 login viewer@example.test "$work/viewer.cookies"
 [[ "$(status --cookie "$work/viewer.cookies" "$base/admin/users")" == 403 ]]
 [[ "$(status --cookie "$work/viewer.cookies" "$base/admin/users/detail?id=1")" == 403 ]]
+curl --silent --show-error --cookie "$work/viewer.cookies" --dump-header "$work/private-error.headers" --output /dev/null "$base/admin/users/detail?id=1"
+grep -Ei '^Cache-Control:.*no-store' "$work/private-error.headers" >/dev/null
+grep -Ei '^Cache-Control:.*private' "$work/private-error.headers" >/dev/null
+grep -Ei '^Referrer-Policy: no-referrer' "$work/private-error.headers" >/dev/null
 
 login admin@example.test "$work/admin.cookies"
 curl --silent --show-error --fail --cookie "$work/admin.cookies" "$base/admin/users?q=Demo%20Administrator" > "$work/grid.html"
@@ -578,7 +582,15 @@ fi
 # Simulate a registry outage only in the disposable SQLite fixture.
 php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE novora_uc_sessions RENAME TO unavailable_session_fixture");'
 [[ "$(status --cookie "$work/session-a.cookies" "$base/account")" == 503 ]]
+admin_success_count() {
+    php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("SELECT COUNT(*) FROM novora_uc_activity WHERE event_type=? AND subject_key=?"); $s->execute(["login_succeeded",hash("sha256","1")]); echo $s->fetchColumn();'
+}
+before_rejected_login="$(admin_success_count)"
+login admin@example.test "$work/registry-outage.cookies" 503
+[[ "$(admin_success_count)" == "$before_rejected_login" ]]
 php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE unavailable_session_fixture RENAME TO novora_uc_sessions");'
+[[ "$(status --cookie "$work/registry-outage.cookies" "$base/admin/users")" == 302 ]]
+echo "Rejected managed login did not record successful authentication."
 [[ "$(status --cookie "$work/session-a.cookies" "$base/account")" == 200 ]]
 # Expire the one remaining viewer sign-in without changing the application clock.
 php -r '$db=new PDO("sqlite:var/activity.sqlite"); $s=$db->prepare("UPDATE novora_uc_sessions SET last_seen=0 WHERE source=? AND subject_key=? AND revoked_at IS NULL"); $s->execute(["novora-demo",hash("sha256","2")]); if($s->rowCount()!==1) exit(1);'

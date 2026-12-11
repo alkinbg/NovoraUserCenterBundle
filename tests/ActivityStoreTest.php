@@ -11,6 +11,7 @@ use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
 use Novora\UserCenterBundle\Activity\ActivityStore;
 use Novora\UserCenterBundle\Activity\ActivityType;
+use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Directory\UserRecord;
 use PHPUnit\Framework\TestCase;
 
@@ -40,7 +41,7 @@ final class ActivityStoreTest extends TestCase
         $this->store->touch('ABC', 1000);
         $this->store->touch('ABC', 1059);
         $this->store->touch('abc', 1020);
-        $reader = new ActivityReader($this->store, $this->configuration, null);
+        $reader = new ActivityReader($this->store, $this->configuration, $this->createStub(UserDirectoryInterface::class), null);
         $records = [new UserRecord('ABC', []), new UserRecord('abc', []), new UserRecord('unknown', [])];
 
         self::assertSame([
@@ -108,7 +109,7 @@ final class ActivityStoreTest extends TestCase
         $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
 
         try {
-            $reader = new ActivityReader(new ActivityStore($connection, $this->configuration), $this->configuration, null);
+            $reader = new ActivityReader(new ActivityStore($connection, $this->configuration), $this->configuration, $this->createStub(UserDirectoryInterface::class), null);
             self::assertNull($reader->presence([new UserRecord('1', [])], 1000));
             self::assertNull($reader->history('1', 1000));
         } finally {

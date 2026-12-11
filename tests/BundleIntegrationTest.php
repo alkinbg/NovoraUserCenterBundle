@@ -70,6 +70,10 @@ final class BundleIntegrationTest extends TestCase
             $request = Request::create('/admin/user-center/users', 'GET', [], [], [], $server);
             $response = $kernel->handle($request);
             self::assertSame($expectedStatus, $response->getStatusCode());
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            self::assertTrue($response->headers->hasCacheControlDirective('private'));
+            self::assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
+            self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
             if (200 === $expectedStatus) {
                 self::assertStringContainsString('alice@example.test', (string) $response->getContent());
                 self::assertStringNotContainsString('fixture-not-a-real-password', (string) $response->getContent());

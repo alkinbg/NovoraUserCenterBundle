@@ -61,6 +61,7 @@ use Novora\UserCenterBundle\Risk\RiskSchema;
 use Novora\UserCenterBundle\Risk\RiskScope;
 use Novora\UserCenterBundle\Risk\RiskStore;
 use Novora\UserCenterBundle\Risk\ThresholdDetector;
+use Novora\UserCenterBundle\Security\PrivateResponseListener;
 use Novora\UserCenterBundle\SecurityCenter\SecurityCenterAccess;
 use Novora\UserCenterBundle\SecurityCenter\SecurityCenterController;
 use Novora\UserCenterBundle\SecurityCenter\SecurityCenterReader;
@@ -89,6 +90,8 @@ final class ServiceRegistration
     public function register(ServicesConfigurator $services, array $config): void
     {
         $this->registerDirectory($services, $config);
+        $services->set(PrivateResponseListener::class)
+            ->tag('kernel.event_listener', ['event' => KernelEvents::RESPONSE, 'priority' => -256]);
         $this->registerAccountActions($services, $config);
         $activityReader = $this->registerActivity($services, $config['activity']);
         $sessionAdmin = $this->registerSessions($services, $config['sessions'], $activityReader);
@@ -165,7 +168,7 @@ final class ServiceRegistration
                 ->args([$settings->source, $settings->firewalls, $settings->onlineWindow, $settings->writeInterval, $settings->retentionDays, $settings->historyLimit]);
             $services->set(ActivitySchema::class)->args([new ReferenceConfigurator($activity['connection'])]);
             $services->set(ActivityStore::class)->args([new ReferenceConfigurator($activity['connection']), new ReferenceConfigurator(ActivityConfiguration::class)]);
-            $services->set(ActivityReader::class)->args([new ReferenceConfigurator(ActivityStore::class), new ReferenceConfigurator(ActivityConfiguration::class), (new ReferenceConfigurator('logger'))->nullOnInvalid()]);
+            $services->set(ActivityReader::class)->args([new ReferenceConfigurator(ActivityStore::class), new ReferenceConfigurator(ActivityConfiguration::class), new ReferenceConfigurator(UserDirectoryInterface::class), (new ReferenceConfigurator('logger'))->nullOnInvalid()]);
             $services->set(ActivityMaintenanceCommand::class)
                 ->args([new ReferenceConfigurator(ActivitySchema::class), new ReferenceConfigurator(ActivityStore::class)])
                 ->tag('console.command');
@@ -176,7 +179,7 @@ final class ServiceRegistration
             foreach ($settings->firewalls as $firewall) {
                 $dispatcher = 'security.event_dispatcher.'.$firewall;
                 $listener
-                    ->tag('kernel.event_listener', ['event' => LoginSuccessEvent::class, 'method' => 'loginSucceeded', 'dispatcher' => $dispatcher])
+                    ->tag('kernel.event_listener', ['event' => LoginSuccessEvent::class, 'method' => 'loginSucceeded', 'priority' => -128, 'dispatcher' => $dispatcher])
                     ->tag('kernel.event_listener', ['event' => LoginFailureEvent::class, 'method' => 'loginFailed', 'dispatcher' => $dispatcher])
                     ->tag('kernel.event_listener', ['event' => LogoutEvent::class, 'method' => 'logout', 'dispatcher' => $dispatcher]);
             }

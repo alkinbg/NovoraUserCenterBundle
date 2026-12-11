@@ -36,7 +36,9 @@ final readonly class ActivityListener
             if (!$authenticator instanceof InteractiveAuthenticatorInterface || !$authenticator->isInteractive()
                 || !$this->configuration->tracks($event->getFirewallName())
                 || $event->getAuthenticatedToken() instanceof SwitchUserToken
-                || !$this->trust->isFullFledged($event->getAuthenticatedToken())) {
+                || !$this->trust->isFullFledged($event->getAuthenticatedToken())
+                || $event->getAuthenticatedToken() !== $this->tokens->getToken()
+                || ($event->getResponse()?->getStatusCode() ?? 200) >= 400) {
                 return;
             }
             $id = $this->identities->resolve($event->getUser());

@@ -27,8 +27,10 @@ use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\Forms;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
@@ -152,6 +154,19 @@ final class RecoveryControllerTest extends TestCase
 
         $controller->verify($this->request('/reset-password/verify?token=malformed', 'GET', $session));
         self::assertSame(400, $controller->complete($this->request('/reset-password/complete', 'GET', $session))->getStatusCode());
+    }
+
+    public function testVerifyCannotKeepBearerTokenIfSessionMigrationFails(): void
+    {
+        $session = $this->createMock(SessionInterface::class);
+        $session->expects(self::once())->method('remove')->with('_novora_recovery_token');
+        $session->expects(self::once())->method('migrate')->with(true)->willReturn(false);
+        $session->expects(self::never())->method('set');
+        $request = Request::create('/reset-password/verify?token='.self::TOKEN);
+        $request->setSession($session);
+        $this->expectException(ServiceUnavailableHttpException::class);
+
+        $this->controller()->verify($request);
     }
 
     public function testCompleteUsesPolicyThenInvalidatesAnonymousSession(): void

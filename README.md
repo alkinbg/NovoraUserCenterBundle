@@ -116,7 +116,7 @@ php-cs-fixer fix --dry-run --diff
 
 ## Security
 
-See [SECURITY.md](SECURITY.md). Prefer existing Symfony components over new authentication or cryptographic code. Security-sensitive changes must have explicit regression tests. No credentials, real user records, or third-party source files are included in this repository.
+See [SECURITY.md](SECURITY.md) and the [security audit record](docs/security-audit.md). Prefer existing Symfony components over new authentication or cryptographic code. Security-sensitive changes must have explicit regression tests. No credentials, real user records, or third-party source files are included in this repository.
 
 ## License
 

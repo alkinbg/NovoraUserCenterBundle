@@ -10,6 +10,7 @@ const demo = resolve(import.meta.dirname, '../..');
 const output = resolve(demo, '../../build/browser-audit');
 const locale = process.env.NOVORA_DEMO_LOCALE || 'en';
 const theme = process.env.NOVORA_DEMO_THEME || 'auto';
+const standalone = process.env.NOVORA_DEMO_LAYOUT === 'standalone';
 const engine = process.env.NOVORA_BROWSER || 'chromium';
 const password = process.env.DEMO_PASSWORD;
 assert.ok(password && password.length >= 12, 'A synthetic seed password is required.');
@@ -115,10 +116,12 @@ async function login(page, email) {
 async function keyboardDirectory(page, profile) {
     await navigate(page, '/admin/users');
     await page.keyboard.press('Tab');
-    assert.equal(await page.evaluate(() => document.activeElement?.className), 'demo-skip');
-    await page.keyboard.press('Enter');
-    assert.equal(await page.evaluate(() => document.activeElement?.id), 'demo-main');
-    await page.keyboard.press('Tab');
+    if (!standalone) {
+        assert.equal(await page.evaluate(() => document.activeElement?.className), 'demo-skip');
+        await page.keyboard.press('Enter');
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'demo-main');
+        await page.keyboard.press('Tab');
+    }
     const search = page.locator('#uc-search');
     // Move by Tab (not click) until the search field receives focus.
     for (let i = 0; i < 12 && !(await search.evaluate(el => el === document.activeElement)); ++i) {
@@ -173,6 +176,31 @@ async function prepareRecovery(page) {
 }
 
 try {
+    // Keep a real registered viewer session for the target session list.
+    const viewer = await context(profiles[0]);
+    const viewerPage = await viewer.newPage();
+    await login(viewerPage, 'viewer@example.test');
+    await navigate(viewerPage, '/account/avatar');
+    await viewerPage.locator('#uc-avatar-file').setInputFiles(resolve(demo, 'var/fixture-avatar.png'));
+    await Promise.all([
+        viewerPage.waitForResponse(r => r.url().endsWith('/account/avatar') && r.request().method() === 'POST' && r.status() === 303),
+        viewerPage.locator('.uc-avatar-editor button[type=submit]').first().click(),
+    ]);
+    await viewerPage.locator('.uc-avatar-preview').waitFor({ state: 'visible' });
+    // Real failed login attempts populate the risk UI using synthetic data.
+    const rejected = await context(profiles[0]);
+    const rejectedPage = await rejected.newPage();
+    for (let i = 0; i < 3; ++i) {
+        await navigate(rejectedPage, '/login');
+        await rejectedPage.locator('#username').fill('viewer@example.test');
+        await rejectedPage.locator('#password').fill('Synthetic-Wrong-Password');
+        await Promise.all([
+            rejectedPage.waitForResponse(r => r.url().endsWith('/login') && r.request().method() === 'POST'),
+            rejectedPage.locator('form[action="/login"] button[type=submit]').click(),
+        ]);
+        await rejectedPage.locator('.demo-error').waitFor({ state: 'visible' });
+    }
+    await rejected.close();
     for (const profile of profiles) {
         const admin = await context(profile);
         try {
@@ -180,6 +208,15 @@ try {
             await navigate(page, '/login');
             await audit(page, profile, 'login', { bundle: false });
             await login(page, 'admin@example.test');
+            if (profile === profiles[0]) {
+                await navigate(page, '/account/avatar');
+                await page.locator('#uc-avatar-file').setInputFiles(resolve(demo, 'var/fixture-avatar.png'));
+                await Promise.all([
+                    page.waitForResponse(r => r.url().endsWith('/account/avatar') && r.request().method() === 'POST' && r.status() === 303),
+                    page.locator('.uc-avatar-editor button[type=submit]').first().click(),
+                ]);
+                await page.locator('.uc-avatar-preview').waitFor({ state: 'visible' });
+            }
             await keyboardDirectory(page, profile);
             for (const [name, path] of [
                 ['directory', '/admin/users'],
@@ -200,6 +237,15 @@ try {
                 ['account-security', '/admin/security?id=2'],
             ]) {
                 await navigate(page, path);
+                if (name === 'account-sessions') {
+                    check(await page.locator('.uc-session-row').count() >= 1, 'Expected populated target session list.');
+                }
+                if (name === 'avatar') {
+                    check(await page.locator('.uc-avatar-preview').count() === 1, 'Expected populated avatar editor.');
+                }
+                if (name === 'security') {
+                    check(await page.locator('.uc-sc-alert').count() >= 1, 'Expected real synthetic risk alert.');
+                }
                 await audit(page, profile, name);
             }
 
@@ -216,6 +262,7 @@ try {
             await page.locator('.uc-form button[type=submit]').click();
             assert.equal((await result).status(), 422);
             const invalid = page.locator('.uc-form input[aria-invalid=true]');
+            await invalid.first().waitFor({ state: 'visible' });
             check(await invalid.count() > 0, 'Invalid field must expose aria-invalid.');
             for (const input of await invalid.all()) {
                 check(await input.evaluate(el => (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).some(id => document.getElementById(id)?.textContent.trim())), 'Invalid field must reference its error.');
@@ -249,6 +296,7 @@ try {
             await anonymous.close();
         }
     }
+    await viewer.close();
 } catch (error) {
     findings.push(String(error.message).replace(/([?&]token=)[A-Za-z0-9]{40}/g, '$1[redacted]'));
 } finally {

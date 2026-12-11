@@ -23,23 +23,28 @@ jobs:
           - browser: chromium
             locale: en
             theme: auto
+            layout: host
             symfony: '7.4.*'
           - browser: chromium
             locale: bg
             theme: auto
+            layout: host
             symfony: '8.2.*'
           - browser: firefox
             locale: bg
             theme: dark
+            layout: host
             symfony: '8.2.*'
           - browser: firefox
             locale: en
             theme: light
+            layout: standalone
             symfony: '7.4.*'
     env:
       NOVORA_BROWSER: ${{ matrix.browser }}
       NOVORA_DEMO_LOCALE: ${{ matrix.locale }}
       NOVORA_DEMO_THEME: ${{ matrix.theme }}
+      NOVORA_DEMO_LAYOUT: ${{ matrix.layout }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:

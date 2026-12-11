@@ -242,7 +242,7 @@ final class Kernel extends BaseKernel
                 'landing_route' => 'demo_account',
             ]] : []),
             'design' => [
-                'layout' => 'host_layout.html.twig',
+                'layout' => 'standalone' === getenv('NOVORA_DEMO_LAYOUT') ? '@NovoraUserCenter/layout.html.twig' : 'host_layout.html.twig',
                 'theme' => in_array(getenv('NOVORA_DEMO_THEME'), ['light', 'dark'], true) ? getenv('NOVORA_DEMO_THEME') : 'auto',
             ],
         ]);

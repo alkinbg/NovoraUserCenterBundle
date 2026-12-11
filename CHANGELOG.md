@@ -6,6 +6,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Added
 
+- Browser accessibility CI for the installed demos in Chromium and Firefox, including English/Bulgarian, light/dark/auto themes, desktop/mobile layouts, keyboard interactions, axe scans and synthetic screenshots.
+
 - Independent-process concurrency regression scenarios for presence, risk deduplication, session revocation, outbox leases and host-serialized recovery; measured directory projection and presence lookup on 100,000 synthetic accounts in server CI.
 
 - Cross-database compatibility CI for MySQL 8.4, MariaDB 11.4 and PostgreSQL 18 with DBAL 3.10 and 4.x, exercising the real stores and SymfonyCasts ORM recovery persistence.

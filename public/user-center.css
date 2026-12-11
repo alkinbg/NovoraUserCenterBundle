@@ -31,7 +31,7 @@
 .uc-quiet{border-color:transparent;color:var(--uc-muted);}
 .uc-small{min-height:32px;padding:5px 10px;font-size:12px;}
 .uc-button svg{width:16px;height:16px;flex:none;}
-.uc-disabled{opacity:.55;cursor:default;}
+.uc-disabled{color:var(--uc-muted);background:var(--uc-surface-alt);border-color:var(--uc-border);cursor:default;}
 .uc-table-scroll{overflow:auto;max-width:100%;scrollbar-color:var(--uc-control-border) transparent;}
 .uc-table-scroll:focus-visible{outline-offset:-3px;}
 .uc-table-hint{margin:0;padding:0 var(--uc-space) 10px;color:var(--uc-muted);font-size:13px;}

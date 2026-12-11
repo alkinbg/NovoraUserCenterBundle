@@ -23,6 +23,7 @@ The original functional milestones above are implemented in the development snap
 | 21 | UI/UX and accessibility | [Browser workflow](ui-accessibility.md); manual assistive technology and device review remain |
 | 22 | Documentation and developer experience | [Installation and integration checklist](wiki/Integration-Checklist.md), separate [existing-host fixture](../examples/minimal-host/README.md), documentation CI |
 | 23 | Symfony Flex and installation | [Candidate recipe and tested lifecycle](wiki/Flex-Installation.md); public contrib submission remains separate |
+| 23a | Internationalization and global presentation | [English-first catalogue, locale checks and showcase](wiki/Internationalization.md) |
 | 24 | Release 1.0 and Packagist | All release gates, independent real-host validation, maintainer approval, version/tag/publication |
 
 See [verification](verification.md) for recorded results and [maintainer gates](maintainers.md) before publishing. Synthetic CI integrations do not count as external production acceptance.

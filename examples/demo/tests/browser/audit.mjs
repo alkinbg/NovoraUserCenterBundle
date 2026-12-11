@@ -64,6 +64,10 @@ async function audit(page, profile, name, { bundle = true } = {}) {
     assert.equal(await page.locator('main').count(), 1, name + ': main landmark');
     if (bundle) {
         assert.equal(await page.title(), headingText, name + ': meaningful page title');
+        if (locale === 'en') {
+            check(!/[\u0400-\u052f]/u.test(await page.locator('.uc').innerText()), name + ': public English view contains Cyrillic text');
+        }
+        check(!/^(?:directory|action|activity|password|avatar|lifecycle|recovery|sessions|risk|security_center)\.[a-z0-9_.]+$/.test(headingText), name + ': untranslated heading');
         assert.equal(await page.locator('.uc').getAttribute('data-uc-theme'), theme);
         assert.equal(await page.locator('html').getAttribute('lang'), locale);
         const actualTheme = await page.locator('.uc').evaluate(el => getComputedStyle(el).colorScheme);

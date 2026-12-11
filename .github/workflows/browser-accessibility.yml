@@ -83,3 +83,15 @@ jobs:
           path: build/browser-audit/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Upload curated English showcase
+        if: ${{ success() && matrix.browser == 'chromium' && matrix.locale == 'en' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: novora-english-showcase
+          path: |
+            build/browser-audit/desktop-light--directory.png
+            build/browser-audit/desktop-dark--security.png
+            build/browser-audit/mobile-light--profile.png
+            build/browser-audit/narrow-dark--own-sessions.png
+          if-no-files-found: error
+          retention-days: 30

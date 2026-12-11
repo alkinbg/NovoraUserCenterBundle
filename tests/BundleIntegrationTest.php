@@ -134,6 +134,22 @@ final class BundleIntegrationTest extends TestCase
         }
     }
 
+    public function testInstalledBundleCataloguesUseTheHostFallbackConfiguration(): void
+    {
+        $kernel = new TestKernel('test', true);
+
+        try {
+            $kernel->boot();
+            $translator = $kernel->getContainer()->get('translator');
+            self::assertSame('Users', $translator->trans('directory.title', domain: 'NovoraUserCenter', locale: 'en'));
+            self::assertSame('Потребители', $translator->trans('directory.title', domain: 'NovoraUserCenter', locale: 'bg'));
+            self::assertSame('Users', $translator->trans('directory.title', domain: 'NovoraUserCenter', locale: 'de'));
+            self::assertSame('en', $kernel->getContainer()->getParameter('kernel.default_locale'));
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     public function testDedicatedPrefixDoesNotShadowHostRoutes(): void
     {
         $kernel = new TestKernel('test', true);

@@ -8,6 +8,10 @@ Novora UserCenter adds a configurable user administration center to an existing 
 
 Designed and implemented with ChatGPT (OpenAI), for the alkinbg project. **Development snapshot: not yet a stable Packagist release or a production security certification.**
 
+## See it in action
+
+The [English showcase](docs/screenshots.md) explains how to view and reproduce real desktop and mobile screenshots from the installed Symfony demo. Public examples and documentation use English; additional locales are optional and follow the host application.
+
 ## Quick start
 
 Requirements: PHP 8.4 or 8.5, Composer 2, Symfony 7.4 or 8.1+, Doctrine ORM 3, DBAL 3.10+ or 4.x, DoctrineBundle 2.14+ or 3.x, Twig, translation and assets. Symfony 8.0 is not in the supported dependency range. The [compatibility matrix](docs/verification.md) tests Symfony 7.4, 8.1 and 8.2; [database checks](docs/database-compatibility.md) cover SQLite and the specified MariaDB, MySQL and PostgreSQL versions. PHP mbstring is required for SQLite Unicode search.
@@ -91,7 +95,7 @@ Not supplied: administrative password changes, general HTTP anomaly detection, a
 
 [Handbook](docs/wiki/Home.md) · [Integration and production checklist](docs/wiki/Integration-Checklist.md) · [Configuration](docs/wiki/Configuration.md) · [Design and theming](docs/design.md) · [Troubleshooting](docs/wiki/Troubleshooting.md) · [Contributing](CONTRIBUTING.md)
 
-The bundle ships a dependency-free scoped stylesheet, a standalone layout, host template overrides, per-column templates, light/dark/auto themes and English/Bulgarian translations.
+The bundle ships a dependency-free scoped stylesheet, a standalone layout, host template overrides, per-column templates, light/dark/auto themes and English/Bulgarian translations. English is the reference catalogue. The host selects the request locale and should include English in its translator fallback list. See [Internationalization](docs/wiki/Internationalization.md) for configuration, overrides and contributing translations.
 
 ```bash
 composer install
@@ -100,6 +104,7 @@ composer test
 phpstan analyse --no-progress
 php-cs-fixer fix --dry-run --diff
 python3 tests/documentation.py
+python3 tests/internationalization.py
 ```
 
 PHPStan 2 and PHP CS Fixer 3 are standalone development tools, not runtime dependencies. See [verification](docs/verification.md), [database compatibility](docs/database-compatibility.md), [concurrency and performance](docs/concurrency-performance.md) and [UI accessibility](docs/ui-accessibility.md) for the actual test scopes and limitations.

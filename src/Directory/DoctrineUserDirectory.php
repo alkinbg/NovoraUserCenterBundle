@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\Directory;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Doctrine\ORM\Query;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -23,6 +24,7 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
     public function search(DirectoryQuery $query): DirectoryPage
     {
         [$builder, $metadata, $identifier] = $this->createBuilder();
+        $unicodeSearch = false;
         if ('' !== $query->search) {
             $conditions = $builder->expr()->orX();
             foreach ($this->configuration->columns as $column) {
@@ -38,6 +40,7 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
             }
             if ($conditions->count() > 0) {
                 $builder->andWhere($conditions)->setParameter('uc_search', $query->searchPattern());
+                $unicodeSearch = SqliteUnicodeSearch::prepare($builder->getEntityManager()->getConnection());
             }
         }
         if (null !== $query->enabled && null !== $this->configuration->statusColumn) {
@@ -45,7 +48,8 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
             $builder->andWhere('u.'.$column->field.' = :uc_enabled')->setParameter('uc_enabled', $query->enabled, 'boolean');
         }
         $count = clone $builder;
-        $total = (int) $count->select('COUNT(u.'.$identifier.')')->getQuery()->getSingleScalarResult();
+        $count->select('COUNT(u.'.$identifier.')');
+        $total = (int) $this->searchQuery($count, $unicodeSearch)->getSingleScalarResult();
         $page = min($query->page, DirectoryPage::pageCountFor($total, $query->pageSize));
         if (null !== $query->sort) {
             $column = $this->configuration->columns[$query->sort];
@@ -54,10 +58,20 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
         if (null === $query->sort || $this->configuration->columns[$query->sort]->field !== $identifier) {
             $builder->addOrderBy('u.'.$identifier, 'ASC');
         }
-        $rows = $builder->setFirstResult(($page - 1) * $query->pageSize)
-            ->setMaxResults($query->pageSize)->getQuery()->getArrayResult();
+        $builder->setFirstResult(($page - 1) * $query->pageSize)->setMaxResults($query->pageSize);
+        $rows = $this->searchQuery($builder, $unicodeSearch)->getArrayResult();
 
         return new DirectoryPage(array_map($this->record(...), $rows), $total, $page, $query->pageSize);
+    }
+
+    private function searchQuery(QueryBuilder $builder, bool $unicodeSearch): Query
+    {
+        $query = $builder->getQuery();
+        if ($unicodeSearch) {
+            SqliteUnicodeSearch::apply($query);
+        }
+
+        return $query;
     }
 
     public function find(string $id): ?UserRecord

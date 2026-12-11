@@ -5,18 +5,24 @@ declare(strict_types=1);
 namespace Novora\Demo\Recovery;
 
 use Symfony\Component\Mailer\Envelope;
-use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mailer\SentMessage;
+use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
 
 /** Private local fixture mailbox. It never sends network email. */
-final readonly class DemoMailbox implements MailerInterface
+final readonly class DemoMailbox implements TransportInterface
 {
     public function __construct(private string $directory)
     {
     }
 
-    public function send(#[\SensitiveParameter] RawMessage $message, ?Envelope $envelope = null): void
+    public function __toString(): string
+    {
+        return 'demo-mailbox';
+    }
+
+    public function send(#[\SensitiveParameter] RawMessage $message, ?Envelope $envelope = null): ?SentMessage
     {
         if ('1' === getenv('NOVORA_DEMO_FAIL_MAIL')) {
             throw new \RuntimeException('Synthetic transient mailbox failure.');
@@ -53,5 +59,7 @@ final readonly class DemoMailbox implements MailerInterface
 
             throw $exception;
         }
+
+        return new SentMessage($message, $envelope ?? Envelope::create($message));
     }
 }

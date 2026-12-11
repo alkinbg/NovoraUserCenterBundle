@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\Demo\Recovery;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Novora\Demo\Entity\DemoAccount;
 use Novora\UserCenterBundle\Recovery\RecoveryAccountHandlerInterface;
@@ -18,6 +19,11 @@ final readonly class DemoRecoveryAccountHandler implements RecoveryAccountHandle
         private EntityManagerInterface $manager,
         private UserPasswordHasherInterface $hasher,
     ) {
+    }
+
+    public function connection(): Connection
+    {
+        return $this->manager->getConnection();
     }
 
     public function findRecipient(#[\SensitiveParameter] string $identifier): ?RecoveryRecipient

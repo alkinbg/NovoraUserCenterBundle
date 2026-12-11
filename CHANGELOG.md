@@ -34,6 +34,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Security
 
+- Recovery delivery requires a dedicated synchronous mail transport and a non-null acceptance result. Token persistence now explicitly selects a connection-aware SymfonyCasts repository; the recovery persistence adapter rejects mismatched DBAL connections and ambient transactions. Existing pre-release recovery integrations must update the handler, repository and configuration; no schema change is required by this follow-up.
+
 - Dedicated access role and fully authenticated session required.
 - Access denied during impersonation.
 - Separate edit and impersonation permissions, explicit host target policy, named forms, CSRF and a dedicated POST switch route. No GET fallback.

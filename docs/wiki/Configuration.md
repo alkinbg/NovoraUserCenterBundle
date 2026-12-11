@@ -93,7 +93,10 @@ novora_user_center:
 | recovery.outbox_key | Dedicated base64-encoded random 32-byte encryption key from a secret store; never share with other sources |
 | recovery.request_limiter | Required limiter service for requests |
 | recovery.completion_limiter | Required limiter service for token handling |
-| recovery.mailer | MailerInterface service ID (default mailer) |
+| recovery.delivery_transport | Required dedicated synchronous TransportInterface service ID; ordinary MailerInterface is not accepted |
+| recovery.token_repository | Required RecoveryTokenRepositoryInterface service, used directly by the token helper |
+| recovery.token_lifetime | Token lifetime in seconds (default 3600) |
+| recovery.token_throttle | Account-level issuance throttle in seconds (default 300; cannot exceed token lifetime) |
 | avatar.name_column | Opt-in avatar display on a configured text column |
 | avatar.provider | Optional host AvatarProviderInterface service |
 | avatar.gravatar_email_column | Explicit email column for Gravatar; disabled by default |

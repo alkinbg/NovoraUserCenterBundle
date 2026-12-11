@@ -28,3 +28,11 @@
 .demo-help p { margin: 6px 0; }
 .demo-error { border: 1px solid #b91c1c; padding: 10px; border-radius: 6px; color: #b91c1c; }
 @media (prefers-color-scheme: dark) { .demo-error { color: #fca5a5; } }
+
+.demo-skip { position: absolute; top: 8px; left: 8px; z-index: 10; padding: 10px 16px; background: #fff; color: #123333; transform: translateY(-200%); }
+.demo-skip:focus { transform: none; outline: 3px solid #087c71; }
+.demo-account { min-width: 0; max-width: 100%; margin: 0; overflow-wrap: anywhere; }
+.demo-account a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.demo-header > * { min-width: 0; max-width: 100%; }
+.demo-account button { min-height: 36px; }
+@media (max-width: 600px) { .demo-account button { min-height: 44px; } .demo-login { margin: 12px auto; } }

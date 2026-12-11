@@ -13,6 +13,10 @@ Baseline: `117cb99e2d7f7e56f4ee5016acc798c57574cb0d`. This is a focused architec
 | DBAL stores | ActivityStore and RiskStore combine writes, history, aggregate reads and maintenance. | Review actual queries and transaction behavior in the database/concurrency phases. Avoid speculative repository abstractions or schema changes. |
 | Security Center | The reader deliberately separates section grants and partial read failures; global access is source-wide, not tenant-local. | Keep authorization, bounded reads, and pseudonymization behavior intact. Defer independent security and privacy verification to the next phase. |
 
+## Lifecycle follow-up
+
+The initial bootstrap extraction improved organization without claiming full module independence. The subsequent lifecycle refactor separates the HTTP form adapter from the typed command handler, centralizes common request-context directory access in DirectoryAccess, and keeps token-specific action voters independent. The demo validates commands and refreshes actor/target state inside the serialized transaction; its policy protects all privileged accounts. Host integrations remain responsible for their own last-administrator invariant under concurrency. Do not split ServiceRegistration solely because of its line count.
+
 ## Compatibility and verification gates
 
 No runtime feature, route, host interface, database schema, dependency requirement or intended security policy changes in this PR. New dependency-injection implementation classes are internal, not extension contracts.

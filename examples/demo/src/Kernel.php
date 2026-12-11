@@ -8,6 +8,7 @@ use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Novora\Demo\Account\DemoAccountActions;
 use Novora\Demo\Account\DemoActivityIdentityResolver;
 use Novora\Demo\Account\DemoAvatarIdentityResolver;
+use Novora\Demo\Account\DemoLifecycleForm;
 use Novora\Demo\Account\DemoLifecycleHandler;
 use Novora\Demo\Account\DemoPasswordChangeHandler;
 use Novora\Demo\Account\DemoUserChecker;
@@ -231,6 +232,7 @@ final class Kernel extends BaseKernel
             ],
             'lifecycle' => [
                 'handler' => DemoLifecycleHandler::class,
+                'form' => DemoLifecycleForm::class,
                 'operations' => ['create', 'roles', 'enable', 'disable', 'delete'],
             ],
             'editing' => ['handler' => DemoAccountActions::class],
@@ -256,6 +258,7 @@ final class Kernel extends BaseKernel
         $services->set(DemoActivityIdentityResolver::class);
         $services->set(DemoAvatarIdentityResolver::class);
         $services->set(DemoPasswordChangeHandler::class);
+        $services->set(DemoLifecycleForm::class);
         $services->set(DemoLifecycleHandler::class);
         $services->set(DemoUserChecker::class);
         $services->set(DemoSessionAccessPolicy::class);

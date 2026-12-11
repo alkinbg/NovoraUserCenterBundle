@@ -32,6 +32,10 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 - Optional read-only Security Center with account, presence, session and risk summaries, bounded activity and alert lists, period/severity filters, account drill-down, section permissions and responsive themed templates.
 
+### Changed
+
+- Separate optional lifecycle form adapters from typed command handlers; consolidate common directory request authorization. Existing pre-release lifecycle integrations must supply a form adapter and accept immutable commands instead of Symfony FormInterface objects.
+
 ### Security
 
 - Recovery delivery requires a dedicated synchronous mail transport and a non-null acceptance result. Token persistence now explicitly selects a connection-aware SymfonyCasts repository; the recovery persistence adapter rejects mismatched DBAL connections and ambient transactions. Existing pre-release recovery integrations must update the handler, repository and configuration; no schema change is required by this follow-up.

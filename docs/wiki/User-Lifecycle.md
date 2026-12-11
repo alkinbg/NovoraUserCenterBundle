@@ -1,6 +1,6 @@
 # User lifecycle and roles
 
-Novora provides optional account creation, role assignment, activation, deactivation and deletion. It never writes arbitrary properties or assumes that the host's user entity has setters, a roles column, a boolean status, or a particular primary key. The host owns the form, policy and persistence.
+Novora provides optional account creation, role assignment, activation, deactivation and deletion. It never writes arbitrary properties or assumes that the host's user entity has setters, a roles column, a boolean status, or a particular primary key. The host owns the form, policy and persistence, with separate form and command-handler contracts.
 
 ## Enable only the operations you need
 
@@ -8,6 +8,7 @@ Novora provides optional account creation, role assignment, activation, deactiva
 novora_user_center:
     lifecycle:
         handler: App\Security\UserLifecycleHandler
+        form: App\Form\UserLifecycleForm
         operations: [create, roles, enable, disable]
         # Include delete only after reviewing retention, referential integrity
         # and irreversible effects.
@@ -28,11 +29,14 @@ A GET request renders an operation form without writing anything. A POST require
 
 ## Implement the host handler
 
-Implement `UserLifecycleHandlerInterface`:
+Implement `UserLifecycleHandlerInterface` for the business operation and `UserLifecycleFormInterface` for the HTTP adapter:
 
 - `canPerform(actor, action)`: apply object-level authorization, tenant scope, account eligibility, actor permissions, and protected-account rules. Creation has a null target; other actions carry the projected directory record. Do not rely on the projection for fresh write decisions.
-- `createForm(action)`: return a named `lifecycle` POST Symfony form with CSRF enabled and `allow_extra_fields: false`. Use explicit fields and DTOs, not arbitrary entity binding. The method must have no write side effects.
-- `execute(actor, action, form)`: recheck permissions and current account state inside the write transaction, including all invariants below. Return the committed stable directory ID (the former ID for deletion). Throw `LifecycleConflictException` only if no operation has committed; the bundle renders a generic HTTP 409. Authorization denial should throw AccessDeniedException.
+- `UserLifecycleFormInterface::createForm(action)`: return a named `lifecycle` POST Symfony form with CSRF enabled and `allow_extra_fields: false`. Use explicit fields and DTOs, not arbitrary entity binding. The method must have no write side effects.
+- `UserLifecycleFormInterface::toCommand(action, form)`: map only submitted and validated fields into an immutable host command implementing `LifecycleCommandInterface`. The command's operation and stable target ID must match the already authorized action. Use `LifecycleTargetCommand` for enable/disable/delete; use typed host commands for account creation and role assignment. Never pass a FormInterface, Request, entity or raw browser payload to the command handler.
+- `UserLifecycleHandlerInterface::execute(actor, command)`: validate the command data independently of HTTP, resolve fresh actor/target state and recheck permissions inside the write transaction, including all invariants below. Return the committed stable directory ID (the former ID for deletion). Throw `LifecycleConflictException` only if no operation has committed; the bundle renders a generic HTTP 409. Authorization denial should throw AccessDeniedException.
+
+The command handler may be called without a form, so it must enforce validation, authorization and invariants itself. The HTTP adapter does not replace these checks. Existing pre-release integrations must split their old handler into a form adapter and command handler and add `lifecycle.form` to configuration.
 
 Use the shared PasswordPolicy for any initial password and the application's configured Symfony password hasher. Never log or render plaintext credentials. Registration, invitation email and account provisioning rules are host-owned. If the application requires external identity provisioning, the handler must implement it and define its own consistency/retry semantics.
 

@@ -36,7 +36,7 @@ if [[ -n "${SYMFONY_VERSION:-}" ]]; then
     done
 fi
 composer update --no-dev --no-interaction --prefer-dist "${constraints[@]}"
-php "$repo/tests/Fixtures/verify-dist.php" "$NOVORA_TEST_DIST_METADATA"
+php "$repo/tests/verify-dist.php" "$NOVORA_TEST_DIST_METADATA"
 composer audit --no-interaction
 bash tests/http-smoke.sh
 echo "NOVORA_DIST read_only_host=pass full_demo=pass"

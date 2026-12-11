@@ -36,7 +36,7 @@ data="$(php -r '$db=new PDO("sqlite:var/host.sqlite"); echo hash("sha256",json_e
 if [[ -n "${NOVORA_TEST_DIST_METADATA:-}" ]]; then
     php -r '$j=json_decode(file_get_contents("composer.json"),true,512,JSON_THROW_ON_ERROR); $j["repositories"]["novora-dist"]=json_decode(file_get_contents(getenv("NOVORA_TEST_DIST_METADATA")),true,512,JSON_THROW_ON_ERROR); file_put_contents("composer.json",json_encode($j,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR).PHP_EOL);'
     composer require 'alkinbg/novora-user-center-bundle:1.0.0-RC1' --no-interaction --prefer-dist --update-no-dev
-    php "$repo/tests/Fixtures/verify-dist.php" "$NOVORA_TEST_DIST_METADATA"
+    php "$repo/tests/verify-dist.php" "$NOVORA_TEST_DIST_METADATA"
 else
     composer config repositories.novora-user-center path "$repo"
     composer require 'alkinbg/novora-user-center-bundle:@dev' --no-interaction --prefer-dist

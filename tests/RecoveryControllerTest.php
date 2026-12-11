@@ -178,7 +178,7 @@ final class RecoveryControllerTest extends TestCase
         $password = 'Synthetic-Fixture-Password-5831';
         $accounts->expects(self::once())->method('savePassword')->with($user, $password);
         $tokens = $this->createMock(RecoveryTokenStoreInterface::class);
-        $tokens->method('validateTokenAndFetchUser')->with(self::TOKEN)->willReturn($user);
+        $tokens->expects(self::exactly(4))->method('validateTokenAndFetchUser')->with(self::TOKEN)->willReturn($user);
         $tokens->expects(self::once())->method('removeResetRequest')->with(self::TOKEN);
         $controller = $this->controller($accounts, $tokens);
         $session = new Session(new MockArraySessionStorage());

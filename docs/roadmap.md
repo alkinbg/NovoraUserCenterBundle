@@ -22,7 +22,7 @@ The original functional milestones above are implemented in the development snap
 | 20 | Concurrency and performance | [Bounded races and synthetic directory measurements](concurrency-performance.md); production-specific load and lifecycle races remain |
 | 21 | UI/UX and accessibility | [Browser workflow](ui-accessibility.md); manual assistive technology and device review remain |
 | 22 | Documentation and developer experience | [Installation and integration checklist](wiki/Integration-Checklist.md), separate [existing-host fixture](../examples/minimal-host/README.md), documentation CI |
-| 23 | Symfony Flex and installation | Prepare and verify recipe, safe defaults, install/rollback; no published recipe yet |
+| 23 | Symfony Flex and installation | [Candidate recipe and tested lifecycle](wiki/Flex-Installation.md); public contrib submission remains separate |
 | 24 | Release 1.0 and Packagist | All release gates, independent real-host validation, maintainer approval, version/tag/publication |
 
 See [verification](verification.md) for recorded results and [maintainer gates](maintainers.md) before publishing. Synthetic CI integrations do not count as external production acceptance.

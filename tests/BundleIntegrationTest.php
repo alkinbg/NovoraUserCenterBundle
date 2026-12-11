@@ -27,7 +27,7 @@ final class BundleIntegrationTest extends TestCase
 {
     public function testDisabledInstallationRegistersNoOperationalServicesOrRoutes(): void
     {
-        $kernel = new TestKernel('test', true, ['enabled' => false]);
+        $kernel = new TestKernel('test_inactive', true, ['enabled' => false]);
 
         try {
             $kernel->boot();
@@ -44,16 +44,19 @@ final class BundleIntegrationTest extends TestCase
     }
 
     /** @return iterable<string, array{array<string, mixed>, string}> */
-    public static function invalidEnabledConfigurations(): iterable
+    public static function invalidInstallations(): iterable
     {
         yield 'missing mapping' => [['enabled' => true], 'Configure novora_user_center.user_class or a custom adapter.'];
         yield 'missing columns' => [['enabled' => true, 'user_class' => Account::class], 'Configure at least one explicitly allowed column.'];
+        yield 'inactive with existing directory' => [['enabled' => false, 'user_class' => Account::class], 'Inactive Novora installation cannot contain'];
+        yield 'inactive with configured session guard' => [['enabled' => false, 'sessions' => ['identity_resolver' => 'app.session_identity']], 'Inactive Novora installation cannot contain'];
+        yield 'inactive with configured recovery' => [['enabled' => false, 'recovery' => ['handler' => 'app.recovery']], 'Inactive Novora installation cannot contain'];
     }
 
-    #[DataProvider('invalidEnabledConfigurations')]
-    public function testEnabledInstallationStillRequiresExplicitMappingAndColumns(array $configuration, string $message): void
+    #[DataProvider('invalidInstallations')]
+    public function testInvalidInstallationConfigurationFailsClosed(array $configuration, string $message): void
     {
-        $kernel = new TestKernel('test', true, $configuration);
+        $kernel = new TestKernel('test_invalid_installation', true, $configuration);
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($message);
 

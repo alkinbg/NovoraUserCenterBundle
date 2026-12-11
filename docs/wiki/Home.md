@@ -9,6 +9,7 @@ Novora UserCenter is a standalone Symfony bundle for user administration and acc
 ## Start here
 
 - [Installation](Installation.md)
+- [Flex Installation](Flex-Installation.md)
 - [Configuration](Configuration.md)
 - [Integration Checklist](Integration-Checklist.md)
 - [Custom User Models](Custom-User-Models.md)

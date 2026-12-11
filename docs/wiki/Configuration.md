@@ -30,12 +30,13 @@ novora_user_center:
 
 | Key | Meaning |
 | --- | --- |
+| enabled | Default true for existing manual configurations. The Flex recipe explicitly sets false for an unconfigured installation; no directory mapping or enabled modules are allowed in inactive mode, and no routes may be imported. |
 | user_class | Doctrine ORM entity class, for the default adapter |
 | adapter | Host service ID implementing UserDirectoryInterface, instead of user_class |
 | access_role | Dedicated privileged role; ROLE_USER is rejected |
 | page_size | Integer from 1 to 100 |
 | status_column | Optional key of a configured boolean column |
-| columns | Required mapping of allowed column definitions |
+| columns | Required nonempty mapping of allowed column definitions when enabled |
 | columns.*.field | Mapped property name, defaulting to the column key |
 | columns.*.label | Required label or translation key |
 | columns.*.type | text, boolean, datetime or list |

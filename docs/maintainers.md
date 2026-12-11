@@ -31,6 +31,10 @@ git -C /tmp/NovoraUserCenterBundle.wiki push
 
 Review the staged diff before committing, especially if wiki pages already exist. The command does not delete unrelated pages. Keep docs in the main repository as the canonical source and review synchronization changes with every milestone.
 
+## Flex recipe
+
+The candidate for version 1.0 is under [recipes/alkinbg/novora-user-center-bundle/1.0](../recipes/alkinbg/novora-user-center-bundle/1.0). The [compiled endpoint](../recipes/flex/index.json) is a testable, custom-repository candidate, not an approved Symfony contrib recipe. Keep the candidate version aligned with the actual published package. The test only overrides the fixture's path repository version; it does not create a release. Source, generated manifest and endpoint consistency are checked by `python3 tests/flex-recipe.py`. After committing changes to the source recipe, run `python3 tests/flex-recipe.py --write` and commit the regenerated endpoint. Consult [Symfony's recipe guidelines](https://github.com/symfony/recipes-contrib) before submitting the minimal manifest, YAML files and post-install output to the separate contrib repository. Do not submit a recipe for a package version that is not available. Verify the actual published package and accepted recipe in a clean Flex project after publication; local endpoint tests do not establish that the public index offers the recipe. No external recipe PR or release is created by the test workflow.
+
 ## Release gate
 
 - All intended dependency combinations must pass CI.

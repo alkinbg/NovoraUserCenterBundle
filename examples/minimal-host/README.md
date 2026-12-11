@@ -15,4 +15,8 @@ The script copies this fixture into a new temporary directory, generates local s
 
 The full [demo](../demo/README.md) separately covers stateful form login, optional modules and actual HTTP/browser tests. This fixture uses HTTP Basic solely to exercise the read-only directory with an independent, stateless host. Do not reuse its synthetic credentials, fixture firewall or test settings in production. Neither fixture replaces independent production-specific host verification.
 
+## Flex lifecycle
+
+The independent [Flex installation test](../../docs/wiki/Flex-Installation.md) runs against this same disposable host, but installs the real Composer Flex plugin, serves the compiled recipe over loopback and checks package install, manual activation and recipe uninstall with host data and configuration unchanged. Run `SYMFONY_VERSION='8.2.*' bash examples/minimal-host/tests/flex-install.sh` (or use 7.4.*). Test-only version metadata simulates 1.0; it does not publish or tag the package. HTTP recipe access and contrib consent are limited to the temporary fixture. Never copy those fixture-only settings into a real Composer project.
+
 See the [installation guide](../../docs/wiki/Installation.md) and [documentation workflow](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml).

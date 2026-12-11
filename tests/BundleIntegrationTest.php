@@ -6,6 +6,12 @@ namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use Novora\UserCenterBundle\Avatar\AvatarAccountController;
+use Novora\UserCenterBundle\Controller\DirectoryController;
+use Novora\UserCenterBundle\Password\PasswordChangeController;
+use Novora\UserCenterBundle\Recovery\RecoveryController;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterController;
+use Novora\UserCenterBundle\Session\SessionController;
 use Novora\UserCenterBundle\Tests\Fixtures\Account;
 use Novora\UserCenterBundle\Tests\Fixtures\TestKernel;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -14,6 +20,29 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class BundleIntegrationTest extends TestCase
 {
+    public function testMinimalConfigurationDoesNotExposeOptionalControllers(): void
+    {
+        $kernel = new TestKernel('test', true);
+
+        try {
+            $kernel->boot();
+            $container = $kernel->getContainer()->get('test.service_container');
+            self::assertTrue($container->has(DirectoryController::class));
+
+            foreach ([
+                AvatarAccountController::class,
+                PasswordChangeController::class,
+                RecoveryController::class,
+                SecurityCenterController::class,
+                SessionController::class,
+            ] as $controller) {
+                self::assertFalse($container->has($controller), $controller);
+            }
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     /** @return iterable<string, array{?string, int}> */
     public static function identities(): iterable
     {

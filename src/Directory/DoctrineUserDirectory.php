@@ -76,7 +76,7 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
 
     public function find(string $id): ?UserRecord
     {
-        if ('' === $id || strlen($id) > 256 || !preg_match('//u', $id)) {
+        if ('' === $id || strlen($id) > 256 || !preg_match('//u', $id) || str_contains($id, "\0")) {
             return null;
         }
         [$builder, $metadata, $identifier] = $this->createBuilder();
@@ -100,7 +100,14 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
             ->setParameter('uc_id', $parameter, $type)
             ->setMaxResults(1)->getQuery()->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
 
-        return null === $row ? null : $this->record($row);
+        if (null === $row) {
+            return null;
+        }
+        $record = $this->record($row);
+
+        // Database collations (and native UUID casts) may match aliases.
+        // Stable directory IDs are exact, not locale-dependent search terms.
+        return $record->id === $id ? $record : null;
     }
 
     /** @return array{QueryBuilder, ClassMetadata<object>, string} */

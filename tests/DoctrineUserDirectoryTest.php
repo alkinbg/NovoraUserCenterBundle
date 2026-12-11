@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Tests;
 
-use Doctrine\DBAL\DriverManager;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -13,6 +12,7 @@ use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
 use Novora\UserCenterBundle\Tests\Fixtures\Account;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use Novora\UserCenterBundle\Tests\Fixtures\Employee;
 use Novora\UserCenterBundle\Tests\Fixtures\GuidAccount;
 use PHPUnit\Framework\TestCase;
@@ -21,20 +21,12 @@ final class DoctrineUserDirectoryTest extends TestCase
 {
     private EntityManager $manager;
     private ManagerRegistry $registry;
-    private bool $postgres;
+    private DatabaseFixture $database;
 
     protected function setUp(): void
     {
-        $this->postgres = '1' === getenv('NOVORA_DIRECTORY_TEST_POSTGRES');
-        // Explicit opt-in; the PostgreSQL service uses a disposable fixture database.
-        $connection = DriverManager::getConnection($this->postgres ? [
-            'driver' => 'pdo_pgsql',
-            'host' => '127.0.0.1',
-            'port' => 5432,
-            'dbname' => 'novora_directory_test',
-            'user' => 'novora',
-            'password' => 'fixture-password',
-        ] : ['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->database = new DatabaseFixture(['accounts', 'staff_directory', 'guid_accounts']);
+        $connection = $this->database->connection;
         $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true);
         // Doctrine ORM 3.4+ supports PHP 8.4 native lazy objects; ORM 3.3 uses the legacy strategy.
         if (method_exists($configuration, 'enableNativeLazyObjects')) {
@@ -60,15 +52,8 @@ final class DoctrineUserDirectoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->postgres) {
-            (new SchemaTool($this->manager))->dropSchema([
-                $this->manager->getClassMetadata(Account::class),
-                $this->manager->getClassMetadata(Employee::class),
-                $this->manager->getClassMetadata(GuidAccount::class),
-            ]);
-        }
         $this->manager->close();
-        $this->manager->getConnection()->close();
+        $this->database->close();
     }
 
     public function testIntegerDirectoryWithFiltersPaginationAndExplicitProjection(): void
@@ -103,7 +88,7 @@ final class DoctrineUserDirectoryTest extends TestCase
 
     public function testNativeGuidCanBeSearchedAsLiteralText(): void
     {
-        if ($this->postgres) {
+        if ('postgres' === $this->database->engine) {
             self::assertSame('uuid', $this->manager->getConnection()->fetchOne('SELECT pg_typeof(id)::text FROM guid_accounts LIMIT 1'));
         }
         $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
@@ -116,17 +101,14 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertSame(1, $page->total);
         self::assertSame('bd977ca9-946f-4ad0-91ce-135dd1c39380', $page->items[0]->id);
         self::assertSame('Synthetic account', $directory->find($page->items[0]->id)?->values['name']);
+        self::assertNull($directory->find(strtoupper($page->items[0]->id)));
         self::assertSame(2, $directory->search(DirectoryQuery::fromInput(['q' => '977CA9'], $config))->total);
         self::assertSame(1, $directory->search(DirectoryQuery::fromInput(['q' => '%_!'], $config))->total);
         self::assertSame(0, $directory->search(DirectoryQuery::fromInput(['q' => '%missing'], $config))->total);
     }
 
-    public function testUnicodeCaseInsensitiveSearchOnSqliteDoesNotChangeHostLower(): void
+    public function testUnicodeCaseInsensitiveSearchDoesNotChangeHostLower(): void
     {
-        if ($this->postgres) {
-            self::markTestSkipped('SQLite-specific Unicode folding and host-function isolation.');
-        }
-
         $connection = $this->manager->getConnection();
         $hostLower = $connection->fetchOne("SELECT LOWER('АЛКИН')");
         foreach ([
@@ -153,7 +135,10 @@ final class DoctrineUserDirectoryTest extends TestCase
         $literal = $directory->search(DirectoryQuery::fromInput(['q' => 'алкин %_!'], $config));
         self::assertSame(1, $literal->total);
         self::assertSame('АЛКИН %_!', $literal->items[0]->values['name']);
-        self::assertSame(1, $directory->search(DirectoryQuery::fromInput(['q' => 'STRASSE'], $config))->total);
+        if ('sqlite' === $this->database->engine) {
+            // Full Unicode folding is specific to the SQLite adapter.
+            self::assertSame(1, $directory->search(DirectoryQuery::fromInput(['q' => 'STRASSE'], $config))->total);
+        }
         self::assertSame(0, $directory->search(DirectoryQuery::fromInput(['q' => 'алкин_'], $config))->total);
         self::assertSame($hostLower, $connection->fetchOne("SELECT LOWER('АЛКИН')"));
     }
@@ -171,5 +156,8 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertSame(1, $page->total);
         self::assertSame('bd977ca9-946f-4ad0-91ce-135dd1c39380', $page->items[0]->id);
         self::assertSame('Logistics', $directory->find($page->items[0]->id)?->values['department']);
+        self::assertNull($directory->find(strtoupper($page->items[0]->id)));
+        self::assertNull($directory->find($page->items[0]->id.' '));
+        self::assertNull($directory->find("invalid\0id"));
     }
 }

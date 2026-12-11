@@ -12,5 +12,6 @@ interface UserDirectoryInterface
 {
     public function search(DirectoryQuery $query): DirectoryPage;
 
+    /** Resolve an exact, case-sensitive stable directory ID within the viewer's scope. */
     public function find(string $id): ?UserRecord;
 }

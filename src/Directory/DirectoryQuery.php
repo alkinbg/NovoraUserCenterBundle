@@ -20,7 +20,7 @@ final readonly class DirectoryQuery
     public static function fromInput(array $input, DirectoryConfiguration $configuration): self
     {
         $search = is_string($input['q'] ?? null) ? trim($input['q']) : '';
-        if (!$configuration->isSearchEnabled() || strlen($search) > 200 || !preg_match('//u', $search)) {
+        if (!$configuration->isSearchEnabled() || strlen($search) > 200 || !preg_match('//u', $search) || str_contains($search, "\0")) {
             $search = '';
         }
         $requestedSort = is_string($input['sort'] ?? null) ? $input['sort'] : '';

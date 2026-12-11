@@ -4,18 +4,26 @@
 
 ## Verified baseline
 
-The [main baseline 0cbef77](https://github.com/alkinbg/NovoraUserCenterBundle/commit/0cbef776cd206471df9a3d53a8da85e06dbe5424) passed all six workflow groups:
+The [main baseline b1c9635](https://github.com/alkinbg/NovoraUserCenterBundle/commit/b1c96354724ea7272ab8936df4d7793c9d87ab32) passed all seven workflow groups:
 
 | Evidence | Scope |
 | --- | --- |
-| [Compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191087) | Five PHP/Symfony dependency combinations |
-| [Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191128) | Static analysis, style, 294 PHPUnit tests / 4142 assertions, 76.19% line coverage, separate SMTP regression, two HTTP demos |
-| [Database and concurrency](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191066) | Six server/DBAL jobs, bounded independent-process races and synthetic directory measurements |
-| [Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191122) | Chromium/Firefox, English/Bulgarian, responsive and themed views |
-| [Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191044) | Versioned docs/catalogues and two existing synthetic YAML hosts |
-| [Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48780191100) | Candidate recipe consistency and actual Flex installation/activation/removal |
+| [Compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899221) | Five PHP/Symfony dependency combinations |
+| [Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899244) | Static analysis, style, PHPUnit, separate SMTP regression and installed HTTP demos |
+| [Database and concurrency](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899230) | Server/DBAL compatibility, bounded independent-process races and directory measurements |
+| [Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899169) | Chromium/Firefox, English/Bulgarian, responsive and themed views |
+| [Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899318) | Versioned documentation and existing synthetic YAML host |
+| [Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899193) | Candidate recipe and actual Flex installation/activation/removal |
+| [Release distribution](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899317) | Exact Composer ZIP installation in read-only and full-demo hosts |
 
-These results are for the specific baseline. Check the current commit's runs before making a release decision. The baseline has one PHPUnit deprecation and the SMTP test is intentionally skipped in the normal suite and run separately.
+These results apply only to that commit, not this documentation revision or a later release commit. Check the current commit's runs before publication. The SMTP regression runs separately from the ordinary PHPUnit suite. Historical metrics remain in [verification](verification.md).
+
+## Real-host pilot evidence (11 December 2026)
+
+- Host A: an existing Symfony 8.1 application with a custom Doctrine employee model, integer identifiers, host-owned administrative authorization and a separate external account type. The pinned development snapshot was installed in a disposable copy using synthetic SQLite data. The read-only HTTP integration passed one functional test with 72 assertions; existing locked packages, routes, fixture rows and table list were preserved. The audit reported no security vulnerability advisories. This is automated acceptance evidence, not an independent review or live deployment. The host's separate baseline browser regression remains outside the scope of the bundle.
+- Host B: an existing Symfony 8.1 application using a different user model and a PostgreSQL test database. Composer installation of the pinned candidate preserved the host's locked dependencies. Scoped soft-delete filtering and host authorization tests are pending successful execution. A separate host dependency audit reported existing advisories; those require remediation before live integration.
+
+Both pilots use real application source trees in disposable test copies, not real user data. The first host's successful automated result does not complete the independent real-host review gate. No production service or schema was changed. Additional evidence, including manual accessibility, rollback and any enabled optional modules, must be reviewed by the maintainers through an appropriate private channel. No host identities or private logs are published here.
 
 ## Distribution rehearsal
 
@@ -32,6 +40,8 @@ The rehearsal is not a test of the public Packagist index or GitHub-generated ar
 - Maintainer acceptance of the final commit, compatibility promises, license notices and release notes. Do not waive these gates just because CI passes.
 
 ## Publication procedure after gates pass
+
+Use the [draft 1.0 release notes and approval record](release-notes-1.0.md). This is preparation only; it is not permission to tag or publish.
 
 1. Confirm the final commit and current successful CI; review the independent reports privately, record the accepted commit and approve the release. Preserve the package name `alkinbg/novora-user-center-bundle`.
 2. Finalize the Unreleased changelog under the actual approved version/date and update README/security/support statements. If release readiness requires a prerelease, explicitly approve its scope and communicate it as such.

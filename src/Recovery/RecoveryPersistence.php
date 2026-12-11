@@ -111,25 +111,31 @@ final readonly class RecoveryPersistence
     private function transactional(\Closure $operation): mixed
     {
         $connection = $this->connection();
-        if ($connection->isTransactionActive()) {
-            throw new \LogicException('Recovery must own the outermost transaction.');
-        }
+        $this->requireNoTransaction($connection);
 
         $result = $this->accounts->transactional(function () use ($connection, $operation): mixed {
-            if (1 !== $connection->getTransactionNestingLevel()) {
-                throw new \LogicException('The host must open the recovery transaction on the configured connection.');
-            }
+            $this->requireOuterTransaction($connection);
             $result = $operation();
-            if (1 !== $connection->getTransactionNestingLevel()) {
-                throw new \LogicException('The recovery transaction boundary changed during the write.');
-            }
+            $this->requireOuterTransaction($connection);
 
             return $result;
         });
-        if ($connection->isTransactionActive()) {
-            throw new \LogicException('The host must commit the recovery transaction before returning.');
-        }
+        $this->requireNoTransaction($connection);
 
         return $result;
+    }
+
+    private function requireNoTransaction(Connection $connection): void
+    {
+        if ($connection->isTransactionActive()) {
+            throw new \LogicException('Recovery requires a committed connection outside its write boundary.');
+        }
+    }
+
+    private function requireOuterTransaction(Connection $connection): void
+    {
+        if (1 !== $connection->getTransactionNestingLevel()) {
+            throw new \LogicException('The host must keep the outermost recovery transaction active throughout the write.');
+        }
     }
 }

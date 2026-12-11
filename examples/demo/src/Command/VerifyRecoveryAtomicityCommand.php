@@ -49,7 +49,7 @@ final class VerifyRecoveryAtomicityCommand extends Command
         // was written and visible in the very transaction inserting the outbox.
         $trigger = 'token' === $failure
             ? "CREATE TEMP TRIGGER novora_fixture_abort AFTER INSERT ON demo_reset_requests BEGIN SELECT RAISE(ABORT, 'novora_fixture_token'); END"
-            : "CREATE TEMP TRIGGER novora_fixture_abort AFTER INSERT ON ".RecoveryOutboxSchema::TABLE." WHEN NEW.payload IS NOT NULL AND (SELECT COUNT(*) FROM demo_reset_requests) = 1 BEGIN SELECT RAISE(ABORT, 'novora_fixture_outbox'); END";
+            : 'CREATE TEMP TRIGGER novora_fixture_abort AFTER INSERT ON '.RecoveryOutboxSchema::TABLE." WHEN NEW.payload IS NOT NULL AND (SELECT COUNT(*) FROM demo_reset_requests) = 1 BEGIN SELECT RAISE(ABORT, 'novora_fixture_outbox'); END";
         $connection->executeStatement($trigger);
         $failedAsExpected = false;
         try {

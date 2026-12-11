@@ -1,0 +1,4 @@
+host_users:
+    path: /admin/users
+    controller: App\Controller\HostUsersController::index
+    methods: [GET, POST]

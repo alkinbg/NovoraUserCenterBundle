@@ -1,0 +1,5 @@
+# Copy to config/routes/novora_user_center.yaml.
+# Choose an unused prefix inside the host's authenticated firewall.
+novora_user_center:
+    resource: '@NovoraUserCenterBundle/config/routes.php'
+    prefix: /admin/user-center

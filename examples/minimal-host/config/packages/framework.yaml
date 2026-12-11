@@ -1,0 +1,6 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    translator:
+        fallbacks: ['en']
+    assets: ~
+    test: true

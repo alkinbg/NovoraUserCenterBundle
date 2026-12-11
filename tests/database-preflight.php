@@ -28,7 +28,7 @@ try {
         throw new LogicException('The fixture database must support Cyrillic case conversion.');
     }
 
-    printf("Database: %s\nPlatform: %s\nDBAL: %s\n", $version, $platform, \Composer\InstalledVersions::getPrettyVersion('doctrine/dbal'));
+    printf("Database: %s\nPlatform: %s\nDBAL: %s\n", $version, $platform, Composer\InstalledVersions::getPrettyVersion('doctrine/dbal'));
 } finally {
     $fixture->close();
 }

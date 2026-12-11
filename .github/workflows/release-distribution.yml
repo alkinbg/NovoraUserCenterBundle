@@ -1,0 +1,38 @@
+name: Release distribution
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-distribution-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dist:
+    name: Composer ZIP installation (Symfony ${{ matrix.symfony }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        symfony: ['7.4.*', '8.2.*']
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_sqlite, intl, gd, sodium, zip
+          coverage: none
+          tools: composer:v2
+      - name: Validate release metadata
+        run: composer validate --strict --no-check-lock
+      - name: Rehearse installation from exported distribution
+        env:
+          SYMFONY_VERSION: ${{ matrix.symfony }}
+        run: bash tests/release-package.sh

@@ -34,7 +34,7 @@ jobs:
         run: php-cs-fixer fix --dry-run --diff --format=json --using-cache=no
       - name: PHPUnit coverage
         if: ${{ !cancelled() }}
-        run: vendor/bin/phpunit --coverage-text --coverage-clover=build/coverage/clover.xml --coverage-html=build/coverage/html
+        run: vendor/bin/phpunit --display-phpunit-deprecations --coverage-text --coverage-clover=build/coverage/clover.xml --coverage-html=build/coverage/html
       - name: Real loopback SMTP retry regression
         if: ${{ !cancelled() }}
         run: |

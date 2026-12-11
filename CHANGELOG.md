@@ -6,6 +6,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Added
 
+- Release distribution rehearsal: validate the committed Git export, exclude development files and install the exact ZIP into both the read-only host and full demo on Symfony 7.4 and 8.2. No package is published or tagged by the rehearsal.
+
 - English-first public presentation, translation catalogue parity and placeholder checks, real Symfony fallback/override and recovery template tests, and a curated English browser screenshot artifact. Bulgarian remains a fully supported additional locale.
 
 - Symfony Flex 1.0 candidate recipe and real Composer/Flex lifecycle CI for Symfony 7.4 and 8.2. The recipe registers the bundle and creates two Novora-owned inactive configuration files; no route, role, user model, schema, secret or optional security module is enabled automatically. Existing manual configurations remain enabled by default; enabled: false is reserved for an unconfigured installation.

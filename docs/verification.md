@@ -1,5 +1,15 @@
 # Verification status
 
+## Latest verified release-readiness baseline (phase 21)
+
+[main 2a0ff62](https://github.com/alkinbg/NovoraUserCenterBundle/commit/2a0ff62a1c0cba3ed6c982186d5f01175c8b37c7) has the same tree as the successfully checked PR #26 head. [Compatibility CI](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086758) passed all five dependency jobs. [Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086666) passed static analysis, style, 274 PHPUnit tests / 1558 assertions (76.03% line coverage, one deprecation and the SMTP test skipped in the normal suite), the separate real SMTP regression and both installed HTTP demos. [Database compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086745) passed six server/DBAL jobs, including bounded concurrency and directory performance fixtures. [Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086692) passed all four configurations, 352 rendered views with zero automated findings.
+
+These are results for a particular checked tree, not live status or production certification. Consult the current [workflow runs](https://github.com/alkinbg/NovoraUserCenterBundle/actions) after any change. Remaining limits include independent human security review, real host authorization and write concurrency, production load and operations, Safari/physical-device/screen-reader review, and actual release/recipe verification. See the [integration checklist](wiki/Integration-Checklist.md). The separate [Documentation and integration workflow](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/documentation.yml) exercises the manual installation in an existing YAML-configured synthetic host and validates versioned handbook links.
+
+## Historical development record
+
+The following entries preserve early failures and results at their original scope; they are not the current release-readiness status.
+
 Local development environment: PHP 8.4 CLI. Composer and the SQLite PDO driver are unavailable, and network DNS resolution for getcomposer.org failed. Dependency-free smoke checks and PHP lint are executed locally. The PHPUnit integration, controller and actual Twig tests are authored but not executed here. The configured GitHub Actions workflow must run before publishing; do not interpret an authored test as a passing test.
 
 The preview uses synthetic data and separate browser checks. It is not evidence that Symfony integration, ORM behavior or access control works in a deployed application.

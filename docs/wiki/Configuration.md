@@ -69,7 +69,7 @@ novora_user_center:
 | sessions.admin_policy | Optional host SessionAccessPolicyInterface service; administrative access is disabled without it |
 | sessions.idle_timeout | Idle expiry in seconds (default 3600) |
 | sessions.maximum_lifetime | Absolute maximum lifetime in seconds (default 604800; maximum 2592000) |
-| sessions.write_interval | Minimum seconds between session activity writes (default 60) |
+| sessions.write_interval | Minimum seconds between registry touches (default 60; 10–3600, must be below idle timeout) |
 | sessions.list_limit | Maximum displayed active sessions (default 50, maximum 100) |
 | security_center.enabled | Enable the read-only, source-wide Security Center (default false) |
 | security_center.list_limit | Maximum displayed recent alerts and activity events per section (default 50, maximum 100) |
@@ -111,7 +111,7 @@ novora_user_center:
 | design.layout | Trusted Twig layout with a body block |
 | design.title | Directory title or translation key |
 
-Use `php bin/console config:dump-reference novora_user_center` for the installed version's configuration definition. The source definition takes precedence if documentation becomes stale.
+Use `php bin/console config:dump-reference novora_user_center` for the installed version's complete configuration definition (including all risk rule parameters). The source definition takes precedence over this overview. Use `debug:config novora_user_center` only in a controlled environment and do not publish configuration output: configured secrets and service details may be sensitive. Configuration can compile before the default ORM adapter validates actual mapped property types; exercise list and detail queries as part of your integration test.
 
 See [Activity and Presence](Activity-and-Presence.md) and [Account Actions](Account-Actions.md) for role, form and firewall requirements.
 

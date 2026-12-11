@@ -1,0 +1,30 @@
+{
+    "name": "novora/existing-host-fixture",
+    "description": "Disposable existing Symfony host used to verify manual UserCenter installation.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "doctrine/doctrine-bundle": "^2.14 || ^3.0",
+        "doctrine/orm": "^3.3",
+        "ext-mbstring": "*",
+        "ext-pdo_sqlite": "*",
+        "php": "^8.4",
+        "symfony/asset": "^7.4 || ^8.1",
+        "symfony/framework-bundle": "^7.4 || ^8.1",
+        "symfony/security-bundle": "^7.4 || ^8.1",
+        "symfony/translation": "^7.4 || ^8.1",
+        "symfony/twig-bundle": "^7.4 || ^8.1",
+        "symfony/yaml": "^7.4 || ^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "config": {
+        "allow-plugins": false,
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

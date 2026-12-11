@@ -1,0 +1,15 @@
+security:
+    password_hashers:
+        App\Entity\Employee: auto
+    providers:
+        employees:
+            entity:
+                class: App\Entity\Employee
+                property: personnelNumber
+    firewalls:
+        main:
+            stateless: true
+            provider: employees
+            http_basic: ~
+    access_control:
+        - { path: '^/admin', roles: IS_AUTHENTICATED_FULLY }

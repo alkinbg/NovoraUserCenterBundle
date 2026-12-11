@@ -1,0 +1,50 @@
+name: Documentation and integration
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: Versioned documentation references
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tests/documentation.py
+
+  existing-host:
+    name: Existing YAML host (${{ matrix.symfony }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        symfony: ['7.4.*', '8.2.*']
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: dom, mbstring, pdo_sqlite, intl
+          coverage: none
+          tools: composer:v2
+      - name: Validate fixture metadata
+        working-directory: examples/minimal-host
+        run: composer validate --strict --no-check-lock
+      - name: Lint fixture PHP
+        run: find examples/minimal-host -name '*.php' -print0 | xargs -0 -n 1 php -l
+      - name: Install into an existing application using documented commands
+        env:
+          SYMFONY_VERSION: ${{ matrix.symfony }}
+        run: bash examples/minimal-host/tests/install.sh

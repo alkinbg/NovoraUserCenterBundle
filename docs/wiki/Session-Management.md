@@ -35,7 +35,7 @@ novora_sessions:
 
 novora_admin_sessions:
     resource: '@NovoraUserCenterBundle/config/session_admin_routes.php'
-    prefix: /admin
+    prefix: /admin/user-center
 ```
 
 Link to novora_user_center_own_sessions from the authenticated account layout. Use Symfony's usual logout route for the current browser. No JavaScript or extra session-handler package is required.

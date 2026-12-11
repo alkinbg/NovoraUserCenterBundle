@@ -14,23 +14,34 @@ use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
 use Novora\UserCenterBundle\Tests\Fixtures\Account;
 use Novora\UserCenterBundle\Tests\Fixtures\Employee;
+use Novora\UserCenterBundle\Tests\Fixtures\GuidAccount;
 use PHPUnit\Framework\TestCase;
 
 final class DoctrineUserDirectoryTest extends TestCase
 {
     private EntityManager $manager;
     private ManagerRegistry $registry;
+    private bool $postgres;
 
     protected function setUp(): void
     {
-        $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'memory' => true]);
+        $this->postgres = '1' === getenv('NOVORA_DIRECTORY_TEST_POSTGRES');
+        // Explicit opt-in; the PostgreSQL service uses a disposable fixture database.
+        $connection = DriverManager::getConnection($this->postgres ? [
+            'driver' => 'pdo_pgsql',
+            'host' => '127.0.0.1',
+            'port' => 5432,
+            'dbname' => 'novora_directory_test',
+            'user' => 'novora',
+            'password' => 'fixture-password',
+        ] : ['driver' => 'pdo_sqlite', 'memory' => true]);
         $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true);
         // Doctrine ORM 3.4+ supports PHP 8.4 native lazy objects; ORM 3.3 uses the legacy strategy.
         if (method_exists($configuration, 'enableNativeLazyObjects')) {
             $configuration->enableNativeLazyObjects(true);
         }
         $this->manager = new EntityManager($connection, $configuration);
-        (new SchemaTool($this->manager))->createSchema([$this->manager->getClassMetadata(Account::class), $this->manager->getClassMetadata(Employee::class)]);
+        (new SchemaTool($this->manager))->createSchema([$this->manager->getClassMetadata(Account::class), $this->manager->getClassMetadata(Employee::class), $this->manager->getClassMetadata(GuidAccount::class)]);
         $this->registry = $this->createStub(ManagerRegistry::class);
         $this->registry->method('getManagerForClass')->willReturn($this->manager);
         foreach ([
@@ -38,6 +49,8 @@ final class DoctrineUserDirectoryTest extends TestCase
             new Account(2, 'bob@example.test', 'Bob', false, ['ROLE_USER']),
             new Account(3, 'percent@example.test', '100% literal', true, ['ROLE_ADMIN']),
             new Employee('bd977ca9-946f-4ad0-91ce-135dd1c39380', '10482', 'Maria Petrova', true, 'Logistics'),
+            new GuidAccount('bd977ca9-946f-4ad0-91ce-135dd1c39380', 'Synthetic account'),
+            new GuidAccount('aa977ca9-946f-4ad0-91ce-135dd1c39381', 'Literal %_!'),
         ] as $entity) {
             $this->manager->persist($entity);
         }
@@ -47,6 +60,13 @@ final class DoctrineUserDirectoryTest extends TestCase
 
     protected function tearDown(): void
     {
+        if ($this->postgres) {
+            (new SchemaTool($this->manager))->dropSchema([
+                $this->manager->getClassMetadata(Account::class),
+                $this->manager->getClassMetadata(Employee::class),
+                $this->manager->getClassMetadata(GuidAccount::class),
+            ]);
+        }
         $this->manager->close();
         $this->manager->getConnection()->close();
     }
@@ -79,6 +99,26 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertNull($directory->find('2 OR 1=1'));
         self::assertNull($directory->find('999999999999999999999'));
         self::assertNull($directory->find('999'));
+    }
+
+    public function testNativeGuidCanBeSearchedAsLiteralText(): void
+    {
+        if ($this->postgres) {
+            self::assertSame('uuid', $this->manager->getConnection()->fetchOne('SELECT pg_typeof(id)::text FROM guid_accounts LIMIT 1'));
+        }
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'id' => ['label' => 'ID', 'searchable' => true],
+            'name' => ['label' => 'Name', 'searchable' => true],
+        ], 1);
+        $directory = new DoctrineUserDirectory($this->registry, GuidAccount::class, $config);
+
+        $page = $directory->search(DirectoryQuery::fromInput(['q' => 'BD977CA9'], $config));
+        self::assertSame(1, $page->total);
+        self::assertSame('bd977ca9-946f-4ad0-91ce-135dd1c39380', $page->items[0]->id);
+        self::assertSame('Synthetic account', $directory->find($page->items[0]->id)?->values['name']);
+        self::assertSame(2, $directory->search(DirectoryQuery::fromInput(['q' => '977CA9'], $config))->total);
+        self::assertSame(1, $directory->search(DirectoryQuery::fromInput(['q' => '%_!'], $config))->total);
+        self::assertSame(0, $directory->search(DirectoryQuery::fromInput(['q' => '%missing'], $config))->total);
     }
 
     public function testCompletelyDifferentMappedUserWithStringIdentifier(): void

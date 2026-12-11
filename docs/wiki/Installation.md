@@ -25,7 +25,7 @@ Copy [the configuration example](https://github.com/alkinbg/NovoraUserCenterBund
 # config/routes/novora_user_center.yaml
 novora_user_center:
     resource: '@NovoraUserCenterBundle/config/routes.php'
-    prefix: /admin
+    prefix: /admin/user-center
 ```
 
 Ensure the imported URLs are inside the application's authenticated firewall. Grant the dedicated role only to administrators who are permitted to see the entire directory.
@@ -37,6 +37,8 @@ php bin/console debug:router novora_user_center_index
 php bin/console debug:config novora_user_center
 ```
 
-Open `/admin/users` in the development application. Verify anonymous and ordinary accounts cannot access either route. Do not expose this development snapshot in production.
+Choose a dedicated unused prefix and apply it to optional administration routes as well. Check the entire host route collection (`php bin/console debug:router`) and match the URL with `php bin/console router:match /admin/user-center/users --method=GET`. Do not replace an existing host administration route or assume import order is safe. Existing installations can retain their own non-conflicting prefix.
+
+Open `/admin/user-center/users` in the development application. Verify anonymous and ordinary accounts cannot access either route. Do not expose this development snapshot in production.
 
 [Back to home](Home.md)

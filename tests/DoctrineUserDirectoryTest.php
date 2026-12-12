@@ -110,6 +110,9 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertSame(1, $literal->total);
         self::assertSame('3', $literal->items[0]->id);
         self::assertSame(2, $directory->search(DirectoryQuery::fromInput(['page' => 999], $config))->page);
+        $last = $directory->search(DirectoryQuery::fromInput(['page' => '1000001'], $config));
+        self::assertSame(2, $last->page);
+        self::assertSame('3', $last->items[0]->id);
         self::assertSame('Bob', $directory->find('2')?->values['name']);
         self::assertNull($directory->find('2 OR 1=1'));
         self::assertNull($directory->find('999999999999999999999'));

@@ -91,6 +91,30 @@ final class DirectoryContractsTest extends TestCase
         self::assertSame(3, DirectoryPage::pageCountFor(51, 25));
     }
 
+    public function testNextPagePastOneMillionSurvivesQueryNormalization(): void
+    {
+        foreach ([1, 25, 100] as $size) {
+            $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name']], $size);
+            $current = new DirectoryPage([], 1000000 * $size + 1, 1000000, $size);
+            $next = DirectoryQuery::fromInput(['page' => (string) ($current->page + 1)], $config);
+            self::assertSame($current->pageCount, $next->page);
+            self::assertSame(['page' => 1000001], $next->parameters());
+        }
+    }
+
+    public function testLargestRepresentablePageHasAnIntegerOffset(): void
+    {
+        foreach ([1, 25, 100] as $size) {
+            $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name']], $size);
+            $last = DirectoryPage::pageCountFor(PHP_INT_MAX, $size);
+            $query = DirectoryQuery::fromInput(['page' => (string) $last], $config);
+            self::assertSame($last, $query->page);
+            self::assertIsInt(($query->page - 1) * $size);
+            $invalid = 1 === $size ? PHP_INT_MAX.'0' : (string) ($last + 1);
+            self::assertSame(1, DirectoryQuery::fromInput(['page' => $invalid], $config)->page);
+        }
+    }
+
     public function testDisabledSearchAndStatusCannotBeEnabledThroughRequestParameters(): void
     {
         $configuration = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name']]);

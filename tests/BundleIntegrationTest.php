@@ -134,6 +134,27 @@ final class BundleIntegrationTest extends TestCase
         }
     }
 
+    public function testMatchedRouteExceptionRetainsPrivateHeaders(): void
+    {
+        $kernel = new TestKernel('test', true);
+
+        try {
+            $request = Request::create('/admin/user-center/users/detail', 'GET', [], [], [], [
+                'PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'fixture-password',
+            ]);
+            $response = $kernel->handle($request);
+            self::assertSame(404, $response->getStatusCode());
+            self::assertTrue($response->headers->hasCacheControlDirective('private'));
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            self::assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
+            self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
+            self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+            $kernel->terminate($request, $response);
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     public function testOversizedSearchShowsAnErrorWithoutLoadingTheDirectory(): void
     {
         $kernel = new TestKernel('test', true);

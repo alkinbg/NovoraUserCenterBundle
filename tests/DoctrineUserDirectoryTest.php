@@ -186,6 +186,31 @@ final class DoctrineUserDirectoryTest extends TestCase
         }
     }
 
+    public function testFirstSearchPageRetainsFilteredTotalsAndStableOrdering(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'email' => ['label' => 'Email', 'searchable' => true, 'sortable' => true],
+            'enabled' => ['label' => 'Status', 'type' => 'boolean'],
+        ], 2, 'enabled');
+        $directory = new DoctrineUserDirectory($this->registry, Account::class, $config);
+        $input = ['q' => '@EXAMPLE.TEST', 'sort' => 'email', 'direction' => 'desc'];
+        $first = $directory->search(DirectoryQuery::fromInput($input, $config));
+        self::assertSame(3, $first->total);
+        self::assertSame(2, $first->pageCount);
+        self::assertSame(['3', '2'], array_column($first->items, 'id'));
+        $last = $directory->search(DirectoryQuery::fromInput($input + ['page' => 999], $config));
+        self::assertSame(2, $last->page);
+        self::assertSame(['1'], array_column($last->items, 'id'));
+        $active = $directory->search(DirectoryQuery::fromInput($input + ['status' => 'active'], $config));
+        self::assertSame(2, $active->total);
+        self::assertSame(1, $active->pageCount);
+        self::assertSame(['3', '1'], array_column($active->items, 'id'));
+        $empty = $directory->search(DirectoryQuery::fromInput(['q' => 'missing', 'page' => 999], $config));
+        self::assertSame(1, $empty->page);
+        self::assertSame(0, $empty->total);
+        self::assertSame([], $empty->items);
+    }
+
     public function testNativeGuidCanBeSearchedAsLiteralText(): void
     {
         if ('postgres' === $this->database->engine) {
@@ -229,6 +254,10 @@ final class DoctrineUserDirectoryTest extends TestCase
         $directory = new DoctrineUserDirectory($this->registry, GuidAccount::class, $config);
 
         foreach (['алкин', 'АЛКИН', 'АлКиН'] as $term) {
+            $first = $directory->search(DirectoryQuery::fromInput(['q' => $term], $config));
+            self::assertSame(3, $first->total);
+            self::assertCount(1, $first->items);
+            self::assertSame('АЛКИН %_!', $first->items[0]->values['name']);
             $page = $directory->search(DirectoryQuery::fromInput(['q' => $term, 'page' => 2], $config));
             self::assertSame(3, $page->total);
             self::assertSame(2, $page->page);

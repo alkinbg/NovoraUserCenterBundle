@@ -138,6 +138,21 @@ final class DirectoryPerformanceTest extends TestCase
             self::assertSame([], $reader->history('102', $now));
             self::assertSame(1, $counter->queries);
 
+            // Exercise exact boundaries on every engine without relying on elapsed time.
+            foreach ([
+                ['fixture-missing', 0, 1],
+                ['fixture-00010', 10, 1],
+                ['fixture-0001', 100, 1],
+                ['fixture-000', 999, 2],
+            ] as [$term, $matches, $statements]) {
+                $counter->reset();
+                $result = $directory->search(DirectoryQuery::fromInput(['q' => $term], $config));
+                self::assertSame($statements, $counter->queries);
+                self::assertSame($matches, $result->total);
+                self::assertCount(min($matches, $config->pageSize), $result->items);
+            }
+            $counter->enabled = false;
+
             $cases = [
                 'first_page' => [[], $size, '1'],
                 'keyset_deep' => [[], $size, (string) ($size - 99)],
@@ -156,7 +171,8 @@ final class DirectoryPerformanceTest extends TestCase
                 $keyset = str_starts_with($label, 'keyset_');
                 $cursor = 'keyset_deep' === $label ? (string) ($size - 100) : null;
                 $expectedItems = min($total, $config->pageSize);
-                $expectedQueries = ($keyset ? 1 : 2) + (int) ($expectedItems > 0);
+                $needsCount = !$keyset && ('' === $query->search || $total > $config->pageSize);
+                $expectedQueries = 1 + (int) $needsCount + (int) ($expectedItems > 0);
                 $load = $keyset ? static fn () => $directory->slice($query, $cursor) : static fn () => $directory->search($query);
                 $reader->presence($load()->items, $now);
                 $samples = [];

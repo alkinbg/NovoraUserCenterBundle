@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\DBAL\Configuration;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Logging\Middleware;
 use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\ORMSetup;
@@ -69,6 +70,20 @@ final class DirectoryPerformanceTest extends TestCase
 
     public function testBoundedProjectionAndBatchedPresenceAtScale(): void
     {
+        $engine = getenv('NOVORA_TEST_DATABASE') ?: 'sqlite';
+        if ('1' === getenv('NOVORA_MILLION_ACCOUNTS')) {
+            self::assertContains($engine, ['mysql', 'mariadb', 'postgres']);
+            $this->measureDirectory(100000);
+            $this->measureDirectory(1000000);
+
+            return;
+        }
+
+        $this->measureDirectory('sqlite' === $engine ? 10000 : 100000);
+    }
+
+    private function measureDirectory(int $size): void
+    {
         $counter = new DatabaseQueryCounter();
         $dbal = new Configuration();
         $dbal->setMiddlewares([new Middleware($counter)]);
@@ -76,8 +91,6 @@ final class DirectoryPerformanceTest extends TestCase
 
         try {
             $connection = $database->connection;
-            // Keep normal SQLite CI fast; server jobs use the full fixture.
-            $size = 'sqlite' === $database->engine ? 10000 : 100000;
             $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true);
             if (method_exists($configuration, 'enableNativeLazyObjects')) {
                 $configuration->enableNativeLazyObjects(true);
@@ -134,7 +147,7 @@ final class DirectoryPerformanceTest extends TestCase
             foreach ($cases as $label => [$input, $total, $first]) {
                 $query = DirectoryQuery::fromInput($input, $config);
                 // Warm the ORM metadata and query compilation before measuring.
-                $directory->search($query);
+                $reader->presence($directory->search($query)->items, $now);
                 $samples = [];
                 $peak = 0;
                 for ($sample = 0; $sample < 20; ++$sample) {
@@ -177,9 +190,49 @@ final class DirectoryPerformanceTest extends TestCase
             self::assertSame(['total' => $size, 'active' => intdiv($size, 2), 'disabled' => intdiv($size, 2)], $sections['accounts']['data']);
             printf("\nNOVORA_SUMMARY %s rows=%d queries=%d\n", $database->engine, $size, $counter->queries);
             self::assertSame(1, $counter->queries);
+            $counter->enabled = false;
+            if ('1' === getenv('NOVORA_MILLION_ACCOUNTS')) {
+                $this->measurePageCosts($connection, $database->engine, $size);
+            }
             $manager->close();
         } finally {
             $database->close();
+        }
+    }
+
+    private function measurePageCosts(Connection $connection, string $engine, int $size): void
+    {
+        // The synthetic IDs are contiguous. Both reads must return the same final 100 IDs.
+        $cursor = $size - 100;
+        $expected = range($cursor + 1, $size);
+        $projection = 'SELECT id, email, fullName, enabled, roles FROM accounts';
+        $cases = [
+            'count' => ['SELECT COUNT(id) FROM accounts', []],
+            'offset' => [$projection.' ORDER BY id ASC LIMIT 100 OFFSET ?', [$cursor]],
+            'keyset' => [$projection.' WHERE id > ? ORDER BY id ASC LIMIT 100', [$cursor]],
+        ];
+        $samples = [];
+        for ($round = 0; $round <= 20; ++$round) {
+            // Warm up once, then alternate the order to reduce cache-order bias.
+            $order = 0 === $round % 2 ? $cases : array_reverse($cases, true);
+            foreach ($order as $label => [$sql, $params]) {
+                $started = hrtime(true);
+                $rows = $connection->executeQuery($sql, $params, [] === $params ? [] : [\Doctrine\DBAL\ParameterType::INTEGER])->fetchAllNumeric();
+                $elapsed = (hrtime(true) - $started) / 1000000;
+                if ('count' === $label) {
+                    self::assertSame($size, (int) $rows[0][0]);
+                } else {
+                    self::assertSame($expected, array_map('intval', array_column($rows, 0)));
+                }
+                if ($round > 0) {
+                    $samples[$label][] = $elapsed;
+                }
+            }
+        }
+        foreach ($samples as $label => $times) {
+            sort($times, SORT_NUMERIC);
+            printf("\nNOVORA_SQL %s rows=%d scenario=%s p50_ms=%.2f p95_ms=%.2f\n",
+                $engine, $size, $label, ($times[9] + $times[10]) / 2, $times[18]);
         }
     }
 }

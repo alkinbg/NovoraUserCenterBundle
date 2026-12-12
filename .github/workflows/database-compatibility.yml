@@ -72,6 +72,9 @@ jobs:
       - name: Verify server and fixture encoding
         run: php tests/database-preflight.php
       - name: Exercise actual SQL, schema installation, transactions and isolation
+        timeout-minutes: 15
+        env:
+          NOVORA_MILLION_ACCOUNTS: ${{ matrix.dbal == '^4.0' && (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'benchmark/')) && '1' || '0' }}
         run: >-
           vendor/bin/phpunit
           --filter '(DoctrineUserDirectoryTest|ActivityStoreTest|ActivityReaderPrivacyTest|PasswordActivityRecorderTest|SessionStoreTest|RiskStoreTest|SecurityCenterTest|RecoveryOutboxTest|RecoveryDatabaseTest|DirectoryPerformanceTest)'

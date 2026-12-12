@@ -80,9 +80,9 @@ final readonly class ActivityStore
         }
         $keys = array_map(ActivityIdentity::key(...), $ids);
         $rows = $this->connection->executeQuery(
-            'SELECT subject_key, last_seen FROM '.ActivitySchema::PRESENCE.' WHERE source = ? AND subject_key IN (?) AND last_seen >= ?',
-            [$this->configuration->source, $keys, $this->configuration->cutoff($now)],
-            [\Doctrine\DBAL\ParameterType::STRING, ArrayParameterType::STRING, \Doctrine\DBAL\ParameterType::INTEGER],
+            'SELECT subject_key, last_seen FROM '.ActivitySchema::PRESENCE.' WHERE source = ? AND subject_key IN (?) AND last_seen >= ? AND last_seen <= ?',
+            [$this->configuration->source, $keys, $this->configuration->cutoff($now), $now],
+            [\Doctrine\DBAL\ParameterType::STRING, ArrayParameterType::STRING, \Doctrine\DBAL\ParameterType::INTEGER, \Doctrine\DBAL\ParameterType::INTEGER],
         )->fetchAllAssociative();
         $result = [];
         foreach ($rows as $row) {
@@ -98,7 +98,8 @@ final readonly class ActivityStore
         $rows = $this->connection->createQueryBuilder()
             ->select('event_type', 'occurred_at', 'actor_id')
             ->from(ActivitySchema::EVENTS)
-            ->where('source = :source AND subject_key = :subject AND occurred_at >= :cutoff')
+            ->where('source = :source AND subject_key = :subject AND occurred_at >= :cutoff AND occurred_at <= :now')
+            ->setParameter('now', $now)
             ->setParameter('source', $this->configuration->source)
             ->setParameter('subject', ActivityIdentity::key($id))
             ->setParameter('cutoff', $this->configuration->cutoff($now))

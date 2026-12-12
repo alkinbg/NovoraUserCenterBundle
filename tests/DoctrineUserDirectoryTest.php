@@ -100,6 +100,10 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertNull($directory->find('2 OR 1=1'));
         self::assertNull($directory->find('999999999999999999999'));
         self::assertNull($directory->find('999'));
+        self::assertSame(['2'], $directory->visibleIds(['2', '2', '01', '999', 'invalid']));
+        self::assertSame([], $directory->visibleIds([]));
+        $this->expectException(\InvalidArgumentException::class);
+        $directory->visibleIds(array_fill(0, 101, '1'));
     }
 
     /** @return iterable<string, array{string, string, string}> */
@@ -123,6 +127,7 @@ final class DoctrineUserDirectoryTest extends TestCase
         $page = $directory->search(DirectoryQuery::fromInput([], $config));
         self::assertSame($maximum, $page->items[0]->id);
         self::assertSame($maximum, $directory->find($maximum)?->id);
+        self::assertSame([$maximum], $directory->visibleIds([$maximum, '0'.$maximum, '18446744073709551616']));
         self::assertNull($directory->find('0'.$maximum));
         self::assertNull($directory->find('+'.$maximum));
         self::assertNull($directory->find('18446744073709551616'));
@@ -150,6 +155,8 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertSame('bd977ca9-946f-4ad0-91ce-135dd1c39380', $page->items[0]->id);
         self::assertSame('Synthetic account', $directory->find($page->items[0]->id)?->values['name']);
         self::assertNull($directory->find(strtoupper($page->items[0]->id)));
+        self::assertSame([], $directory->visibleIds([strtoupper($page->items[0]->id), 'invalid']));
+        self::assertSame([$page->items[0]->id], $directory->visibleIds([$page->items[0]->id, 'invalid']));
         self::assertSame(2, $directory->search(DirectoryQuery::fromInput(['q' => '977CA9'], $config))->total);
         self::assertSame(1, $directory->search(DirectoryQuery::fromInput(['q' => '%_!'], $config))->total);
         self::assertSame(0, $directory->search(DirectoryQuery::fromInput(['q' => '%missing'], $config))->total);
@@ -206,6 +213,8 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertSame('bd977ca9-946f-4ad0-91ce-135dd1c39380', $page->items[0]->id);
         self::assertSame('Logistics', $directory->find($page->items[0]->id)?->values['department']);
         self::assertNull($directory->find(strtoupper($page->items[0]->id)));
+        self::assertSame([], $directory->visibleIds([strtoupper($page->items[0]->id), 'invalid']));
+        self::assertSame([$page->items[0]->id], $directory->visibleIds([$page->items[0]->id, 'invalid']));
         self::assertNull($directory->find($page->items[0]->id.' '));
         self::assertNull($directory->find("invalid\0id"));
     }

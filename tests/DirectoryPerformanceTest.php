@@ -14,16 +14,58 @@ use Novora\UserCenterBundle\Activity\ActivityConfiguration;
 use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
 use Novora\UserCenterBundle\Activity\ActivityStore;
+use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterAccess;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterFilter;
+use Novora\UserCenterBundle\SecurityCenter\SecurityCenterReader;
 use Novora\UserCenterBundle\Tests\Fixtures\Account;
 use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use Novora\UserCenterBundle\Tests\Fixtures\DatabaseQueryCounter;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 final class DirectoryPerformanceTest extends TestCase
 {
+    public function testCleanupBatchesRecheckPresenceAfterAConcurrentRefresh(): void
+    {
+        $counter = new DatabaseQueryCounter();
+        $dbal = new Configuration();
+        $dbal->setMiddlewares([new Middleware($counter)]);
+        $database = new DatabaseFixture([ActivitySchema::EVENTS, ActivitySchema::PRESENCE], $dbal);
+        $writer = 'sqlite' === $database->engine ? $database->connection : $database->peer();
+
+        try {
+            $connection = $database->connection;
+            (new ActivitySchema($connection))->install();
+            $config = new ActivityConfiguration('fixture', ['main']);
+            $store = new ActivityStore($connection, $config);
+            $now = 3000000;
+            $connection->transactional(static function () use ($connection, $config, $now): void {
+                for ($i = 0; $i < 501; ++$i) {
+                    $connection->insert(ActivitySchema::PRESENCE, [
+                        'source' => 'fixture', 'subject_key' => sprintf('%064x', $i), 'last_seen' => $config->cutoff($now) - 1,
+                    ]);
+                }
+            });
+            $counter->beforeDelete = static function () use ($writer, $now): void {
+                $writer->update(ActivitySchema::PRESENCE, ['last_seen' => $now], ['subject_key' => str_repeat('0', 64)]);
+            };
+            $counter->reset();
+            self::assertSame(500, $store->purge($now));
+            self::assertSame(3, $counter->deletes);
+            self::assertSame($now, (int) $connection->fetchOne('SELECT last_seen FROM '.ActivitySchema::PRESENCE));
+            self::assertSame(0, $store->purge($now));
+        } finally {
+            if ($writer !== $database->connection) {
+                $writer->close();
+            }
+            $database->close();
+        }
+    }
+
     public function testBoundedProjectionAndBatchedPresenceAtScale(): void
     {
         $counter = new DatabaseQueryCounter();
@@ -112,6 +154,15 @@ final class DirectoryPerformanceTest extends TestCase
             self::assertSame((string) $size, $directory->find((string) $size)?->id);
             self::assertSame(1, $counter->queries);
             $counter->enabled = false;
+            $authorization = $this->createStub(AuthorizationCheckerInterface::class);
+            $authorization->method('isGranted')->willReturnCallback(static fn (string $attribute): bool => in_array($attribute, ['IS_AUTHENTICATED_FULLY', 'ROLE_USER_CENTER_ADMIN', 'ROLE_USER_CENTER_SECURITY'], true));
+            $access = new SecurityCenterAccess(new DirectoryAccess($config, $authorization), $authorization, null);
+            $center = new SecurityCenterReader($config, $directory, $access, null, null, null, 10, null);
+            $counter->reset();
+            $sections = $center->read(SecurityCenterFilter::fromInput([]), null, $now);
+            self::assertSame(['total' => $size, 'active' => intdiv($size, 2), 'disabled' => intdiv($size, 2)], $sections['accounts']['data']);
+            printf("\nNOVORA_SUMMARY %s rows=%d queries=%d\n", $database->engine, $size, $counter->queries);
+            self::assertSame(1, $counter->queries);
             $manager->close();
         } finally {
             $database->close();

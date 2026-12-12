@@ -39,7 +39,7 @@ The directory totals reflect the adapter's own scope; account drill-down uses it
 
 ## Reading the dashboard
 
-- Account counts use the adapter's matching totals, including separate active/disabled totals only when a boolean status column is configured. With a custom adapter, honor the existing status-filter and total-count contract. Account status is not a guarantee of valid credentials or current access.
+- Account counts use the adapter's matching totals, including separate active/disabled totals only when a boolean status column is configured. The default Doctrine adapter computes all three counts in one query. A null status contributes only to the overall total. Custom adapters may implement DirectorySummaryInterface using the same scope as search(). Existing adapters retain the search-based fallback. Account status is not a guarantee of valid credentials or current access.
 - Recent presence counts identities observed within the configured presence window. Managed-session counts reflect registered, unrevoked, non-expired browser sign-ins, not live browser connections or API credentials.
 - Risk observations include accepted interactive sign-ins, failed interactive authentications (including unknown identifiers) and admitted recovery requests. Activity is the known-account observational history; those numbers can legitimately differ. The dashboard does not add them together.
 - Period filters are 24 hours, 7 days and 30 days, ending at the request's timestamp. The actual history start is clipped independently to each store's retention. Current account/presence/session totals are not filtered by the historical period.

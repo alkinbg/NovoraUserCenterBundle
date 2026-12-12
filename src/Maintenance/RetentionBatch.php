@@ -29,10 +29,10 @@ final class RetentionBatch
     /**
      * Only internal SQL literals are accepted. Each write commits independently.
      *
-     * @param literal-string   $table
-     * @param literal-string   $key
-     * @param literal-string   $predicate
-     * @param list<int|string> $parameters
+     * @param literal-string      $table
+     * @param literal-string      $key
+     * @param literal-string      $predicate
+     * @param list<int|string>    $parameters
      * @param literal-string|null $assignments
      */
     public function apply(Connection $connection, string $table, string $key, string $predicate, array $parameters, ?string $assignments = null): int

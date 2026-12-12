@@ -134,6 +134,25 @@ final class BundleIntegrationTest extends TestCase
         }
     }
 
+    public function testOversizedSearchShowsAnErrorWithoutLoadingTheDirectory(): void
+    {
+        $kernel = new TestKernel('test', true);
+
+        try {
+            // No account table: any accidental unfiltered lookup would fail.
+            $request = Request::create('/admin/user-center/users', 'GET', ['q' => str_repeat('я', 201)], [], [], [
+                'PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'fixture-password',
+            ]);
+            $response = $kernel->handle($request);
+            self::assertSame(400, $response->getStatusCode());
+            self::assertStringContainsString('Use up to 200 characters', (string) $response->getContent());
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            $kernel->terminate($request, $response);
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     public function testInstalledBundleCataloguesUseTheHostFallbackConfiguration(): void
     {
         $kernel = new TestKernel('test', true);

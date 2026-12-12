@@ -2,6 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+export NOVORA_DEMO_ORIGIN='https://accounts.example.test'
+export NOVORA_DEMO_SENDER='recovery@example.test'
 export APP_SECRET="$(php -r 'echo bin2hex(random_bytes(32));')"
 export NOVORA_RECOVERY_OUTBOX_KEY="$(php -r 'echo base64_encode(random_bytes(32));')"
 export DEMO_PASSWORD="$(php -r 'echo bin2hex(random_bytes(16));')"
@@ -407,7 +409,7 @@ php bin/console novora:recovery:outbox deliver --no-interaction
 php -r '$db=new PDO("sqlite:var/demo.sqlite"); if((int)$db->query("SELECT COUNT(*) FROM demo_reset_requests")->fetchColumn()!==1 || (int)$db->query("SELECT COUNT(*) FROM novora_uc_recovery_outbox WHERE payload IS NOT NULL")->fetchColumn()!==0)exit(1);'
 first_message="$(find var/mailbox -type f -print -quit)"
 mail_token() {
-    php -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); if($m["to"]!=="viewer@example.test" || !preg_match("~https://demo\.example\.test/reset-password/verify\?token=([A-Za-z0-9]{40})~",$m["text"],$matches) || !str_contains($m["html"],$matches[0])) exit(1); echo $matches[1];' "$1"
+    php -r '$m=json_decode(file_get_contents($argv[1]),true,512,JSON_THROW_ON_ERROR); if($m["from"]!=="recovery@example.test" || $m["to"]!=="viewer@example.test" || !preg_match("~https://accounts\.example\.test/reset-password/verify\?token=([A-Za-z0-9]{40})~",$m["text"],$matches) || !str_contains($m["html"],$matches[0])) exit(1); echo $matches[1];' "$1"
 }
 first_token="$(mail_token "$first_message")"
 # Verify the delivered link is precisely the one committed before the failure.

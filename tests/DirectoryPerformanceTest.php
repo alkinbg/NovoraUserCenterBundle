@@ -143,13 +143,20 @@ final class DirectoryPerformanceTest extends TestCase
                 'keyset_deep' => [[], $size, (string) ($size - 99)],
                 'deep_page' => [['page' => intdiv($size, 100)], $size, (string) ($size - 99)],
                 'substring' => [['q' => 'fixture-000'], 999, '1'],
+                'keyset_substring' => [['q' => 'fixture-000'], 999, '1'],
                 'sorted_active' => [['sort' => 'email', 'direction' => 'desc', 'status' => 'active'], intdiv($size, 2), (string) ($size - 1)],
             ];
+            if ('1' === getenv('NOVORA_MILLION_ACCOUNTS')) {
+                $cases['search_last'] = [['q' => sprintf('fixture-%06d@example.test', $size)], 1, (string) $size];
+                $cases['search_absent'] = [['q' => 'fixture-missing'], 0, null];
+            }
             foreach ($cases as $label => [$input, $total, $first]) {
                 $query = DirectoryQuery::fromInput($input, $config);
                 // Warm the ORM metadata and query compilation before measuring.
-                $keyset = 'keyset_deep' === $label;
-                $cursor = (string) ($size - 100);
+                $keyset = str_starts_with($label, 'keyset_');
+                $cursor = 'keyset_deep' === $label ? (string) ($size - 100) : null;
+                $expectedItems = min($total, $config->pageSize);
+                $expectedQueries = ($keyset ? 1 : 2) + (int) ($expectedItems > 0);
                 $load = $keyset ? static fn () => $directory->slice($query, $cursor) : static fn () => $directory->search($query);
                 $reader->presence($load()->items, $now);
                 $samples = [];
@@ -163,18 +170,21 @@ final class DirectoryPerformanceTest extends TestCase
                     $presence = $reader->presence($page->items, $now);
                     $samples[] = (hrtime(true) - $started) / 1000000;
                     $peak = max($peak, memory_get_peak_usage() - $baseline);
-                    self::assertSame($keyset ? 2 : 3, $counter->queries);
-                    if ($keyset) {
+                    self::assertSame($expectedQueries, $counter->queries);
+                    if ('keyset_substring' === $label) {
+                        self::assertNull($page->previous);
+                        self::assertSame('100', $page->next);
+                    } elseif ($keyset) {
                         self::assertNull($page->next);
                         self::assertSame($first, $page->previous);
                         self::assertSame((string) $size, $page->items[99]->id);
                     } else {
                         self::assertSame($total, $page->total);
                     }
-                    self::assertCount(100, $page->items);
-                    self::assertSame($first, $page->items[0]->id);
+                    self::assertCount($expectedItems, $page->items);
+                    self::assertSame($first, $page->items[0]->id ?? null);
                     self::assertNotNull($presence);
-                    self::assertCount(100, $presence);
+                    self::assertCount($expectedItems, $presence);
                     self::assertSame(0, $manager->getUnitOfWork()->size(), 'Scalar projection must not hydrate managed entities.');
                     if ('first_page' === $label) {
                         self::assertSame(['status' => 'online', 'last_seen' => $now], $presence['1']);

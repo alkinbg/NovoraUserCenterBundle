@@ -21,9 +21,21 @@ The default fixture uses 10,000 synthetic accounts on SQLite and 100,000 on each
 
 The NOVORA_SUMMARY line measures only the account section of the authorized Security Center. The Doctrine adapter must execute one statement. The retention fixture refreshes one of 501 expired presence rows just before the first delete using a second connection on server databases. Three batched deletes must leave the refreshed identity intact.
 
-The NOVORA_PERF lines in CI report median and p95 elapsed milliseconds and incremental PHP peak memory. Timing is observational, not a portable latency SLA or a hard timing threshold on shared runners. The fixture has only the default account primary key: real hosts should inspect EXPLAIN plans and index their own sorting/status fields as appropriate. Leading-wildcard case-insensitive search and exact counts may scan large tables, and deep offset pagination has a growing database cost. Use a host-specific directory adapter with appropriate indexes/search/pagination strategy if the measured workload requires it.
+The NOVORA_PERF lines in CI report median and p95 elapsed milliseconds and incremental PHP peak memory. Timing is observational, not a portable latency SLA or a hard timing threshold on shared runners. The baseline fixture has only the account primary key. The indexed comparison below temporarily adds one secondary index to the disposable table. Leading-wildcard case-insensitive search and exact counts may scan large tables, and deep offset pagination has a growing database cost. Use a host-specific directory adapter with appropriate indexes/search/pagination strategy if the measured workload requires it.
 
 These are service/ORM measurements, not end-to-end HTTP throughput or full production load tests. They exclude browser rendering, network RTT, password hashing at production cost, optional avatar/provider I/O, host voters and arbitrary integrations. The Doctrine history fixture checks two statements for 100 distinct actors (history plus scoped IDs) and one for an empty history. Adapters without batch support still require one scoped lookup per unique actor. Full lifecycle races, multi-node session handlers, provider latency, large retention datasets, and production resource sizing require separate host-specific validation. No runtime dependency or database schema change is introduced.
+
+## Active accounts sorted by email
+
+Compare `sorted_active` and `sorted_active_indexed` within the same job. Both read the first 100 active accounts using the Doctrine adapter, including the exact count and batched presence. Half the synthetic accounts are active. The second run adds a fixture-only B-tree on `(enabled, email DESC, id ASC)`. The equality filter comes first, followed by the requested sort and the ascending ID tie-breaker. Both runs verify all 100 IDs in order. A separate test checks tied emails across a page boundary. Index creation and removal are outside the measured intervals.
+
+The extended server benchmark prints `NOVORA_SORT` for equivalent standalone count and page queries, including their EXPLAIN plans, median and p95 over 20 warm reads. Inspect the chosen key and sort operation for the page separately from the count. A fast ordered read can still leave an expensive exact count. The baseline runs first, so caching, statistics and concurrent maintenance can affect timings. The test makes no timing or planner assertions.
+
+### Applying the result in a host
+
+- Check the actual mapped names, collation, existing indexes, active fraction, tenant restrictions and frequent sort directions. Compare plans on representative staging data. A leading tenant equality condition may call for a different index.
+- Test the mixed direction explicitly. Reversing a scan also reverses the ID tie-breaker. An unfiltered email sort or a leading-wildcard search has a different access pattern.
+- Measure writes, disk use, build time, locking and replication lag before adopting an index. The host owns the migration and rollback. Review online build support for the deployed engine and version, and retain a way to remove just the new index if the workload regresses. The bundle never applies this fixture DDL to a host.
 
 ## Million-account comparison
 

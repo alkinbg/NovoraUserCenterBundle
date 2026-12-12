@@ -186,6 +186,28 @@ final class DoctrineUserDirectoryTest extends TestCase
         }
     }
 
+    public function testEqualSortValuesUseAscendingIdsAcrossPageBoundaries(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'email' => ['label' => 'Email', 'sortable' => true],
+            'enabled' => ['label' => 'Status', 'type' => 'boolean'],
+        ], 1, 'enabled');
+        $directory = new DoctrineUserDirectory($this->registry, Account::class, $config);
+        $connection = $this->database->connection;
+        $connection->update('accounts', ['email' => 'alice@example.test'], ['id' => 3]);
+        foreach ([false, true] as $indexed) {
+            if ($indexed) {
+                $connection->executeStatement('CREATE INDEX fixture_active_email ON accounts (enabled, email DESC, id ASC)');
+            }
+            foreach ([1 => '1', 2 => '3'] as $page => $expected) {
+                $query = DirectoryQuery::fromInput(['status' => 'active', 'sort' => 'email', 'direction' => 'desc', 'page' => $page], $config);
+                $result = $directory->search($query);
+                self::assertSame(2, $result->total);
+                self::assertSame([$expected], array_column($result->items, 'id'));
+            }
+        }
+    }
+
     public function testFirstSearchPageRetainsFilteredTotalsAndStableOrdering(): void
     {
         $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [

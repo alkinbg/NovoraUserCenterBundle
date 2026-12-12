@@ -159,13 +159,28 @@ final class DirectoryPerformanceTest extends TestCase
                 'deep_page' => [['page' => intdiv($size, 100)], $size, (string) ($size - 99)],
                 'substring' => [['q' => 'fixture-000'], 999, '1'],
                 'keyset_substring' => [['q' => 'fixture-000'], 999, '1'],
-                'sorted_active' => [['sort' => 'email', 'direction' => 'desc', 'status' => 'active'], intdiv($size, 2), (string) ($size - 1)],
             ];
             if ('1' === getenv('NOVORA_MILLION_ACCOUNTS')) {
                 $cases['search_last'] = [['q' => sprintf('fixture-%06d@example.test', $size)], 1, (string) $size];
                 $cases['search_absent'] = [['q' => 'fixture-missing'], 0, null];
             }
+            $cases['sorted_active'] = [['sort' => 'email', 'direction' => 'desc', 'status' => 'active'], intdiv($size, 2), (string) ($size - 1)];
+            $cases['sorted_active_indexed'] = $cases['sorted_active'];
+            $expectedIds = array_map('strval', range($size - 1, $size - 199, -2));
             foreach ($cases as $label => [$input, $total, $first]) {
+                if ('sorted_active_indexed' === $label) {
+                    // Only the disposable fixture owns this table. Keep DDL outside the samples.
+                    $connection->executeStatement('CREATE INDEX fixture_active_email ON accounts (enabled, email DESC, id ASC)');
+                }
+                if (str_starts_with($label, 'sorted_active')) {
+                    // Avoid comparing stale bulk-load estimates with post-index statistics.
+                    if ('postgres' === $database->engine) {
+                        $connection->executeStatement('ANALYZE accounts');
+                    } elseif ('sqlite' !== $database->engine) {
+                        $status = $connection->fetchAllAssociative('ANALYZE TABLE accounts');
+                        self::assertSame('OK', $status[array_key_last($status)]['Msg_text']);
+                    }
+                }
                 $query = DirectoryQuery::fromInput($input, $config);
                 // Warm the ORM metadata and query compilation before measuring.
                 $keyset = str_starts_with($label, 'keyset_');
@@ -202,6 +217,9 @@ final class DirectoryPerformanceTest extends TestCase
                     self::assertNotNull($presence);
                     self::assertCount($expectedItems, $presence);
                     self::assertSame(0, $manager->getUnitOfWork()->size(), 'Scalar projection must not hydrate managed entities.');
+                    if (str_starts_with($label, 'sorted_active')) {
+                        self::assertSame($expectedIds, array_column($page->items, 'id'));
+                    }
                     if ('first_page' === $label) {
                         self::assertSame(['status' => 'online', 'last_seen' => $now], $presence['1']);
                     }
@@ -212,7 +230,11 @@ final class DirectoryPerformanceTest extends TestCase
                 printf("\nNOVORA_PERF %s rows=%d scenario=%s queries=%d p50_ms=%.2f p95_ms=%.2f peak_extra_kib=%.1f\n",
                     $database->engine, $size, $label, $counter->queries, ($samples[9] + $samples[10]) / 2, $samples[18], $peak / 1024);
                 $counter->enabled = false;
+                if ('1' === getenv('NOVORA_MILLION_ACCOUNTS') && str_starts_with($label, 'sorted_active')) {
+                    $this->measureSortCosts($connection, $database->engine, $size, $label);
+                }
             }
+            $connection->createSchemaManager()->dropIndex('fixture_active_email', 'accounts');
             $counter->reset();
             self::assertSame((string) $size, $directory->find((string) $size)?->id);
             self::assertSame(1, $counter->queries);
@@ -233,6 +255,36 @@ final class DirectoryPerformanceTest extends TestCase
             $manager->close();
         } finally {
             $database->close();
+        }
+    }
+
+    private function measureSortCosts(Connection $connection, string $engine, int $size, string $scenario): void
+    {
+        // Equivalent standalone probes isolate count and page costs from the ORM measurement.
+        $queries = [
+            'count' => 'SELECT COUNT(id) FROM accounts WHERE enabled = TRUE',
+            'page' => 'SELECT id, email, fullName, enabled, roles FROM accounts WHERE enabled = TRUE ORDER BY email DESC, id ASC LIMIT 100',
+        ];
+        $expected = range($size - 1, $size - 199, -2);
+        foreach ($queries as $part => $sql) {
+            $plan = $connection->fetchAllAssociative('EXPLAIN '.$sql);
+            $times = [];
+            for ($round = 0; $round <= 20; ++$round) {
+                $started = hrtime(true);
+                $rows = $connection->fetchAllNumeric($sql);
+                $elapsed = (hrtime(true) - $started) / 1000000;
+                if ('count' === $part) {
+                    self::assertSame(intdiv($size, 2), (int) $rows[0][0]);
+                } else {
+                    self::assertSame($expected, array_map('intval', array_column($rows, 0)));
+                }
+                if ($round > 0) {
+                    $times[] = $elapsed;
+                }
+            }
+            sort($times, SORT_NUMERIC);
+            printf("\nNOVORA_SORT %s rows=%d scenario=%s part=%s p50_ms=%.2f p95_ms=%.2f plan=%s\n",
+                $engine, $size, $scenario, $part, ($times[9] + $times[10]) / 2, $times[18], json_encode($plan, JSON_THROW_ON_ERROR));
         }
     }
 

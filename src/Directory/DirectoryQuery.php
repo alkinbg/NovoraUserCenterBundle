@@ -13,14 +13,18 @@ final readonly class DirectoryQuery
         public ?bool $enabled,
         public int $page,
         public int $pageSize,
+        public bool $invalidSearch,
     ) {
     }
 
     /** @param array<string, mixed> $input */
     public static function fromInput(array $input, DirectoryConfiguration $configuration): self
     {
-        $search = is_string($input['q'] ?? null) ? trim($input['q']) : '';
-        if (!$configuration->isSearchEnabled() || strlen($search) > 200 || !preg_match('//u', $search) || str_contains($search, "\0")) {
+        $inputSearch = $configuration->isSearchEnabled() ? ($input['q'] ?? '') : '';
+        $search = is_string($inputSearch) ? trim($inputSearch, " \t\n\r\v") : '';
+        // Count Unicode code points and bound the work before UTF-8 validation.
+        $invalidSearch = !is_string($inputSearch) || strlen($search) > 800 || !preg_match('/\A[^\x00]{0,200}\z/u', $search);
+        if ($invalidSearch) {
             $search = '';
         }
         $requestedSort = is_string($input['sort'] ?? null) ? $input['sort'] : '';
@@ -34,7 +38,7 @@ final readonly class DirectoryQuery
         $page = $input['page'] ?? 1;
         $validatedPage = is_scalar($page) ? filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000000]]) : false;
 
-        return new self($search, $sort, $direction, $enabled, false === $validatedPage ? 1 : $validatedPage, $configuration->pageSize);
+        return new self($search, $sort, $direction, $enabled, false === $validatedPage ? 1 : $validatedPage, $configuration->pageSize, $invalidSearch);
     }
 
     /** @return array<string, int|string> */

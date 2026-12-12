@@ -15,6 +15,8 @@ use Novora\UserCenterBundle\Tests\Fixtures\Account;
 use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use Novora\UserCenterBundle\Tests\Fixtures\Employee;
 use Novora\UserCenterBundle\Tests\Fixtures\GuidAccount;
+use Novora\UserCenterBundle\Tests\Fixtures\UnsignedAccount;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DoctrineUserDirectoryTest extends TestCase
@@ -25,7 +27,7 @@ final class DoctrineUserDirectoryTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->database = new DatabaseFixture(['accounts', 'staff_directory', 'guid_accounts']);
+        $this->database = new DatabaseFixture(['accounts', 'staff_directory', 'guid_accounts', 'unsigned_accounts']);
         $connection = $this->database->connection;
         $configuration = ORMSetup::createAttributeMetadataConfiguration([__DIR__.'/Fixtures'], true);
         // Doctrine ORM 3.4+ supports PHP 8.4 native lazy objects; ORM 3.3 uses the legacy strategy.
@@ -86,6 +88,38 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertNull($directory->find('999'));
     }
 
+    /** @return iterable<string, array{string, string, string}> */
+    public static function integerWidths(): iterable
+    {
+        yield 'smallint' => ['smallint', '32767', '65535'];
+        yield 'integer' => ['integer', '2147483647', '4294967295'];
+        yield 'bigint' => ['bigint', '9223372036854775807', '18446744073709551615'];
+    }
+
+    #[DataProvider('integerWidths')]
+    public function testMappedIntegerBoundariesRoundTripThroughTheDirectory(string $type, string $signed, string $unsigned): void
+    {
+        $metadata = $this->manager->getClassMetadata(UnsignedAccount::class);
+        $metadata->getFieldMapping('id')->type = $type;
+        (new SchemaTool($this->manager))->createSchema([$metadata]);
+        $maximum = in_array($this->database->engine, ['mysql', 'mariadb'], true) ? $unsigned : $signed;
+        $this->database->connection->insert('unsigned_accounts', ['id' => $maximum, 'name' => 'Boundary']);
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name']]);
+        $directory = new DoctrineUserDirectory($this->registry, UnsignedAccount::class, $config);
+        $page = $directory->search(DirectoryQuery::fromInput([], $config));
+        self::assertSame($maximum, $page->items[0]->id);
+        self::assertSame($maximum, $directory->find($maximum)?->id);
+        self::assertNull($directory->find('0'.$maximum));
+        self::assertNull($directory->find('+'.$maximum));
+        self::assertNull($directory->find('18446744073709551616'));
+        if ('bigint' === $type && $maximum === $unsigned) {
+            $adjacent = '18446744073709551614';
+            $this->database->connection->insert('unsigned_accounts', ['id' => $adjacent, 'name' => 'Adjacent']);
+            self::assertSame('Adjacent', $directory->find($adjacent)?->values['name']);
+            self::assertSame('Boundary', $directory->find($maximum)?->values['name']);
+        }
+    }
+
     public function testNativeGuidCanBeSearchedAsLiteralText(): void
     {
         if ('postgres' === $this->database->engine) {
@@ -132,6 +166,7 @@ final class DoctrineUserDirectoryTest extends TestCase
             self::assertSame(2, $page->page);
             self::assertSame('алкин друг', $page->items[0]->values['name']);
         }
+        self::assertSame(0, $directory->search(DirectoryQuery::fromInput(['q' => str_repeat('я', 150)], $config))->total);
         $literal = $directory->search(DirectoryQuery::fromInput(['q' => 'алкин %_!'], $config));
         self::assertSame(1, $literal->total);
         self::assertSame('АЛКИН %_!', $literal->items[0]->values['name']);

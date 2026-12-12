@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Directory;
 
+use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Query;
@@ -23,6 +24,9 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
 
     public function search(DirectoryQuery $query): DirectoryPage
     {
+        if ($query->invalidSearch) {
+            return new DirectoryPage([], 0, 1, $query->pageSize);
+        }
         [$builder, $metadata, $identifier] = $this->createBuilder();
         $unicodeSearch = false;
         if ('' !== $query->search) {
@@ -83,14 +87,24 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
         $type = $metadata->getTypeOfField($identifier);
         $parameter = $id;
         if (in_array($type, ['integer', 'smallint', 'bigint'], true)) {
-            $bounds = match ($type) {
-                'smallint' => [-32768, 32767],
-                'integer' => [-2147483648, 2147483647],
-                default => [PHP_INT_MIN, PHP_INT_MAX],
-            };
-            $parameter = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => $bounds[0], 'max_range' => $bounds[1]]]);
-            if (false === $parameter || (string) $parameter !== $id) {
-                return null;
+            $unsigned = ($metadata->getFieldMapping($identifier)->options['unsigned'] ?? false)
+                && $builder->getEntityManager()->getConnection()->getDatabasePlatform() instanceof AbstractMySQLPlatform;
+            if ($unsigned && 'bigint' === $type) {
+                // DBAL binds BIGINT as a string. Never round through a PHP int or float.
+                if (!preg_match('/\A(?:0|[1-9][0-9]{0,19})\z/', $id)
+                    || (20 === strlen($id) && strcmp($id, '18446744073709551615') > 0)) {
+                    return null;
+                }
+            } else {
+                $bounds = match ($type) {
+                    'smallint' => $unsigned ? [0, 65535] : [-32768, 32767],
+                    'integer' => $unsigned ? [0, 4294967295] : [-2147483648, 2147483647],
+                    default => [PHP_INT_MIN, PHP_INT_MAX],
+                };
+                $parameter = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => $bounds[0], 'max_range' => $bounds[1]]]);
+                if (false === $parameter || (string) $parameter !== $id) {
+                    return null;
+                }
             }
         }
         if ('guid' === $type && !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', $id)) {

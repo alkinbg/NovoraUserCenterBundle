@@ -46,6 +46,7 @@ final readonly class DemoMailbox implements TransportInterface
 
         try {
             $data = json_encode([
+                'from' => $message->getFrom()[0]->getAddress(),
                 'to' => $message->getTo()[0]->getAddress(),
                 'subject' => $message->getSubject(),
                 'text' => $text,

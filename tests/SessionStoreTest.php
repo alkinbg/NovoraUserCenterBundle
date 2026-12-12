@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\DBAL\Connection;
 use Novora\UserCenterBundle\Activity\ActivityIdentity;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 use Novora\UserCenterBundle\Session\SessionClient;
 use Novora\UserCenterBundle\Session\SessionConfiguration;
 use Novora\UserCenterBundle\Session\SessionSchema;
@@ -108,7 +109,7 @@ final class SessionStoreTest extends TestCase
         self::assertNotNull($this->store->findActive($victim->reference, $now));
         self::assertNotNull($separate->findActive($foreign->reference, $now));
 
-        self::assertSame(3, $this->store->purge($now));
+        self::assertSame(3, $this->store->purge($now, new RetentionBatch(1)));
         self::assertNull($this->store->findActive($other->reference, $now));
         self::assertSame(1, $this->store->forget('1'));
         self::assertNull($this->store->findActive($current->reference, $now));

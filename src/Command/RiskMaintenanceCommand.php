@@ -25,6 +25,7 @@ final class RiskMaintenanceCommand extends Command
 
     protected function configure(): void
     {
+        PurgeOptions::configure($this);
         $this->addArgument('operation', InputArgument::REQUIRED, 'install, purge, or forget');
         $this->addArgument('user-id', InputArgument::OPTIONAL, 'Stable directory ID for forget');
     }
@@ -38,7 +39,7 @@ final class RiskMaintenanceCommand extends Command
             $this->schema->install();
             $io->success('Risk tables installed. Existing tables were not modified.');
         } elseif ('purge' === $operation && null === $id) {
-            $io->success(sprintf('Purged %d expired risk records.', $this->store->purge(time())));
+            return PurgeOptions::execute($input, $io, $this->store->purge(...));
         } elseif ('forget' === $operation && is_string($id) && '' !== $id) {
             $io->success(sprintf('Removed %d account-linked risk records.', $this->store->forget($id)));
         } else {

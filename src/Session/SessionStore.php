@@ -7,6 +7,7 @@ namespace Novora\UserCenterBundle\Session;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Novora\UserCenterBundle\Activity\ActivityIdentity;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 
 final readonly class SessionStore
 {
@@ -143,12 +144,14 @@ final readonly class SessionStore
     }
 
     /** Missing rows always deny access; purging a revoked row cannot resurrect it. */
-    public function purge(int $now): int
+    public function purge(int $now, ?RetentionBatch $batch = null): int
     {
         $this->requireIndependentConnection();
+        $batch ??= new RetentionBatch();
 
-        return (int) $this->connection->executeStatement(
-            'DELETE FROM '.SessionSchema::TABLE.' WHERE source = ? AND (revoked_at IS NOT NULL OR expires_at <= ? OR last_seen <= ?)',
+        return $batch->apply(
+            $this->connection, SessionSchema::TABLE, 'session_ref',
+            'source = ? AND (revoked_at IS NOT NULL OR expires_at <= ? OR last_seen <= ?)',
             [$this->configuration->source, $now, $now - $this->configuration->idleTimeout],
         );
     }

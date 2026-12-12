@@ -677,5 +677,10 @@ grep -q 'Recent security activity' "$work/center-unavailable.html"
 php -r '$db=new PDO("sqlite:var/activity.sqlite"); $db->exec("ALTER TABLE unavailable_risk_alerts_fixture RENAME TO novora_uc_risk_alerts");'
 echo "Security Center authorization, filters, source counts, privacy and outage checks passed."
 unset previous_viewer_password reset_password first_token second_token tampered_token token_prefix
-php bin/console novora:activity:maintenance purge --no-interaction
+if php bin/console novora:activity:maintenance purge --batch-size=0 --no-interaction; then
+    echo "Expected an invalid batch size to fail." >&2
+    exit 1
+fi
+php bin/console novora:activity:maintenance purge --batch-size=2 --time-limit=0 --no-interaction
+php bin/console novora:recovery:outbox purge --batch-size=2 --time-limit=30 --no-interaction
 echo "HTTP smoke passed: directory, account actions, activity history, presence, logout, avatar management, password change, lifecycle management, complete recovery, managed sessions, authentication risk monitoring and Security Center."

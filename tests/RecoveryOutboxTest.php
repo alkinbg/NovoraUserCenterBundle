@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\Tests;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Novora\UserCenterBundle\Recovery\RecoveryAccountHandlerInterface;
@@ -147,6 +148,23 @@ final class RecoveryOutboxTest extends TestCase
                 unlink($path);
             }
         }
+    }
+
+    public function testDeliveryCleanupIsBoundedAndScheduledPurgeKeepsLiveReceipts(): void
+    {
+        $this->connection->transactional(function (): void {
+            for ($i = 1; $i <= 5; ++$i) {
+                $this->outbox->record(sprintf('%032x', $i), $this->delivery(), $this->now + 3600, $this->now);
+            }
+            $this->outbox->record(self::REQUEST, $this->delivery(), $this->now + 7200, $this->now);
+        });
+        $expired = $this->now + 3600;
+        self::assertSame(2, $this->outbox->purge($expired, new RetentionBatch(2, singlePass: true)));
+        self::assertSame(4, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE.' WHERE payload IS NOT NULL'));
+        self::assertSame(3, $this->outbox->purge($expired, new RetentionBatch(2)));
+        self::assertSame([self::REQUEST], $this->connection->fetchFirstColumn('SELECT request_id FROM '.RecoveryOutboxSchema::TABLE.' WHERE payload IS NULL'));
+        self::assertSame(0, $this->outbox->purge($expired));
+        self::assertSame(1, $this->outbox->purge($this->now + 7200));
     }
 
     public function testRetryIsBoundedAndExpiryClearsCiphertext(): void

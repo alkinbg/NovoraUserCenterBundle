@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Recovery;
 
 use Doctrine\DBAL\Connection;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 
 final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterface
 {
@@ -117,16 +118,20 @@ final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterfac
     }
 
     /** Clear expired/exhausted ciphertext, then delete expired opaque receipts. */
-    public function purge(int $now): int
+    public function purge(int $now, ?RetentionBatch $batch = null): int
     {
         $this->requireCommittedConnection();
-        $this->connection->executeStatement(
-            'UPDATE '.RecoveryOutboxSchema::TABLE.' SET payload = NULL, lease_token = NULL, lease_until = 0 WHERE source = ? AND payload IS NOT NULL AND (expires_at <= ? OR (attempts >= ? AND lease_until <= ?))',
+        $batch ??= new RetentionBatch();
+        $batch->apply(
+            $this->connection, RecoveryOutboxSchema::TABLE, 'request_id',
+            'source = ? AND payload IS NOT NULL AND (expires_at <= ? OR (attempts >= ? AND lease_until <= ?))',
             [$this->source, $now, self::MAX_ATTEMPTS, $now],
+            'payload = NULL, lease_token = NULL, lease_until = 0',
         );
 
-        return (int) $this->connection->executeStatement(
-            'DELETE FROM '.RecoveryOutboxSchema::TABLE.' WHERE source = ? AND payload IS NULL AND receipt_until <= ?',
+        return $batch->apply(
+            $this->connection, RecoveryOutboxSchema::TABLE, 'request_id',
+            'source = ? AND payload IS NULL AND receipt_until <= ?',
             [$this->source, $now],
         );
     }

@@ -58,6 +58,20 @@ final class DoctrineUserDirectoryTest extends TestCase
         $this->database->close();
     }
 
+    public function testSummaryDistinguishesUnconfiguredStatusFromAnEmptyDirectory(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['email' => ['label' => 'Email']]);
+        $directory = new DoctrineUserDirectory($this->registry, Account::class, $config);
+        self::assertSame(['total' => 3, 'active' => null, 'disabled' => null], $directory->accountSummary());
+
+        $this->database->connection->executeStatement('DELETE FROM accounts');
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'status' => ['field' => 'enabled', 'label' => 'Status', 'type' => 'boolean'],
+        ], statusColumn: 'status');
+        $directory = new DoctrineUserDirectory($this->registry, Account::class, $config);
+        self::assertSame(['total' => 0, 'active' => 0, 'disabled' => 0], $directory->accountSummary());
+    }
+
     public function testIntegerDirectoryWithFiltersPaginationAndExplicitProjection(): void
     {
         $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [

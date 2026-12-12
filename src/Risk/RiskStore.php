@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Novora\UserCenterBundle\Activity\ActivityIdentity;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 
 final readonly class RiskStore implements RiskHistoryInterface
 {
@@ -235,18 +236,14 @@ final readonly class RiskStore implements RiskHistoryInterface
         return $summary;
     }
 
-    public function purge(int $now): int
+    public function purge(int $now, ?RetentionBatch $batch = null): int
     {
         $this->requireIndependentConnection();
+        $batch ??= new RetentionBatch();
         $parameters = [$this->configuration->source, $this->configuration->cutoff($now)];
 
-        return $this->connection->transactional(fn (): int => (int) $this->connection->executeStatement(
-            'DELETE FROM '.RiskSchema::EVENTS.' WHERE source = ? AND occurred_at < ?',
-            $parameters,
-        ) + (int) $this->connection->executeStatement(
-            'DELETE FROM '.RiskSchema::ALERTS.' WHERE source = ? AND occurred_at < ?',
-            $parameters,
-        ));
+        return $batch->apply($this->connection, RiskSchema::EVENTS, 'event_id', 'source = ? AND occurred_at < ?', $parameters)
+            + $batch->apply($this->connection, RiskSchema::ALERTS, 'alert_id', 'source = ? AND occurred_at < ?', $parameters);
     }
 
     public function forget(string $id): int

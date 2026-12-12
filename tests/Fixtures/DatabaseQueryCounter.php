@@ -10,18 +10,27 @@ use Psr\Log\AbstractLogger;
 final class DatabaseQueryCounter extends AbstractLogger
 {
     public int $queries = 0;
+    public int $deletes = 0;
+    public ?\Closure $beforeDelete = null;
     public bool $enabled = false;
 
     public function log($level, $message, array $context = []): void
     {
         if ($this->enabled && isset($context['sql']) && str_starts_with((string) $message, 'Executing ')) {
             ++$this->queries;
+            if (str_starts_with($context['sql'], 'DELETE FROM ')) {
+                ++$this->deletes;
+                $callback = $this->beforeDelete;
+                $this->beforeDelete = null;
+                $callback?->__invoke();
+            }
         }
     }
 
     public function reset(): void
     {
         $this->queries = 0;
+        $this->deletes = 0;
         $this->enabled = true;
     }
 }

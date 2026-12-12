@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\SecurityCenter;
 
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -52,10 +53,7 @@ final readonly class SecurityCenterController
             'snapshot_at' => $now,
             'limit' => $this->limit,
         ]));
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
-        return $response;
+        return PrivateResponseHeaders::apply($response);
     }
 }

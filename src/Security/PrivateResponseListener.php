@@ -16,10 +16,6 @@ final class PrivateResponseListener
             return;
         }
 
-        $headers = $event->getResponse()->headers;
-        $headers->set('Cache-Control', 'private, no-store');
-        $headers->set('Referrer-Policy', 'no-referrer');
-        $headers->set('X-Robots-Tag', 'noindex, nofollow');
-        $headers->set('X-Content-Type-Options', 'nosniff');
+        PrivateResponseHeaders::apply($event->getResponse());
     }
 }

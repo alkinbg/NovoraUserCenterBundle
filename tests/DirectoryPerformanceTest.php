@@ -140,6 +140,7 @@ final class DirectoryPerformanceTest extends TestCase
 
             $cases = [
                 'first_page' => [[], $size, '1'],
+                'keyset_deep' => [[], $size, (string) ($size - 99)],
                 'deep_page' => [['page' => intdiv($size, 100)], $size, (string) ($size - 99)],
                 'substring' => [['q' => 'fixture-000'], 999, '1'],
                 'sorted_active' => [['sort' => 'email', 'direction' => 'desc', 'status' => 'active'], intdiv($size, 2), (string) ($size - 1)],
@@ -147,7 +148,10 @@ final class DirectoryPerformanceTest extends TestCase
             foreach ($cases as $label => [$input, $total, $first]) {
                 $query = DirectoryQuery::fromInput($input, $config);
                 // Warm the ORM metadata and query compilation before measuring.
-                $reader->presence($directory->search($query)->items, $now);
+                $keyset = 'keyset_deep' === $label;
+                $cursor = (string) ($size - 100);
+                $load = $keyset ? static fn () => $directory->slice($query, $cursor) : static fn () => $directory->search($query);
+                $reader->presence($load()->items, $now);
                 $samples = [];
                 $peak = 0;
                 for ($sample = 0; $sample < 20; ++$sample) {
@@ -155,12 +159,18 @@ final class DirectoryPerformanceTest extends TestCase
                     $baseline = memory_get_usage();
                     memory_reset_peak_usage();
                     $started = hrtime(true);
-                    $page = $directory->search($query);
+                    $page = $load();
                     $presence = $reader->presence($page->items, $now);
                     $samples[] = (hrtime(true) - $started) / 1000000;
                     $peak = max($peak, memory_get_peak_usage() - $baseline);
-                    self::assertSame(3, $counter->queries, 'Directory count + page + one batched presence query.');
-                    self::assertSame($total, $page->total);
+                    self::assertSame($keyset ? 2 : 3, $counter->queries);
+                    if ($keyset) {
+                        self::assertNull($page->next);
+                        self::assertSame($first, $page->previous);
+                        self::assertSame((string) $size, $page->items[99]->id);
+                    } else {
+                        self::assertSame($total, $page->total);
+                    }
                     self::assertCount(100, $page->items);
                     self::assertSame($first, $page->items[0]->id);
                     self::assertNotNull($presence);
@@ -173,8 +183,8 @@ final class DirectoryPerformanceTest extends TestCase
                 }
                 sort($samples, SORT_NUMERIC);
                 self::assertLessThan(16 * 1024 * 1024, $peak, 'Bounded incremental PHP memory budget for the fixture projection.');
-                printf("\nNOVORA_PERF %s rows=%d scenario=%s queries=3 p50_ms=%.2f p95_ms=%.2f peak_extra_kib=%.1f\n",
-                    $database->engine, $size, $label, ($samples[9] + $samples[10]) / 2, $samples[18], $peak / 1024);
+                printf("\nNOVORA_PERF %s rows=%d scenario=%s queries=%d p50_ms=%.2f p95_ms=%.2f peak_extra_kib=%.1f\n",
+                    $database->engine, $size, $label, $counter->queries, ($samples[9] + $samples[10]) / 2, $samples[18], $peak / 1024);
                 $counter->enabled = false;
             }
             $counter->reset();

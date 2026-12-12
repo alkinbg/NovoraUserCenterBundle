@@ -187,6 +187,7 @@
       <trans-unit id="sessions.revoke_named"><source>sessions.revoke_named</source><target>Revoke session %number%: %client%</target></trans-unit>
       <trans-unit id="directory.list_items"><source>directory.list_items</source><target>Show %count% items</target></trans-unit>
       <trans-unit id="recovery.email.eyebrow"><source>recovery.email.eyebrow</source><target>ACCOUNT SECURITY</target></trans-unit>
+      <trans-unit id="directory.first"><source>directory.first</source><target>First page</target></trans-unit>
     </body>
   </file>
 </xliff>

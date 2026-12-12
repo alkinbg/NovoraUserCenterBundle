@@ -113,9 +113,9 @@ final class ServiceRegistration
             throw new \InvalidArgumentException('Configure novora_user_center.user_class or a custom adapter.');
         }
         // Validate configuration before any request can reach the directory.
-        new DirectoryConfiguration($config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title']);
+        new DirectoryConfiguration($config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title'], $config['keyset_pagination']);
         $services->set('novora_user_center.configuration', DirectoryConfiguration::class)
-            ->args([$config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title']]);
+            ->args([$config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title'], $config['keyset_pagination']]);
         $services->set(DirectoryAccess::class)
             ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.authorization_checker')]);
         if (null === $config['adapter']) {

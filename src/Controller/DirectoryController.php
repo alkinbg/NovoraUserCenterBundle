@@ -11,6 +11,7 @@ use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryPage;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
+use Novora\UserCenterBundle\Directory\KeysetDirectoryInterface;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Lifecycle\LifecycleAction;
 use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
@@ -20,6 +21,7 @@ use Novora\UserCenterBundle\SecurityCenter\SecurityCenterAccess;
 use Novora\UserCenterBundle\Session\SessionAdminAccess;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -46,15 +48,28 @@ final readonly class DirectoryController
     public function index(Request $request): Response
     {
         $this->access->requireGranted();
-        $query = DirectoryQuery::fromInput($request->query->all(), $this->configuration);
-
-        $page = $query->invalidSearch ? new DirectoryPage([], 0, 1, $query->pageSize) : $this->directory->search($query);
+        $input = $request->query->all();
+        $query = DirectoryQuery::fromInput($input, $this->configuration);
+        $params = $query->parameters();
+        if ($query->invalidSearch) {
+            $page = new DirectoryPage([], 0, 1, $query->pageSize);
+        } elseif ($this->configuration->keysetPagination && null === $query->sort && $this->directory instanceof KeysetDirectoryInterface) {
+            $after = $input['after'] ?? null;
+            $before = $input['before'] ?? null;
+            if ((null !== $after && !is_string($after)) || (null !== $before && !is_string($before)) || (null !== $after && null !== $before)) {
+                throw new BadRequestHttpException();
+            }
+            $page = $this->directory->slice($query, $after, $before) ?? throw new BadRequestHttpException();
+            unset($params['page']);
+        } else {
+            $page = $this->directory->search($query);
+        }
         $activityVisible = $this->activityVisible();
 
         return $this->render('directory/index.html.twig', [
             'can_view_security_center' => $this->securityCenter?->canView() ?? false,
             'query' => $query,
-            'params' => $query->parameters(),
+            'params' => $params,
             'page' => $page,
             'create_operation' => $this->lifecycle?->canPerform(new LifecycleAction(LifecycleOperation::Create)) ? LifecycleOperation::Create : null,
             'avatar_column' => $this->avatars?->nameColumn,

@@ -18,6 +18,7 @@ final readonly class DirectoryConfiguration
         public string $layout = '@NovoraUserCenter/layout.html.twig',
         public string $theme = 'auto',
         public string $title = 'directory.title',
+        public bool $keysetPagination = false,
     ) {
         if (!preg_match('/^ROLE_[A-Z0-9_]+$/D', $accessRole) || 'ROLE_USER' === $accessRole) {
             throw new \InvalidArgumentException('Use a dedicated privileged access role, not ROLE_USER.');

@@ -172,6 +172,15 @@ final class DirectoryPerformanceTest extends TestCase
                     // Only the disposable fixture owns this table. Keep DDL outside the samples.
                     $connection->executeStatement('CREATE INDEX fixture_active_email ON accounts (enabled, email DESC, id ASC)');
                 }
+                if (str_starts_with($label, 'sorted_active')) {
+                    // Avoid comparing stale bulk-load estimates with post-index statistics.
+                    if ('postgres' === $database->engine) {
+                        $connection->executeStatement('ANALYZE accounts');
+                    } elseif ('sqlite' !== $database->engine) {
+                        $status = $connection->fetchAllAssociative('ANALYZE TABLE accounts');
+                        self::assertSame('OK', $status[array_key_last($status)]['Msg_text']);
+                    }
+                }
                 $query = DirectoryQuery::fromInput($input, $config);
                 // Warm the ORM metadata and query compilation before measuring.
                 $keyset = str_starts_with($label, 'keyset_');

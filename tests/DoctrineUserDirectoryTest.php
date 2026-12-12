@@ -12,6 +12,7 @@ use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\DoctrineUserDirectory;
 use Novora\UserCenterBundle\Tests\Fixtures\Account;
+use Novora\UserCenterBundle\Tests\Fixtures\AccountVisibilityFilter;
 use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
 use Novora\UserCenterBundle\Tests\Fixtures\Employee;
 use Novora\UserCenterBundle\Tests\Fixtures\GuidAccount;
@@ -56,6 +57,19 @@ final class DoctrineUserDirectoryTest extends TestCase
     {
         $this->manager->close();
         $this->database->close();
+    }
+
+    public function testBatchVisibilityRespectsHostFiltersLikeExactLookup(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['email' => ['label' => 'Email']]);
+        $directory = new DoctrineUserDirectory($this->registry, Account::class, $config);
+        $this->manager->getConfiguration()->addFilter('account_scope', AccountVisibilityFilter::class);
+        self::assertSame('2', $directory->find('2')?->id);
+        $this->manager->getFilters()->enable('account_scope');
+        self::assertNull($directory->find('2'));
+        self::assertSame(['1'], $directory->visibleIds(['1', '2', '3']));
+        $this->manager->getFilters()->disable('account_scope');
+        self::assertEqualsCanonicalizing(['1', '2', '3'], $directory->visibleIds(['1', '2', '3']));
     }
 
     public function testSummaryDistinguishesUnconfiguredStatusFromAnEmptyDirectory(): void

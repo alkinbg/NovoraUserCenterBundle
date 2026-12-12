@@ -25,6 +25,7 @@ final class SessionMaintenanceCommand extends Command
 
     protected function configure(): void
     {
+        PurgeOptions::configure($this);
         $this->addArgument('operation', InputArgument::REQUIRED, 'install, purge, or forget');
         $this->addArgument('user-id', InputArgument::OPTIONAL, 'Stable directory ID for forget');
     }
@@ -38,7 +39,7 @@ final class SessionMaintenanceCommand extends Command
             $this->schema->install();
             $io->success('Session registry installed. Existing tables were not modified.');
         } elseif ('purge' === $operation && null === $id) {
-            $io->success(sprintf('Purged %d ended or expired sessions.', $this->store->purge(time())));
+            return PurgeOptions::execute($input, $io, $this->store->purge(...));
         } elseif ('forget' === $operation && is_string($id) && '' !== $id) {
             $io->success(sprintf('Revoked and removed %d managed sessions.', $this->store->forget($id)));
         } else {

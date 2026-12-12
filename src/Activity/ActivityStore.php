@@ -7,6 +7,7 @@ namespace Novora\UserCenterBundle\Activity;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 
 final readonly class ActivityStore
 {
@@ -204,18 +205,14 @@ final readonly class ActivityStore
         ];
     }
 
-    public function purge(int $now): int
+    public function purge(int $now, ?RetentionBatch $batch = null): int
     {
         $this->requireIndependentWrite();
+        $batch ??= new RetentionBatch();
         $parameters = [$this->configuration->source, $this->configuration->cutoff($now)];
 
-        return $this->connection->transactional(fn (): int => $this->connection->executeStatement(
-            'DELETE FROM '.ActivitySchema::EVENTS.' WHERE source = ? AND occurred_at < ?',
-            $parameters,
-        ) + $this->connection->executeStatement(
-            'DELETE FROM '.ActivitySchema::PRESENCE.' WHERE source = ? AND last_seen < ?',
-            $parameters,
-        ));
+        return $batch->apply($this->connection, ActivitySchema::EVENTS, 'event_id', 'source = ? AND occurred_at < ?', $parameters)
+            + $batch->apply($this->connection, ActivitySchema::PRESENCE, 'subject_key', 'source = ? AND last_seen < ?', $parameters);
     }
 
     /** Delete records about the identity, including actor references in other histories. */

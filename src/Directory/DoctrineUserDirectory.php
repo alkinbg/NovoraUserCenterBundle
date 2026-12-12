@@ -12,7 +12,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** Default read-only adapter for a single Doctrine ORM entity. */
-final readonly class DoctrineUserDirectory implements UserDirectoryInterface
+final readonly class DoctrineUserDirectory implements DirectorySummaryInterface
 {
     /** @param class-string $userClass */
     public function __construct(
@@ -20,6 +20,25 @@ final readonly class DoctrineUserDirectory implements UserDirectoryInterface
         private string $userClass,
         private DirectoryConfiguration $configuration,
     ) {
+    }
+
+    public function accountSummary(): array
+    {
+        [$builder, , $identifier] = $this->createBuilder();
+        $builder->select('COUNT(u.'.$identifier.') AS uc_total');
+        $column = $this->configuration->statusColumn;
+        if (null !== $column) {
+            $field = 'u.'.$this->configuration->columns[$column]->field;
+            $builder->addSelect('SUM(CASE WHEN '.$field.' = true THEN 1 ELSE 0 END) AS uc_active')
+                ->addSelect('SUM(CASE WHEN '.$field.' = false THEN 1 ELSE 0 END) AS uc_disabled');
+        }
+        $row = $builder->getQuery()->getSingleResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
+
+        return [
+            'total' => (int) $row['uc_total'],
+            'active' => null === $column ? null : (int) $row['uc_active'],
+            'disabled' => null === $column ? null : (int) $row['uc_disabled'],
+        ];
     }
 
     public function search(DirectoryQuery $query): DirectoryPage

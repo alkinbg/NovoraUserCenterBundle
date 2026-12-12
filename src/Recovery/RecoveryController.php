@@ -7,6 +7,7 @@ namespace Novora\UserCenterBundle\Recovery;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Novora\UserCenterBundle\Risk\RiskListener;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -195,7 +196,7 @@ final readonly class RecoveryController
             }
             $session->invalidate();
 
-            return $this->privateResponse(new RedirectResponse($login, Response::HTTP_SEE_OTHER));
+            return PrivateResponseHeaders::apply(new RedirectResponse($login, Response::HTTP_SEE_OTHER));
         }
 
         return $this->render('complete', ['form' => $form->createView()], $request->isMethod('POST') ? 422 : 200);
@@ -240,22 +241,13 @@ final readonly class RecoveryController
     /** @param array<string, mixed> $context */
     private function render(string $template, array $context = [], int $status = 200): Response
     {
-        return $this->privateResponse(new Response($this->twig->render('@NovoraUserCenter/recovery/'.$template.'.html.twig', $context + [
+        return PrivateResponseHeaders::apply(new Response($this->twig->render('@NovoraUserCenter/recovery/'.$template.'.html.twig', $context + [
             'configuration' => $this->configuration,
         ]), $status));
     }
 
     private function redirect(string $route): Response
     {
-        return $this->privateResponse(new RedirectResponse($this->settings->localPath($this->urls->generate($route)), Response::HTTP_SEE_OTHER));
-    }
-
-    private function privateResponse(Response $response): Response
-    {
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
+        return PrivateResponseHeaders::apply(new RedirectResponse($this->settings->localPath($this->urls->generate($route)), Response::HTTP_SEE_OTHER));
     }
 }

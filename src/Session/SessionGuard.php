@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Session;
 
 use Novora\UserCenterBundle\Activity\ActivityIdentity;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -115,14 +116,14 @@ final readonly class SessionGuard
                 || $token instanceof SwitchUserToken || !$this->trust->isFullFledged($token)
                 || !$request->hasSession()) {
                 $this->clearAuthentication($request);
-                $event->setResponse($this->privateResponse(new Response('Interactive sign-in is required.', Response::HTTP_FORBIDDEN)));
+                $event->setResponse(PrivateResponseHeaders::apply(new Response('Interactive sign-in is required.', Response::HTTP_FORBIDDEN)));
 
                 return;
             }
             $id = $this->identities->resolve($event->getUser());
             if (null === $id) {
                 $this->clearAuthentication($request);
-                $event->setResponse($this->privateResponse(new Response('Managed sign-in is unavailable for this account.', Response::HTTP_FORBIDDEN)));
+                $event->setResponse(PrivateResponseHeaders::apply(new Response('Managed sign-in is unavailable for this account.', Response::HTTP_FORBIDDEN)));
 
                 return;
             }
@@ -234,22 +235,13 @@ final readonly class SessionGuard
             throw new \LogicException('The managed-session login route must be local.');
         }
 
-        return $this->privateResponse(new RedirectResponse($path, Response::HTTP_SEE_OTHER));
+        return PrivateResponseHeaders::apply(new RedirectResponse($path, Response::HTTP_SEE_OTHER));
     }
 
     private function unavailable(\Throwable $exception): Response
     {
         $this->logger?->error('Novora managed session verification unavailable.', ['exception_type' => $exception::class]);
 
-        return $this->privateResponse(new Response('Session verification is temporarily unavailable.', Response::HTTP_SERVICE_UNAVAILABLE));
-    }
-
-    private function privateResponse(Response $response): Response
-    {
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
+        return PrivateResponseHeaders::apply(new Response('Session verification is temporarily unavailable.', Response::HTTP_SERVICE_UNAVAILABLE));
     }
 }

@@ -9,6 +9,7 @@ use Novora\UserCenterBundle\Activity\ActivityIdentity;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Directory\UserRecord;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -93,7 +94,7 @@ final readonly class SessionController
 
             $this->revoke($request, $subject, $actor, $current);
 
-            return $this->privateResponse(new RedirectResponse($path, Response::HTTP_SEE_OTHER));
+            return PrivateResponseHeaders::apply(new RedirectResponse($path, Response::HTTP_SEE_OTHER));
         }
         $sessions = $this->store->forSubject($subject, time());
         $entries = [];
@@ -106,7 +107,7 @@ final readonly class SessionController
             ];
         }
 
-        return $this->privateResponse(new Response($this->twig->render('@NovoraUserCenter/session/index.html.twig', [
+        return PrivateResponseHeaders::apply(new Response($this->twig->render('@NovoraUserCenter/session/index.html.twig', [
             'configuration' => $this->directoryConfiguration,
             'target' => $target,
             'self_target' => $subject === $actor,
@@ -146,14 +147,5 @@ final readonly class SessionController
     private function tokenId(string $subject, string $current, string $operation, string $reference): string
     {
         return 'novora_sessions_'.hash('sha256', $this->configuration->source."\0".ActivityIdentity::key($subject)."\0".$current."\0".$operation."\0".$reference);
-    }
-
-    private function privateResponse(Response $response): Response
-    {
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
     }
 }

@@ -15,6 +15,7 @@ use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Lifecycle\LifecycleAction;
 use Novora\UserCenterBundle\Lifecycle\LifecycleActions;
 use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Novora\UserCenterBundle\SecurityCenter\SecurityCenterAccess;
 use Novora\UserCenterBundle\Session\SessionAdminAccess;
 use Symfony\Component\HttpFoundation\Request;
@@ -100,10 +101,7 @@ final readonly class DirectoryController
     private function render(string $template, array $context, int $status = Response::HTTP_OK): Response
     {
         $response = new Response($this->twig->render('@NovoraUserCenter/'.$template, $context + ['configuration' => $this->configuration]), $status);
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
 
-        return $response;
+        return PrivateResponseHeaders::apply($response);
     }
 }

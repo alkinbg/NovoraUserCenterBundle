@@ -17,6 +17,10 @@ final class PrivateResponseListenerTest extends TestCase
     /** @return iterable<string, array{string, int}> */
     public static function privateRoutes(): iterable
     {
+        yield 'directory' => ['novora_user_center_index', 200];
+        yield 'redirect after write' => ['novora_user_center_edit', 303];
+        yield 'conflict' => ['novora_user_center_lifecycle', 409];
+        yield 'validation error' => ['novora_user_center_recovery_complete', 422];
         yield 'authentication challenge' => ['novora_user_center_index', 401];
         yield 'invalid CSRF' => ['novora_user_center_change_password', 403];
         yield 'missing avatar' => ['novora_user_center_avatar_image', 404];
@@ -42,6 +46,29 @@ final class PrivateResponseListenerTest extends TestCase
         self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
         self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         self::assertSame($status, $response->getStatusCode());
+    }
+
+    public function testRepeatedEnforcementPreservesRedirectAndHostHeaders(): void
+    {
+        $request = Request::create('/fixture');
+        $request->attributes->set('_route', 'novora_user_center_switch');
+        $response = new Response('fixture', 303, [
+            'Location' => '/account',
+            'Content-Security-Policy' => "default-src 'none'",
+            'Vary' => 'Accept-Language',
+        ]);
+        $event = new ResponseEvent($this->createStub(HttpKernelInterface::class), $request, HttpKernelInterface::MAIN_REQUEST, $response);
+        $listener = new PrivateResponseListener();
+        $listener($event);
+        $headers = $response->headers->all();
+        $listener($event);
+
+        self::assertSame($response, $event->getResponse());
+        self::assertSame($headers, $response->headers->all());
+        self::assertSame('/account', $response->headers->get('Location'));
+        self::assertSame("default-src 'none'", $response->headers->get('Content-Security-Policy'));
+        self::assertSame('Accept-Language', $response->headers->get('Vary'));
+        self::assertSame('fixture', $response->getContent());
     }
 
     public function testHostResponseIsNotChanged(): void

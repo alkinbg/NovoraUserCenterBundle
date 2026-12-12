@@ -111,7 +111,9 @@ final class DirectoryContractsTest extends TestCase
             self::assertSame($last, $query->page);
             self::assertIsInt(($query->page - 1) * $size);
             $invalid = 1 === $size ? PHP_INT_MAX.'0' : (string) ($last + 1);
-            self::assertSame(1, DirectoryQuery::fromInput(['page' => $invalid], $config)->page);
+            foreach ([$invalid, '0', '-1', '1.5', '1e6', 'abc', ['2']] as $input) {
+                self::assertSame(1, DirectoryQuery::fromInput(['page' => $input], $config)->page);
+            }
         }
     }
 
@@ -124,7 +126,7 @@ final class DirectoryContractsTest extends TestCase
         self::assertSame('', $query->search);
         self::assertNull($query->enabled);
         self::assertNull($query->sort);
-        self::assertSame(['page' => 1], $query->parameters());
+        self::assertSame(['page' => 1000001], $query->parameters());
     }
 
     public function testQueryParametersPreserveFalseStatusAndApprovedSorting(): void

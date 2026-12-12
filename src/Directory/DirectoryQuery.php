@@ -36,7 +36,11 @@ final readonly class DirectoryQuery
             default => null,
         };
         $page = $input['page'] ?? 1;
-        $validatedPage = is_scalar($page) ? filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000000]]) : false;
+        // Accept every page DirectoryPage can expose while keeping the offset in integer range.
+        $validatedPage = is_scalar($page) ? filter_var($page, FILTER_VALIDATE_INT, ['options' => [
+            'min_range' => 1,
+            'max_range' => DirectoryPage::pageCountFor(PHP_INT_MAX, $configuration->pageSize),
+        ]]) : false;
 
         return new self($search, $sort, $direction, $enabled, false === $validatedPage ? 1 : $validatedPage, $configuration->pageSize, $invalidSearch);
     }

@@ -49,7 +49,8 @@ $check('disabled' === $q->parameters()['status'], 'Disabled filter survives pagi
 $bad = DirectoryQuery::fromInput(['q' => ['bad'], 'sort' => 'passwordHash', 'direction' => 'DROP', 'status' => ['active'], 'page' => ['1']], $config);
 $check('' === $bad->search && null === $bad->sort && 'asc' === $bad->direction && null === $bad->enabled && 1 === $bad->page, 'Malformed inputs are neutralized');
 $check(null === DirectoryQuery::fromInput(['sort' => 'enabled'], $config)->sort, 'Non-sortable columns are rejected');
-$check(1 === DirectoryQuery::fromInput(['page' => '1000001'], $config)->page, 'Excessive page numbers are rejected');
+$check(1000001 === DirectoryQuery::fromInput(['page' => '1000001'], $config)->page, 'Large directory pages survive normalization');
+$check(1 === DirectoryQuery::fromInput(['page' => (string) PHP_INT_MAX], $config)->page, 'Overflowing offsets are rejected');
 $check('' === DirectoryQuery::fromInput(['q' => str_repeat('a', 201)], $config)->search, 'Oversized searches are rejected');
 $check('' === DirectoryQuery::fromInput(['q' => "\xFF"], $config)->search, 'Invalid UTF-8 search is rejected');
 $check($rejects(fn () => new Column('exposed', 'passwordHash', 'Secret')), 'Credential-like fields are forbidden');

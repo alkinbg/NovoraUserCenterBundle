@@ -56,9 +56,10 @@ final readonly class RecoveryService
         return $this->persistence->resolve($token);
     }
 
-    public function complete(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): bool
+    /** @param (\Closure(string): void)|null $onBreach */
+    public function complete(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password, ?\Closure $onBreach = null): bool
     {
-        $user = $this->persistence->complete($token, $password);
+        $user = $this->persistence->complete($token, $password, $onBreach);
         if (null === $user) {
             return false;
         }

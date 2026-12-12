@@ -17,8 +17,13 @@ use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoveryTokenStoreInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Security\Core\User\InMemoryUser;
+use Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator;
+use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\Validation;
+use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ExpiredResetPasswordTokenException;
 use SymfonyCasts\Bundle\ResetPassword\Exception\InvalidResetPasswordTokenException;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
@@ -160,6 +165,30 @@ final class RecoveryServiceTest extends TestCase
 
         self::assertTrue($service->complete(self::TOKEN, $password));
         self::assertFalse($service->complete(self::TOKEN, $password));
+    }
+
+    public function testUnavailableBreachServiceCannotStartAWriteOrConsumeTheToken(): void
+    {
+        $client = new MockHttpClient(new MockResponse('', ['http_code' => 503]));
+        $validator = Validation::createValidatorBuilder()->setConstraintValidatorFactory(new ConstraintValidatorFactory([
+            NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator($client),
+        ]))->getValidator();
+        $accounts = $this->createMock(RecoveryAccountHandlerInterface::class);
+        $accounts->method('connection')->willReturn($this->connection);
+        $accounts->method('canRecover')->willReturn(true);
+        $accounts->expects(self::never())->method('transactional');
+        $accounts->expects(self::never())->method('savePassword');
+        $tokens = $this->createMock(RecoveryTokenStoreInterface::class);
+        $tokens->method('connection')->willReturn($this->connection);
+        $tokens->method('validateTokenAndFetchUser')->willReturn(new InMemoryUser('viewer', null));
+        $tokens->expects(self::never())->method('removeResetRequest');
+        $outbox = $this->createStub(RecoveryOutboxWriterInterface::class);
+        $outbox->method('connection')->willReturn($this->connection);
+        $persistence = new RecoveryPersistence($accounts, $tokens, new PasswordPolicy(checkCompromised: true), $validator, $outbox);
+        $service = new RecoveryService($persistence, new PasswordActivityRecorder(null, null, null));
+        $this->expectException(ServerExceptionInterface::class);
+
+        $service->complete(self::TOKEN, 'Synthetic-Fixture-Password-5831');
     }
 
     public function testTwoActiveTransactionsOnDifferentConnectionsAreRejected(): void

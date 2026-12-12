@@ -25,6 +25,8 @@ use Symfony\Component\Form\Extension\Csrf\CsrfExtension;
 use Symfony\Component\Form\Extension\HttpFoundation\HttpFoundationExtension;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\Forms;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -44,6 +46,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\InMemoryUser;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Validator\Constraints\NotCompromisedPasswordValidator;
+use Symfony\Component\Validator\ConstraintValidatorFactory;
 use Symfony\Component\Validator\Validation;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -195,6 +199,36 @@ final class RecoveryControllerTest extends TestCase
         self::assertSame(400, $controller->complete($this->request('/reset-password/complete', 'GET', $session))->getStatusCode());
     }
 
+    public function testBreachCheckRunsOncePerSubmissionOutsideTheWriteLockAndAllowsRetry(): void
+    {
+        $password = 'Synthetic-Fixture-Password-5831';
+        $calls = 0;
+        $client = new MockHttpClient(function () use (&$calls, $password): MockResponse {
+            self::assertFalse($this->connection->isTransactionActive());
+            ++$calls;
+
+            return new MockResponse(1 === $calls ? substr(strtoupper(sha1($password)), 5).':4' : '');
+        });
+        $accounts = $this->createMock(RecoveryAccountHandlerInterface::class);
+        $accounts->method('canRecover')->willReturn(true);
+        $accounts->expects(self::once())->method('transactional')->willReturnCallback(fn (\Closure $operation): mixed => $this->connection->transactional($operation));
+        $accounts->expects(self::once())->method('savePassword');
+        $tokens = $this->createMock(RecoveryTokenStoreInterface::class);
+        $tokens->method('validateTokenAndFetchUser')->willReturn(new InMemoryUser('viewer', null));
+        $tokens->expects(self::once())->method('removeResetRequest');
+        $controller = $this->controller($accounts, $tokens, client: $client);
+        $session = new Session(new MockArraySessionStorage());
+        $controller->verify($this->request('/reset-password/verify?token='.self::TOKEN, 'GET', $session));
+
+        foreach ([$password, 'Another-Synthetic-Password-7815'] as $index => $value) {
+            $response = $controller->complete($this->request('/reset-password/complete', 'POST', $session, [
+                'recovery_complete' => ['_token' => 'fixture', 'new' => ['first' => $value, 'second' => $value]],
+            ]));
+            self::assertSame(0 === $index ? 422 : 303, $response->getStatusCode());
+            self::assertSame($index + 1, $calls);
+        }
+    }
+
     private function controller(
         ?RecoveryAccountHandlerInterface $accounts = null,
         ?RecoveryTokenStoreInterface $resetTokens = null,
@@ -203,11 +237,14 @@ final class RecoveryControllerTest extends TestCase
         ?FirewallConfig $firewall = null,
         bool $missingFirewall = false,
         bool $allowRequests = true,
+        ?MockHttpClient $client = null,
     ): RecoveryController {
         $csrf = $this->createStub(CsrfTokenManagerInterface::class);
         $csrf->method('isTokenValid')->willReturnCallback(static fn (CsrfToken $token): bool => 'fixture' === $token->getValue());
         $csrf->method('getToken')->willReturnCallback(static fn (string $id): CsrfToken => new CsrfToken($id, 'fixture'));
-        $validator = Validation::createValidator();
+        $validator = Validation::createValidatorBuilder()->setConstraintValidatorFactory(new ConstraintValidatorFactory(null === $client ? [] : [
+            NotCompromisedPasswordValidator::class => new NotCompromisedPasswordValidator($client),
+        ]))->getValidator();
         $forms = Forms::createFormFactoryBuilder()
             ->addExtension(new HttpFoundationExtension())
             ->addExtension(new ValidatorExtension($validator))
@@ -228,7 +265,7 @@ final class RecoveryControllerTest extends TestCase
             '@NovoraUserCenter/recovery/invalid.html.twig' => 'invalid link',
             '@NovoraUserCenter/recovery/complete.html.twig' => 'reset form',
         ]));
-        $policy = new PasswordPolicy();
+        $policy = new PasswordPolicy(checkCompromised: null !== $client);
         $accounts ??= $this->createStub(RecoveryAccountHandlerInterface::class);
         $resetTokens ??= $this->createStub(RecoveryTokenStoreInterface::class);
         $outbox = $this->createStub(RecoveryOutboxWriterInterface::class);

@@ -13,6 +13,7 @@ use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -169,7 +170,7 @@ final readonly class RecoveryController
                 'options' => ['attr' => ['autocomplete' => 'new-password']],
                 'first_options' => ['label' => 'password.new'],
                 'second_options' => ['label' => 'password.confirm'],
-                'constraints' => [$this->policy->constraints($user)],
+                'constraints' => [$this->policy->localConstraints($user)],
             ])
             ->getForm();
         $form->handleRequest($request);
@@ -180,7 +181,14 @@ final readonly class RecoveryController
                 throw new \LogicException('A valid recovery form must contain a password.');
             }
             $login = $this->settings->localPath($this->urls->generate($this->settings->loginRoute));
-            if (!$this->recovery->complete($token, $password)) {
+            $onBreach = static function (string $message) use ($form): void {
+                $form->get('new')->addError(new FormError($message));
+            };
+            if (!$this->recovery->complete($token, $password, $onBreach)) {
+                if (count($form->getErrors(true)) > 0) {
+                    return $this->render('complete', ['form' => $form->createView()], 422);
+                }
+
                 $session->remove(self::SESSION_TOKEN);
 
                 return $this->render('invalid', status: 400);

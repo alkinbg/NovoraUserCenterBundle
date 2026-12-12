@@ -19,7 +19,9 @@
                     {% if create_operation|default(null) is not null %}
                         {% include '@NovoraUserCenter/lifecycle/action_link.html.twig' with {operation: create_operation, record: null} only %}
                     {% endif %}
-                    <div class="uc-stat"><span class="uc-stat-label">{{ 'directory.results'|trans }}</span><strong>{{ page.total }}</strong></div>
+                    {% if page.total is defined %}
+                        <div class="uc-stat"><span class="uc-stat-label">{{ 'directory.results'|trans }}</span><strong>{{ page.total }}</strong></div>
+                    {% endif %}
                 </div>
             </header>
         {% endblock %}
@@ -109,11 +111,25 @@
             {% endblock %}
             {% block directory_pagination %}
                 <footer class="uc-pagination">
-                    <span>{{ 'directory.page'|trans({'%page%': page.page, '%pages%': page.pageCount}) }}</span>
-                    <nav aria-label="{{ 'directory.pagination'|trans }}">
-                        {% if page.page > 1 %}<a class="uc-button" rel="prev" href="{{ path('novora_user_center_index', params|merge({page: page.page - 1})) }}">{{ 'directory.previous'|trans }}</a>{% else %}<span class="uc-button uc-disabled" aria-disabled="true">{{ 'directory.previous'|trans }}</span>{% endif %}
-                        {% if page.page < page.pageCount %}<a class="uc-button" rel="next" href="{{ path('novora_user_center_index', params|merge({page: page.page + 1})) }}">{{ 'directory.next'|trans }}</a>{% else %}<span class="uc-button uc-disabled" aria-disabled="true">{{ 'directory.next'|trans }}</span>{% endif %}
-                    </nav>
+                    {% if page.total is defined %}
+                        <span>{{ 'directory.page'|trans({'%page%': page.page, '%pages%': page.pageCount}) }}</span>
+                        <nav aria-label="{{ 'directory.pagination'|trans }}">
+                            {% if page.page > 1 %}<a class="uc-button" rel="prev" href="{{ path('novora_user_center_index', params|merge({page: page.page - 1})) }}">{{ 'directory.previous'|trans }}</a>{% else %}<span class="uc-button uc-disabled" aria-disabled="true">{{ 'directory.previous'|trans }}</span>{% endif %}
+                            {% if page.page < page.pageCount %}<a class="uc-button" rel="next" href="{{ path('novora_user_center_index', params|merge({page: page.page + 1})) }}">{{ 'directory.next'|trans }}</a>{% else %}<span class="uc-button uc-disabled" aria-disabled="true">{{ 'directory.next'|trans }}</span>{% endif %}
+                        </nav>
+                    {% else %}
+                        <nav aria-label="{{ 'directory.pagination'|trans }}">
+                            {% if page.previous is not null or page.items is empty %}
+                                <a class="uc-button" href="{{ path('novora_user_center_index', params) }}">{{ 'directory.first'|trans }}</a>
+                            {% endif %}
+                            {% if page.previous is not null %}
+                                <a class="uc-button" rel="prev" href="{{ path('novora_user_center_index', params|merge({before: page.previous})) }}">{{ 'directory.previous'|trans }}</a>
+                            {% endif %}
+                            {% if page.next is not null %}
+                                <a class="uc-button" rel="next" href="{{ path('novora_user_center_index', params|merge({after: page.next})) }}">{{ 'directory.next'|trans }}</a>
+                            {% endif %}
+                        </nav>
+                    {% endif %}
                 </footer>
             {% endblock %}
             {% endif %}

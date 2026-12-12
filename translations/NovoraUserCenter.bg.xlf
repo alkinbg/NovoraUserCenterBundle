@@ -187,6 +187,7 @@
       <trans-unit id="sessions.revoke_named"><source>sessions.revoke_named</source><target>Прекрати сесията %number%: %client%</target></trans-unit>
       <trans-unit id="directory.list_items"><source>directory.list_items</source><target>Покажи %count% елемента</target></trans-unit>
       <trans-unit id="recovery.email.eyebrow"><source>recovery.email.eyebrow</source><target>СИГУРНОСТ НА АКАУНТА</target></trans-unit>
+      <trans-unit id="directory.first"><source>directory.first</source><target>Първа страница</target></trans-unit>
     </body>
   </file>
 </xliff>

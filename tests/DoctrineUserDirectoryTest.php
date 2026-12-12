@@ -68,8 +68,37 @@ final class DoctrineUserDirectoryTest extends TestCase
         $this->manager->getFilters()->enable('account_scope');
         self::assertNull($directory->find('2'));
         self::assertSame(['1'], $directory->visibleIds(['1', '2', '3']));
+        self::assertSame(['1'], array_column($directory->slice(DirectoryQuery::fromInput([], $config))->items, 'id'));
         $this->manager->getFilters()->disable('account_scope');
         self::assertEqualsCanonicalizing(['1', '2', '3'], $directory->visibleIds(['1', '2', '3']));
+    }
+
+    public function testKeysetUsesExclusiveBoundariesInBothDirectionsAndPreservesFilters(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', [
+            'name' => ['field' => 'fullName', 'label' => 'Name', 'searchable' => true, 'sortable' => true],
+            'enabled' => ['label' => 'Status', 'type' => 'boolean'],
+        ], 1, 'enabled', keysetPagination: true);
+        $directory = new DoctrineUserDirectory($this->registry, Account::class, $config);
+        $query = DirectoryQuery::fromInput([], $config);
+        $first = $directory->slice($query);
+        self::assertNull($first->previous);
+        self::assertSame('1', $first->next);
+        $middle = $directory->slice($query, $first->next);
+        self::assertSame('2', $middle->items[0]->id);
+        $last = $directory->slice($query, $middle->next);
+        self::assertSame('3', $last->previous);
+        self::assertNull($last->next);
+        self::assertEquals($middle, $directory->slice($query, before: $last->previous));
+        self::assertEquals($first, $directory->slice($query, before: $middle->previous));
+        self::assertSame([], $directory->slice($query, '3')->items);
+        self::assertNull($directory->slice($query, '01'));
+        self::assertNull($directory->slice($query, '1', '2'));
+        self::assertNull($directory->slice(DirectoryQuery::fromInput(['sort' => 'name'], $config)));
+        $active = DirectoryQuery::fromInput(['status' => 'active'], $config);
+        self::assertSame('3', $directory->slice($active, '1')->items[0]->id);
+        $literal = DirectoryQuery::fromInput(['q' => '%'], $config);
+        self::assertSame('3', $directory->slice($literal)->items[0]->id);
     }
 
     public function testSummaryDistinguishesUnconfiguredStatusFromAnEmptyDirectory(): void
@@ -152,6 +181,7 @@ final class DoctrineUserDirectoryTest extends TestCase
             $adjacent = '18446744073709551614';
             $this->database->connection->insert('unsigned_accounts', ['id' => $adjacent, 'name' => 'Adjacent']);
             self::assertSame('Adjacent', $directory->find($adjacent)?->values['name']);
+            self::assertSame([$maximum], array_column($directory->slice(DirectoryQuery::fromInput([], $config), $adjacent)->items, 'id'));
             self::assertSame('Boundary', $directory->find($maximum)?->values['name']);
         }
     }

@@ -35,6 +35,7 @@ novora_user_center:
 | adapter | Host service ID implementing UserDirectoryInterface, instead of user_class |
 | access_role | Dedicated privileged role; ROLE_USER is rejected |
 | page_size | Integer from 1 to 100 |
+| keyset_pagination | Optional boolean, default false. Navigate by ID without a total in the default order. |
 | status_column | Optional key of a configured boolean column |
 | columns | Required nonempty mapping of allowed column definitions when enabled |
 | columns.*.field | Mapped property name, defaulting to the column key |
@@ -137,3 +138,9 @@ On MySQL and MariaDB, map unsigned integer identifiers with Doctrine's `options:
 Recovery settings such as `public_origin` and `sender` accept Symfony environment placeholders. The RecoverySettings constructor validates the resolved values when the service is instantiated. Exercise recovery in deployment checks even if cache warmup succeeds.
 
 [Back to home](Home.md)
+
+## Optional keyset pagination
+
+Set `keyset_pagination: true` in the bundle configuration (as a child of `novora_user_center`). The default Doctrine directory uses ascending ID order, fetching up to `page_size + 1` rows without a count or offset. Exclusive `after` and `before` parameters contain stable IDs already used in profile URLs. Every read applies current ORM filters, search and status. Navigation reflects live data. A deleted boundary need not exist, and a stale empty page offers a first-page link.
+
+In this mode, the default order ignores numeric page requests. The UI omits exact totals and page numbers. Explicit column sorting and adapters without `KeysetDirectoryInterface` retain numbered pagination. Clear the sort to resume ID navigation. Custom templates must support `DirectorySlice` (items, previous and next) before opting in. Custom adapters implementing `slice()` must enforce the same visibility and filters as `search()` and reject invalid boundaries. The existing `search()` contract is unchanged. Disable the option to restore numbered navigation.

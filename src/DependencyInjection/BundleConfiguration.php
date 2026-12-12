@@ -18,6 +18,7 @@ final class BundleConfiguration
                 ->scalarNode('adapter')->defaultNull()->end()
                 ->scalarNode('access_role')->defaultValue('ROLE_USER_CENTER_ADMIN')->cannotBeEmpty()->end()
                 ->integerNode('page_size')->min(1)->max(100)->defaultValue(25)->end()
+                ->booleanNode('keyset_pagination')->defaultFalse()->end()
                 ->scalarNode('status_column')->defaultNull()->end()
                 ->arrayNode('columns')->useAttributeAsKey('name')
                     ->arrayPrototype()

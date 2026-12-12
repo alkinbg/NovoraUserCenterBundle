@@ -12,7 +12,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** Default read-only adapter for a single Doctrine ORM entity. */
-final readonly class DoctrineUserDirectory implements DirectorySummaryInterface, BatchUserDirectoryInterface
+final readonly class DoctrineUserDirectory implements DirectorySummaryInterface, BatchUserDirectoryInterface, KeysetDirectoryInterface
 {
     /** @param class-string $userClass */
     public function __construct(
@@ -46,6 +46,61 @@ final readonly class DoctrineUserDirectory implements DirectorySummaryInterface,
         if ($query->invalidSearch) {
             return new DirectoryPage([], 0, 1, $query->pageSize);
         }
+        [$builder, , $identifier, $unicodeSearch] = $this->filteredBuilder($query);
+        $count = clone $builder;
+        $count->select('COUNT(u.'.$identifier.')');
+        $total = (int) $this->searchQuery($count, $unicodeSearch)->getSingleScalarResult();
+        $page = min($query->page, DirectoryPage::pageCountFor($total, $query->pageSize));
+        if (null !== $query->sort) {
+            $column = $this->configuration->columns[$query->sort];
+            $builder->addOrderBy('u.'.$column->field, 'desc' === $query->direction ? 'DESC' : 'ASC');
+        }
+        if (null === $query->sort || $this->configuration->columns[$query->sort]->field !== $identifier) {
+            $builder->addOrderBy('u.'.$identifier, 'ASC');
+        }
+        $builder->setFirstResult(($page - 1) * $query->pageSize)->setMaxResults($query->pageSize);
+        $rows = $this->searchQuery($builder, $unicodeSearch)->getArrayResult();
+
+        return new DirectoryPage(array_map($this->record(...), $rows), $total, $page, $query->pageSize);
+    }
+
+    public function slice(DirectoryQuery $query, ?string $after = null, ?string $before = null): ?DirectorySlice
+    {
+        if ($query->invalidSearch || null !== $query->sort || (null !== $after && null !== $before)) {
+            return null;
+        }
+        [$builder, $metadata, $identifier, $unicodeSearch] = $this->filteredBuilder($query);
+        $backwards = null !== $before;
+        $cursor = $before ?? $after;
+        if (null !== $cursor) {
+            $parameter = $this->identifierParameter($cursor, $builder, $metadata, $identifier);
+            if (null === $parameter) {
+                return null;
+            }
+            $builder->andWhere('u.'.$identifier.($backwards ? ' < ' : ' > ').':uc_cursor')
+                ->setParameter('uc_cursor', $parameter, $metadata->getTypeOfField($identifier));
+        }
+        $builder->orderBy('u.'.$identifier, $backwards ? 'DESC' : 'ASC')->setMaxResults($query->pageSize + 1);
+        $rows = $this->searchQuery($builder, $unicodeSearch)->getArrayResult();
+        $more = count($rows) > $query->pageSize;
+        if ($more) {
+            array_pop($rows);
+        }
+        $items = array_map($this->record(...), $backwards ? array_reverse($rows) : $rows);
+        if ([] === $items) {
+            return new DirectorySlice([], null, null);
+        }
+
+        return new DirectorySlice(
+            $items,
+            ($backwards ? $more : null !== $after) ? $items[0]->id : null,
+            ($backwards || $more) ? $items[array_key_last($items)]->id : null,
+        );
+    }
+
+    /** @return array{QueryBuilder, ClassMetadata<object>, string, bool} */
+    private function filteredBuilder(DirectoryQuery $query): array
+    {
         [$builder, $metadata, $identifier] = $this->createBuilder();
         $unicodeSearch = false;
         if ('' !== $query->search) {
@@ -70,21 +125,8 @@ final readonly class DoctrineUserDirectory implements DirectorySummaryInterface,
             $column = $this->configuration->columns[$this->configuration->statusColumn];
             $builder->andWhere('u.'.$column->field.' = :uc_enabled')->setParameter('uc_enabled', $query->enabled, 'boolean');
         }
-        $count = clone $builder;
-        $count->select('COUNT(u.'.$identifier.')');
-        $total = (int) $this->searchQuery($count, $unicodeSearch)->getSingleScalarResult();
-        $page = min($query->page, DirectoryPage::pageCountFor($total, $query->pageSize));
-        if (null !== $query->sort) {
-            $column = $this->configuration->columns[$query->sort];
-            $builder->addOrderBy('u.'.$column->field, 'desc' === $query->direction ? 'DESC' : 'ASC');
-        }
-        if (null === $query->sort || $this->configuration->columns[$query->sort]->field !== $identifier) {
-            $builder->addOrderBy('u.'.$identifier, 'ASC');
-        }
-        $builder->setFirstResult(($page - 1) * $query->pageSize)->setMaxResults($query->pageSize);
-        $rows = $this->searchQuery($builder, $unicodeSearch)->getArrayResult();
 
-        return new DirectoryPage(array_map($this->record(...), $rows), $total, $page, $query->pageSize);
+        return [$builder, $metadata, $identifier, $unicodeSearch];
     }
 
     private function searchQuery(QueryBuilder $builder, bool $unicodeSearch): Query

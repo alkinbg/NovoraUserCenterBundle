@@ -8,6 +8,7 @@
       <trans-unit id="4"><source>directory.results</source><target>Намерени потребители</target></trans-unit>
       <trans-unit id="5"><source>directory.search</source><target>Търсене</target></trans-unit>
       <trans-unit id="6"><source>directory.search_placeholder</source><target>Търсене в конфигурираните полета…</target></trans-unit>
+      <trans-unit id="29"><source>directory.search_invalid</source><target>Въведете валиден текст за търсене с дължина до 200 знака.</target></trans-unit>
       <trans-unit id="7"><source>directory.status</source><target>Статус на акаунта</target></trans-unit>
       <trans-unit id="8"><source>directory.all_statuses</source><target>Всички статуси</target></trans-unit>
       <trans-unit id="9"><source>directory.active</source><target>Активен</target></trans-unit>

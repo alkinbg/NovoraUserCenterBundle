@@ -9,6 +9,7 @@ use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Avatar\AvatarPresenter;
 use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
+use Novora\UserCenterBundle\Directory\DirectoryPage;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Lifecycle\LifecycleAction;
@@ -46,7 +47,7 @@ final readonly class DirectoryController
         $this->access->requireGranted();
         $query = DirectoryQuery::fromInput($request->query->all(), $this->configuration);
 
-        $page = $this->directory->search($query);
+        $page = $query->invalidSearch ? new DirectoryPage([], 0, 1, $query->pageSize) : $this->directory->search($query);
         $activityVisible = $this->activityVisible();
 
         return $this->render('directory/index.html.twig', [
@@ -59,7 +60,7 @@ final readonly class DirectoryController
             'avatars' => $this->avatars?->page($page->items) ?? [],
             'activity_visible' => $activityVisible,
             'presence' => $activityVisible ? $this->activity?->presence($page->items, time()) : null,
-        ]);
+        ], $query->invalidSearch ? Response::HTTP_BAD_REQUEST : Response::HTTP_OK);
     }
 
     #[Route('/users/detail', name: 'novora_user_center_show', methods: ['GET'])]
@@ -96,9 +97,9 @@ final readonly class DirectoryController
     }
 
     /** @param array<string, mixed> $context */
-    private function render(string $template, array $context): Response
+    private function render(string $template, array $context, int $status = Response::HTTP_OK): Response
     {
-        $response = new Response($this->twig->render('@NovoraUserCenter/'.$template, $context + ['configuration' => $this->configuration]));
+        $response = new Response($this->twig->render('@NovoraUserCenter/'.$template, $context + ['configuration' => $this->configuration]), $status);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $response->headers->set('Referrer-Policy', 'no-referrer');

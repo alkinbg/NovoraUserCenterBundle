@@ -8,6 +8,7 @@
       <trans-unit id="4"><source>directory.results</source><target>Matching users</target></trans-unit>
       <trans-unit id="5"><source>directory.search</source><target>Search</target></trans-unit>
       <trans-unit id="6"><source>directory.search_placeholder</source><target>Search configured fields…</target></trans-unit>
+      <trans-unit id="29"><source>directory.search_invalid</source><target>Use up to 200 characters of valid text for your search.</target></trans-unit>
       <trans-unit id="7"><source>directory.status</source><target>Account status</target></trans-unit>
       <trans-unit id="8"><source>directory.all_statuses</source><target>All statuses</target></trans-unit>
       <trans-unit id="9"><source>directory.active</source><target>Active</target></trans-unit>

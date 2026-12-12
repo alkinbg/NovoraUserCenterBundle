@@ -31,7 +31,7 @@
                             <label for="uc-search">{{ 'directory.search'|trans }}</label>
                             <div class="uc-search-input">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
-                                <input id="uc-search" name="q" type="search" value="{{ query.search }}" maxlength="200" placeholder="{{ 'directory.search_placeholder'|trans }}">
+                                <input id="uc-search" name="q" type="search" value="{{ query.search }}" pattern=".{0,200}"{% if query.invalidSearch %} aria-invalid="true" aria-describedby="uc-search-error"{% endif %} placeholder="{{ 'directory.search_placeholder'|trans }}">
                             </div>
                         </div>
                     {% endif %}
@@ -55,6 +55,9 @@
                     {% endif %}
                 </form>
             {% endblock %}
+            {% if query.invalidSearch %}
+                <p id="uc-search-error" class="uc-empty" role="alert">{{ 'directory.search_invalid'|trans }}</p>
+            {% else %}
             {% block directory_table %}
                 <p class="uc-table-hint" id="uc-table-hint">{{ 'directory.scroll_hint'|trans }}</p>
                 <div class="uc-table-scroll" tabindex="0" role="region" aria-label="{{ 'directory.table'|trans }}" aria-describedby="uc-table-hint">
@@ -113,6 +116,7 @@
                     </nav>
                 </footer>
             {% endblock %}
+            {% endif %}
         </div>
     </section>
 {% endblock %}

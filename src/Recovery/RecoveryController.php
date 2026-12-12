@@ -185,7 +185,7 @@ final readonly class RecoveryController
                 $form->get('new')->addError(new FormError($message));
             };
             if (!$this->recovery->complete($token, $password, $onBreach)) {
-                if (!$form->isValid()) {
+                if (count($form->getErrors(true)) > 0) {
                     return $this->render('complete', ['form' => $form->createView()], 422);
                 }
 

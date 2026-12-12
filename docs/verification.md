@@ -1,6 +1,10 @@
 # Verification status
 
-## Latest verified release-readiness baseline (phase 21)
+## Current verified release-readiness baseline (phase 24)
+
+[main b1c9635](https://github.com/alkinbg/NovoraUserCenterBundle/commit/b1c96354724ea7272ab8936df4d7793c9d87ab32) passed seven workflow groups. See [release readiness](release-readiness.md) for links, current real-host pilot evidence and pending acceptance gates. Results apply only to the referenced tree. No release or production certification is implied.
+
+## Historical verified baseline (phase 21)
 
 [main 2a0ff62](https://github.com/alkinbg/NovoraUserCenterBundle/commit/2a0ff62a1c0cba3ed6c982186d5f01175c8b37c7) has the same tree as the successfully checked PR #26 head. [Compatibility CI](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086758) passed all five dependency jobs. [Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086666) passed static analysis, style, 274 PHPUnit tests / 1558 assertions (76.03% line coverage, one deprecation and the SMTP test skipped in the normal suite), the separate real SMTP regression and both installed HTTP demos. [Database compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086745) passed six server/DBAL jobs, including bounded concurrency and directory performance fixtures. [Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48753086692) passed all four configurations, 352 rendered views with zero automated findings.
 

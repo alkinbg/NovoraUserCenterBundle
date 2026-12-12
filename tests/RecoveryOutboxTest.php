@@ -184,6 +184,16 @@ final class RecoveryOutboxTest extends TestCase
         self::assertSame(1, $this->counter->queries);
     }
 
+    public function testPersistentContentionYieldsWithoutConsumingTheNextEntry(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('contention'));
+        $worker = $this->contendedWorker(10, 9, $logger);
+        self::assertNull($worker->process($this->now));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE.' WHERE attempts = 0'));
+        self::assertTrue($worker->process($this->now));
+    }
+
     private function contendedWorker(int $rows, int $losses, ?LoggerInterface $logger = null): RecoveryDeliveryWorker
     {
         $this->connection->transactional(function () use ($rows): void {

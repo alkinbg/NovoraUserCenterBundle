@@ -59,6 +59,12 @@ final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterfac
 
     public function claim(int $now): ?RecoveryOutboxClaim
     {
+        return $this->tryClaim($now) ?: null;
+    }
+
+    /** @internal Null means no due row, false means another worker won every race. */
+    public function tryClaim(int $now): RecoveryOutboxClaim|false|null
+    {
         $this->requireCommittedConnection();
         $due = 'source = :source AND payload IS NOT NULL AND available_at <= :now AND expires_at > :now AND lease_until <= :now AND attempts < :maximum';
         $parameters = ['source' => $this->source, 'now' => $now, 'maximum' => self::MAX_ATTEMPTS];
@@ -89,7 +95,7 @@ final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterfac
             }
         }
 
-        return null;
+        return false;
     }
 
     /** Remove the ciphertext but retain the opaque receipt until its deadline. */

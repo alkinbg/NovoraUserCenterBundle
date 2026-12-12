@@ -112,6 +112,12 @@ final class DoctrineUserDirectoryTest extends TestCase
         self::assertNull($directory->find('0'.$maximum));
         self::assertNull($directory->find('+'.$maximum));
         self::assertNull($directory->find('18446744073709551616'));
+        if ('bigint' === $type && $maximum === $unsigned) {
+            $adjacent = '18446744073709551614';
+            $this->database->connection->insert('unsigned_accounts', ['id' => $adjacent, 'name' => 'Adjacent']);
+            self::assertSame('Adjacent', $directory->find($adjacent)?->values['name']);
+            self::assertSame('Boundary', $directory->find($maximum)?->values['name']);
+        }
     }
 
     public function testNativeGuidCanBeSearchedAsLiteralText(): void

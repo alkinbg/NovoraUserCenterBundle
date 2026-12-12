@@ -49,8 +49,14 @@ final readonly class DoctrineUserDirectory implements DirectorySummaryInterface,
         [$builder, , $identifier, $unicodeSearch] = $this->filteredBuilder($query);
         $count = clone $builder;
         $count->select('COUNT(u.'.$identifier.')');
-        $total = (int) $this->searchQuery($count, $unicodeSearch)->getSingleScalarResult();
-        $page = min($query->page, DirectoryPage::pageCountFor($total, $query->pageSize));
+        // A first-page search can prove its own total with one lookahead row.
+        // Later pages need the count first to clamp an out-of-range request.
+        $probe = 1 === $query->page && '' !== $query->search;
+        $total = $probe ? null : (int) $this->searchQuery($count, $unicodeSearch)->getSingleScalarResult();
+        if (0 === $total) {
+            return new DirectoryPage([], 0, 1, $query->pageSize);
+        }
+        $page = null === $total ? 1 : min($query->page, DirectoryPage::pageCountFor($total, $query->pageSize));
         if (null !== $query->sort) {
             $column = $this->configuration->columns[$query->sort];
             $builder->addOrderBy('u.'.$column->field, 'desc' === $query->direction ? 'DESC' : 'ASC');
@@ -58,8 +64,15 @@ final readonly class DoctrineUserDirectory implements DirectorySummaryInterface,
         if (null === $query->sort || $this->configuration->columns[$query->sort]->field !== $identifier) {
             $builder->addOrderBy('u.'.$identifier, 'ASC');
         }
-        $builder->setFirstResult(($page - 1) * $query->pageSize)->setMaxResults($query->pageSize);
+        $builder->setFirstResult(($page - 1) * $query->pageSize)->setMaxResults($query->pageSize + (int) $probe);
         $rows = $this->searchQuery($builder, $unicodeSearch)->getArrayResult();
+        if (null === $total) {
+            $total = count($rows);
+            if ($total > $query->pageSize) {
+                array_pop($rows);
+                $total = (int) $this->searchQuery($count, $unicodeSearch)->getSingleScalarResult();
+            }
+        }
 
         return new DirectoryPage(array_map($this->record(...), $rows), $total, $page, $query->pageSize);
     }

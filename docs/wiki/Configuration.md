@@ -133,6 +133,8 @@ See [Security Center](Security-Center.md) for route import, global operator perm
 
 The directory accepts up to 200 Unicode code points after trimming whitespace. Malformed or oversized searches return HTTP 400 with a translated message and skip the directory lookup. An empty search still clears the filter.
 
+For a nonempty search on the first numbered page, the Doctrine adapter requests one extra row. If all matches fit, their count is already known. Otherwise the adapter runs a separate filtered count for the exact total. Later pages still count first to clamp the page number. A literal substring search can still scan the entire table, even when there are no matches.
+
 On MySQL and MariaDB, map unsigned integer identifiers with Doctrine's `options: ['unsigned' => true]`. The directory preserves unsigned BIGINT identifiers as decimal strings, including values above PHP_INT_MAX. Host adapters must preserve the same exact IDs.
 
 Recovery settings such as `public_origin` and `sender` accept Symfony environment placeholders. The RecoverySettings constructor validates the resolved values when the service is instantiated. Exercise recovery in deployment checks even if cache warmup succeeds.

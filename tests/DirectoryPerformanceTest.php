@@ -14,6 +14,7 @@ use Novora\UserCenterBundle\Activity\ActivityConfiguration;
 use Novora\UserCenterBundle\Activity\ActivityReader;
 use Novora\UserCenterBundle\Activity\ActivitySchema;
 use Novora\UserCenterBundle\Activity\ActivityStore;
+use Novora\UserCenterBundle\Activity\ActivityType;
 use Novora\UserCenterBundle\Directory\DirectoryAccess;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
@@ -104,13 +105,26 @@ final class DirectoryPerformanceTest extends TestCase
                 'roles' => ['label' => 'Roles', 'type' => 'list'],
             ], 100, 'status');
             $directory = new DoctrineUserDirectory($registry, Account::class, $config);
-            $activityConfig = new ActivityConfiguration('fixture', ['main']);
+            $activityConfig = new ActivityConfiguration('fixture', ['main'], historyLimit: 100);
             $activity = new ActivityStore($connection, $activityConfig);
             $reader = new ActivityReader($activity, $activityConfig, $directory, null);
             $now = time();
             for ($id = 1; $id <= 100; ++$id) {
                 $activity->touch((string) $id, $now);
             }
+            $actors = [];
+            for ($id = 1; $id <= 100; ++$id) {
+                $actors[] = (string) $id;
+                $activity->record('101', ActivityType::ImpersonationStarted, $now - $id, (string) $id);
+            }
+            $counter->reset();
+            self::assertSame($actors, array_column($reader->history('101', $now) ?? [], 'actor_id'));
+            self::assertSame(2, $counter->queries, 'One history read and one scoped actor query.');
+            self::assertSame(0, $manager->getUnitOfWork()->size());
+            $counter->reset();
+            self::assertSame([], $reader->history('102', $now));
+            self::assertSame(1, $counter->queries);
+
             $cases = [
                 'first_page' => [[], $size, '1'],
                 'deep_page' => [['page' => intdiv($size, 100)], $size, (string) ($size - 99)],

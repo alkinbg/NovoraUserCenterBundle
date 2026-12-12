@@ -12,7 +12,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** Default read-only adapter for a single Doctrine ORM entity. */
-final readonly class DoctrineUserDirectory implements DirectorySummaryInterface
+final readonly class DoctrineUserDirectory implements DirectorySummaryInterface, BatchUserDirectoryInterface
 {
     /** @param class-string $userClass */
     public function __construct(
@@ -99,10 +99,71 @@ final readonly class DoctrineUserDirectory implements DirectorySummaryInterface
 
     public function find(string $id): ?UserRecord
     {
+        [$builder, $metadata, $identifier] = $this->createBuilder();
+        $type = $metadata->getTypeOfField($identifier);
+        $parameter = $this->identifierParameter($id, $builder, $metadata, $identifier);
+        if (null === $parameter) {
+            return null;
+        }
+        $row = $builder->andWhere('u.'.$identifier.' = :uc_id')
+            ->setParameter('uc_id', $parameter, $type)
+            ->setMaxResults(1)->getQuery()->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
+
+        if (null === $row) {
+            return null;
+        }
+        $record = $this->record($row);
+
+        // Database collations (and native UUID casts) may match aliases.
+        // Stable directory IDs are exact, not locale-dependent search terms.
+        return $record->id === $id ? $record : null;
+    }
+
+    public function visibleIds(array $ids): array
+    {
+        if (count($ids) > 100) {
+            throw new \InvalidArgumentException('Directory visibility batches are limited to 100 IDs.');
+        }
+        if ([] === $ids) {
+            return [];
+        }
+        [$builder, $metadata, $identifier] = $this->createBuilder();
+        $type = $metadata->getTypeOfField($identifier);
+        $placeholders = [];
+        foreach (array_unique($ids) as $id) {
+            $parameter = $this->identifierParameter($id, $builder, $metadata, $identifier);
+            if (null === $parameter) {
+                continue;
+            }
+            $name = 'uc_id_'.count($placeholders);
+            $placeholders[] = ':'.$name;
+            $builder->setParameter($name, $parameter, $type);
+        }
+        if ([] === $placeholders) {
+            return [];
+        }
+
+        // Preserve ORM filters and DBAL field types, including unsigned BIGINT.
+        $rows = $builder->select('u.'.$identifier.' AS uc_id')
+            ->andWhere('u.'.$identifier.' IN ('.implode(', ', $placeholders).')')
+            ->getQuery()->getArrayResult();
+        $visible = [];
+        foreach ($rows as $row) {
+            $canonical = (string) $row['uc_id'];
+            if (in_array($canonical, $ids, true)) {
+                $visible[] = $canonical;
+            }
+        }
+
+        return $visible;
+    }
+
+    /** @param ClassMetadata<object> $metadata */
+    private function identifierParameter(string $id, QueryBuilder $builder, ClassMetadata $metadata, string $identifier): int|string|null
+    {
         if ('' === $id || strlen($id) > 256 || !preg_match('//u', $id) || str_contains($id, "\0")) {
             return null;
         }
-        [$builder, $metadata, $identifier] = $this->createBuilder();
         $type = $metadata->getTypeOfField($identifier);
         $parameter = $id;
         if (in_array($type, ['integer', 'smallint', 'bigint'], true)) {
@@ -129,18 +190,8 @@ final readonly class DoctrineUserDirectory implements DirectorySummaryInterface
         if ('guid' === $type && !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iD', $id)) {
             return null;
         }
-        $row = $builder->andWhere('u.'.$identifier.' = :uc_id')
-            ->setParameter('uc_id', $parameter, $type)
-            ->setMaxResults(1)->getQuery()->getOneOrNullResult(\Doctrine\ORM\AbstractQuery::HYDRATE_ARRAY);
 
-        if (null === $row) {
-            return null;
-        }
-        $record = $this->record($row);
-
-        // Database collations (and native UUID casts) may match aliases.
-        // Stable directory IDs are exact, not locale-dependent search terms.
-        return $record->id === $id ? $record : null;
+        return $parameter;
     }
 
     /** @return array{QueryBuilder, ClassMetadata<object>, string} */

@@ -10,7 +10,7 @@ Novora UserCenter is a configurable user administration and account security bun
 
 ### What's included
 
-- Search, sorting, pagination, explicit display-field allowlists and profile views.
+- Search, sorting, numbered pages, optional [ID-based navigation](wiki/Configuration.md#optional-keyset-pagination) without a total count, explicit display-field allowlists and profile views.
 - Responsive, customizable Twig layouts, light/dark/auto themes, English-first documentation and English/Bulgarian translation catalogues.
 - Optional host-owned editing and account lifecycle operations, password change and recovery, avatars, activity and presence, managed sessions, alert-only authentication risk detection and Security Center.
 - Explicit authorization and scope boundaries. Optional native impersonation requires Symfony 8.2 or newer within supported dependency constraints.
@@ -30,6 +30,10 @@ composer require alkinbg/novora-user-center-bundle:^1.0
 
 This command is a future public-installation target, not a currently available stable package. Until the package is published, use the [manual installation guide](wiki/Installation.md). Until the public Flex recipe is accepted, configure the host manually.
 
+### Deployment checks
+
+Install bundle assets and compile the host asset map as the deployment account that owns the generated directories. Warm the cache used by the web runtime, including any separate container mount. Check login and the directory with an authorized account, verify access denial for other users and rehearse rollback before rollout.
+
 ## Approval record (maintainer-only; keep sensitive evidence private)
 
 - [ ] Both real host pilots pass; independent host-specific review accepted.
@@ -40,7 +44,10 @@ This command is a future public-installation target, not a currently available s
 - [ ] Final version/date and support/security status recorded in README, SECURITY and CHANGELOG, without setting a fixed Composer version field.
 - [ ] All seven CI groups pass on the final release commit (not only on a prior development snapshot).
 - [ ] Exact approved release commit, tag and matching English release notes reviewed before publication.
-- [ ] Actual Packagist dist reference verified in clean hosts; public Flex recipe submitted and verified separately.
 
 Record the accepted commit SHA, CI run references, reviewer approval date and the final supported scope before publishing. See [release readiness](release-readiness.md) for the ordered publication procedure. A release candidate is distinct from a stable release, and must be described as such.
 
+## After publication
+
+- [ ] Verify the actual Packagist distribution reference in clean hosts.
+- [ ] Submit and verify the public Flex recipe separately.

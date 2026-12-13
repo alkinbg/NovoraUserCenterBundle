@@ -6,6 +6,8 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Added
 
+- Optional ID-based keyset pagination for the Doctrine directory. The default remains numbered pages with a total count.
+
 - Release distribution rehearsal: validate the committed Git export, exclude development files and install the exact ZIP into both the read-only host and full demo on Symfony 7.4 and 8.2. No package is published or tagged by the rehearsal.
 
 - English-first public presentation, translation catalogue parity and placeholder checks, real Symfony fallback/override and recovery template tests, and a curated English browser screenshot artifact. Bulgarian remains a fully supported additional locale.
@@ -49,9 +51,13 @@ All notable changes are documented here. This project intends to follow [Semanti
 
 ### Changed
 
+- Avoid redundant counts for complete first pages, batch scoped activity lookups and retention writes, and support large directory page numbers.
+
 - Separate optional lifecycle form adapters from typed command handlers; consolidate common directory request authorization. Existing pre-release lifecycle integrations must supply a form adapter and accept immutable commands instead of Symfony FormInterface objects.
 
 ### Security
+
+- Recheck recovery request expiry under lock and keep external password breach checks outside the transaction. Apply private response headers consistently across bundle controllers and security events.
 
 - Recovery delivery workers no longer report committed completion when their outbox lease has been reclaimed before acknowledgement.
 

@@ -4,17 +4,17 @@
 
 ## Verified baseline
 
-The [main baseline b1c9635](https://github.com/alkinbg/NovoraUserCenterBundle/commit/b1c96354724ea7272ab8936df4d7793c9d87ab32) passed all seven workflow groups:
+The [main baseline 44e04ee](https://github.com/alkinbg/NovoraUserCenterBundle/commit/44e04eee06dd8e9284dcb8757fbe47ff030f95a1) passed all seven workflow groups:
 
 | Evidence | Scope |
 | --- | --- |
-| [Compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899221) | Five PHP/Symfony dependency combinations |
-| [Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899244) | Static analysis, style, PHPUnit, separate SMTP regression and installed HTTP demos |
-| [Database and concurrency](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899230) | Server/DBAL compatibility, bounded independent-process races and directory measurements |
-| [Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899169) | Chromium/Firefox, English/Bulgarian, responsive and themed views |
-| [Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899318) | Versioned documentation and existing synthetic YAML host |
-| [Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899193) | Candidate recipe and actual Flex installation/activation/removal |
-| [Release distribution](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48782899317) | Exact Composer ZIP installation in read-only and full-demo hosts |
+| [Compatibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48999505998) | Five PHP/Symfony dependency combinations |
+| [Quality](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48999505944) | Static analysis, style, PHPUnit, separate SMTP regression and installed HTTP demos |
+| [Database and concurrency](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48999505923) | Server/DBAL compatibility, bounded independent-process races and directory measurements |
+| [Browser accessibility](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48999505921) | Chromium/Firefox, English/Bulgarian, responsive and themed views |
+| [Documentation and integration](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48999505883) | Versioned documentation and existing synthetic YAML host |
+| [Flex installation](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48999505929) | Candidate recipe and actual Flex installation/activation/removal |
+| [Release distribution](https://github.com/alkinbg/NovoraUserCenterBundle/actions/runs/48999505928) | Exact Composer ZIP installation in read-only and full-demo hosts |
 
 These results apply only to that commit, not this documentation revision or a later release commit. Check the current commit's runs before publication. The SMTP regression runs separately from the ordinary PHPUnit suite. Historical metrics remain in [verification](verification.md).
 
@@ -24,6 +24,22 @@ These results apply only to that commit, not this documentation revision or a la
 - Host B: an existing Symfony 8.1 application using a different user model and a PostgreSQL test database. Composer installation of the pinned candidate preserved the host's locked dependencies. The container and asset checks passed, and the read-only functional test passed one test with 94 assertions on synthetic PostgreSQL data, including scoped soft-delete filtering and host authorization. The overall pilot remains red because the host dependency audit reported existing advisories affecting 19 packages; those require remediation before live integration. Functional success is not a waiver of the audit.
 
 Both pilots use real application source trees in disposable test copies, not real user data. The first host's successful automated result does not complete the independent real-host review gate. No production service or schema was changed. Additional evidence, including manual accessibility, rollback and any enabled optional modules, must be reviewed by the maintainers through an appropriate private channel. No host identities or private logs are published here.
+
+## Additional host verification (13 December 2026)
+
+A third application pinned the exact development commit 44e04ee. The host maintainer confirmed the integrated directory and profile after deployment. The host supplies its own directory adapter, Twig overrides, authorization and subscription data. Its integration tests cover administrator login, restricted access, profile sections and navigation. This evidence covers the configured directory integration only. The optional credential, lifecycle and session modules require separate acceptance.
+
+## Evidence needed for the stable decision
+
+| Review | Evidence to record privately | Status |
+| --- | --- | --- |
+| Independent security | Reviewer, reviewed SHA, enabled modules, findings and retest results | Pending |
+| Real hosts | Two independent host sign-offs with dependency audit results and access checks | Pending. Host B needs a new audit before acceptance |
+| Operations | Representative workloads, concurrency, rollback, and worker and mail checks where applicable | Synthetic checks passed. Host review pending |
+| Accessibility | Keyboard and screen reader results, physical device, browser and unresolved issues | Automated checks passed. Manual review pending |
+| Maintainer | Supported interfaces and versions, license notices, final release notes, final SHA and CI links | Pending |
+
+Record reviewer decisions against the exact code examined. Recheck affected areas after any runtime change. Keep host identities, private reports and logs out of the public record.
 
 ## Distribution rehearsal
 

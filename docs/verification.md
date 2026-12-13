@@ -1,8 +1,8 @@
 # Verification status
 
-## Current verified release-readiness baseline (phase 24)
+## Verified 1.0 development baseline
 
-[main b1c9635](https://github.com/alkinbg/NovoraUserCenterBundle/commit/b1c96354724ea7272ab8936df4d7793c9d87ab32) passed seven workflow groups. See [release readiness](release-readiness.md) for links, current real-host pilot evidence and pending acceptance gates. Results apply only to the referenced tree. No release or production certification is implied.
+[main 44e04ee](https://github.com/alkinbg/NovoraUserCenterBundle/commit/44e04eee06dd8e9284dcb8757fbe47ff030f95a1) passed seven workflow groups. See [release readiness](release-readiness.md) for links, current real-host pilot evidence and pending acceptance gates. Results apply only to the referenced tree. No release or production certification is implied.
 
 ## Historical verified baseline (phase 21)
 

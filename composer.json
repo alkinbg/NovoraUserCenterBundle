@@ -55,6 +55,7 @@
         "phpunit/phpunit": "^13.5",
         "symfony/cache": "^7.4 || ^8.1",
         "symfony/clock": "^7.4 || ^8.1",
+        "symfony/http-client": "^7.4 || ^8.1",
         "symfony/mailer": "^7.4 || ^8.1",
         "symfony/messenger": "^7.4 || ^8.1",
         "symfony/mime": "^7.4 || ^8.1",

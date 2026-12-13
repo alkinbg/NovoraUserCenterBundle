@@ -43,6 +43,16 @@ Run only commands for enabled modules in the reviewed environment:
 
 Commands are Symfony console arguments (prefix with php bin/console). Review actual table definitions, connection and source before executing them. Monitor failures, retry exhaustion, queue backlog, database capacity and retention. Use dedicated secrets stored outside Git, shared consistent stores and locks for distributed workers, and host-approved erasure workflows; do not reuse stable IDs. Never copy demo credentials, secrets, queue or mailbox files. Risk and activity are best-effort observations; managed-session registry verification fails closed. Recovery transport acceptance is not inbox delivery or exactly-once mail.
 
+### Scheduled cleanup
+
+All four purge commands accept `--batch-size` (1–500, default 250) and `--time-limit` (0–3600 seconds, default 30, zero disables the budget). For example:
+
+```bash
+php bin/console novora:activity:maintenance purge --batch-size=250 --time-limit=30
+```
+
+Each write commits independently. The commands report deleted rows, total affected rows including payload clearing, batch count and elapsed time. The shared budget is checked between batches and cannot interrupt a running SQL statement. A timeout returns a nonzero exit code. Rerun the command to continue from committed progress and monitor repeated timeouts. Review database execution plans and lock timeouts on your own workload. Rows that become eligible behind a running cursor are picked up by a later run.
+
 ## 4. Host and deployment acceptance
 
 - Test real HTTPS, cookie and trusted proxy settings, CSRF, session locking, cache controls (including errors before routing), privacy-safe logs/APM, filesystem isolation and dependency audit.

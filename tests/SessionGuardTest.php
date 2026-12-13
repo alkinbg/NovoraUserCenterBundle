@@ -92,6 +92,8 @@ final class SessionGuardTest extends TestCase
         $this->tokens->setToken($this->viewer);
         $this->guard->afterFirewall($event);
         self::assertSame(303, $event->getResponse()?->getStatusCode());
+        self::assertTrue($event->getResponse()?->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('nosniff', $event->getResponse()?->headers->get('X-Content-Type-Options'));
         self::assertNull($this->tokens->getToken());
         self::assertNull($session->get($this->configuration->sessionKey()));
         self::assertNull($this->store->findActive($reference, time()));
@@ -125,6 +127,8 @@ final class SessionGuardTest extends TestCase
         $event = $this->event($this->request($session, 'POST'));
         $this->guard->beforeFirewall($event);
         self::assertSame(303, $event->getResponse()?->getStatusCode());
+        self::assertTrue($event->getResponse()?->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('nosniff', $event->getResponse()?->headers->get('X-Content-Type-Options'));
         self::assertSame('/login', $event->getResponse()?->headers->get('Location'));
         self::assertNull($this->tokens->getToken());
         self::assertNull($session->get($this->configuration->sessionKey()));
@@ -138,6 +142,8 @@ final class SessionGuardTest extends TestCase
         self::assertFalse($event->hasResponse());
         $this->guard->afterFirewall($event);
         self::assertSame(303, $event->getResponse()?->getStatusCode());
+        self::assertTrue($event->getResponse()?->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('nosniff', $event->getResponse()?->headers->get('X-Content-Type-Options'));
         self::assertSame([], $this->store->forSubject('admin', time()));
     }
 
@@ -146,6 +152,8 @@ final class SessionGuardTest extends TestCase
         $session = $this->session();
         $event = $this->login($session, false);
         self::assertSame(403, $event->getResponse()?->getStatusCode());
+        self::assertTrue($event->getResponse()?->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('nosniff', $event->getResponse()?->headers->get('X-Content-Type-Options'));
         self::assertNull($this->tokens->getToken());
         self::assertSame([], $this->store->forSubject('admin', time()));
     }
@@ -158,6 +166,8 @@ final class SessionGuardTest extends TestCase
         $event = $this->event($this->request($session));
         $this->guard->beforeFirewall($event);
         self::assertSame(503, $event->getResponse()?->getStatusCode());
+        self::assertTrue($event->getResponse()?->headers->hasCacheControlDirective('no-store'));
+        self::assertSame('nosniff', $event->getResponse()?->headers->get('X-Content-Type-Options'));
         self::assertStringNotContainsString('novora_uc_sessions', (string) $event->getResponse()?->getContent());
     }
 

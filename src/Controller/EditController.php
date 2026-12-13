@@ -8,6 +8,7 @@ use Novora\UserCenterBundle\Account\AccountActions;
 use Novora\UserCenterBundle\Account\UserEditHandlerInterface;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -74,10 +75,6 @@ final readonly class EditController
             ]), $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
         }
 
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
+        return PrivateResponseHeaders::apply($response);
     }
 }

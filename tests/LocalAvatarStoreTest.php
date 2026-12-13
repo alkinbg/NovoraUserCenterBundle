@@ -51,7 +51,10 @@ final class LocalAvatarStoreTest extends TestCase
         self::assertNull($other->read($id));
         self::assertNull($this->store->read(strtoupper($id)));
         $response = AvatarImageResponse::create($png);
+        self::assertSame($png, $response->getContent());
         self::assertSame('image/png', $response->headers->get('Content-Type'));
+        self::assertSame('inline; filename="avatar.png"', $response->headers->get('Content-Disposition'));
+        self::assertSame("default-src 'none'; sandbox", $response->headers->get('Content-Security-Policy'));
         self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
         self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $this->store->remove($id);

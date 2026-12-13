@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Tests;
 
+use Doctrine\DBAL\Configuration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Logging\Middleware;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 use Novora\UserCenterBundle\Password\PasswordActivityRecorder;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Novora\UserCenterBundle\Recovery\RecoveryAccountHandlerInterface;
@@ -22,6 +25,7 @@ use Novora\UserCenterBundle\Recovery\RecoveryService;
 use Novora\UserCenterBundle\Recovery\RecoverySettings;
 use Novora\UserCenterBundle\Recovery\RecoveryTokenStoreInterface;
 use Novora\UserCenterBundle\Tests\Fixtures\DatabaseFixture;
+use Novora\UserCenterBundle\Tests\Fixtures\DatabaseQueryCounter;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Envelope;
@@ -47,11 +51,15 @@ final class RecoveryOutboxTest extends TestCase
     private RecoveryDeliveryCipher $cipher;
     private RecoveryOutboxStore $outbox;
     private int $now;
+    private DatabaseQueryCounter $counter;
 
     protected function setUp(): void
     {
         $this->now = time();
-        $this->database = new DatabaseFixture([RecoveryOutboxSchema::TABLE, 'fixture_tokens']);
+        $this->counter = new DatabaseQueryCounter();
+        $config = new Configuration();
+        $config->setMiddlewares([new Middleware($this->counter)]);
+        $this->database = new DatabaseFixture([RecoveryOutboxSchema::TABLE, 'fixture_tokens'], $config);
         $this->connection = $this->database->connection;
         (new RecoveryOutboxSchema($this->connection))->install();
         $this->cipher = new RecoveryDeliveryCipher(base64_encode(str_repeat('k', 32)), 'fixture');
@@ -147,6 +155,74 @@ final class RecoveryOutboxTest extends TestCase
                 unlink($path);
             }
         }
+    }
+
+    public function testDeliveryCleanupIsBoundedAndScheduledPurgeKeepsLiveReceipts(): void
+    {
+        $this->connection->transactional(function (): void {
+            for ($i = 1; $i <= 5; ++$i) {
+                $this->outbox->record(sprintf('%032x', $i), $this->delivery(), $this->now + 3600, $this->now);
+            }
+            $this->outbox->record(self::REQUEST, $this->delivery(), $this->now + 7200, $this->now);
+        });
+        $expired = $this->now + 3600;
+        self::assertSame(2, $this->outbox->purge($expired, new RetentionBatch(2, singlePass: true)));
+        self::assertSame(4, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE.' WHERE payload IS NOT NULL'));
+        self::assertSame(3, $this->outbox->purge($expired, new RetentionBatch(2)));
+        self::assertSame([self::REQUEST], $this->connection->fetchFirstColumn('SELECT request_id FROM '.RecoveryOutboxSchema::TABLE.' WHERE payload IS NULL'));
+        self::assertSame(0, $this->outbox->purge($expired));
+        self::assertSame(1, $this->outbox->purge($this->now + 7200));
+    }
+
+    public function testWorkerContinuesAfterThreeLostLeasesAndStopsWhenEmpty(): void
+    {
+        $worker = $this->contendedWorker(4, 3);
+        self::assertTrue($worker->process($this->now));
+        self::assertSame(3, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE.' WHERE lease_token IS NOT NULL AND attempts = 1'));
+        $this->counter->reset();
+        self::assertNull($worker->process($this->now));
+        self::assertSame(1, $this->counter->queries);
+    }
+
+    public function testPersistentContentionYieldsWithoutConsumingTheNextEntry(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('contention'));
+        $worker = $this->contendedWorker(10, 9, $logger);
+        self::assertNull($worker->process($this->now));
+        self::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM '.RecoveryOutboxSchema::TABLE.' WHERE attempts = 0'));
+        self::assertTrue($worker->process($this->now));
+    }
+
+    private function contendedWorker(int $rows, int $losses, ?LoggerInterface $logger = null): RecoveryDeliveryWorker
+    {
+        $this->connection->transactional(function () use ($rows): void {
+            for ($i = 1; $i <= $rows; ++$i) {
+                $this->outbox->record(sprintf('%032x', $i), $this->delivery(), $this->now + 3600, $this->now);
+            }
+        });
+        $peer = 'sqlite' === $this->database->engine ? $this->connection : $this->database->peer();
+        $other = new RecoveryOutboxStore($peer, $this->cipher, 'fixture');
+        $this->counter->reset();
+        $this->interceptLeases($other, $losses);
+
+        // A revoked token is handled without sending mail.
+        $tokens = $this->createStub(RecoveryTokenStoreInterface::class);
+        $tokens->method('validateTokenAndFetchUser')->willThrowException(new InvalidResetPasswordTokenException());
+        $mail = $this->createMock(TransportInterface::class);
+        $mail->expects(self::never())->method('send');
+
+        return new RecoveryDeliveryWorker($this->outbox, $this->cipher, $this->service($this->createStub(RecoveryAccountHandlerInterface::class), $tokens), $this->mailer($mail), $logger);
+    }
+
+    private function interceptLeases(RecoveryOutboxStore $other, int $remaining): void
+    {
+        $this->counter->beforeLease = function () use ($other, $remaining): void {
+            self::assertNotNull($other->claim($this->now));
+            if ($remaining > 1) {
+                $this->interceptLeases($other, $remaining - 1);
+            }
+        };
     }
 
     public function testRetryIsBoundedAndExpiryClearsCiphertext(): void

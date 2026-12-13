@@ -80,6 +80,25 @@ final class ActivityStoreTest extends TestCase
         self::assertCount(1, $other->lastSeen(['1'], $now));
     }
 
+    public function testHistoryExcludesFutureEventsBeforeApplyingLimit(): void
+    {
+        $store = new ActivityStore($this->connection, new ActivityConfiguration('source-a', ['main'], historyLimit: 2));
+        foreach ([999, 1000, 1001] as $at) {
+            $store->record('1', ActivityType::LoginSucceeded, $at);
+        }
+        self::assertSame([1000, 999], array_column($store->history('1', 1000), 'occurred_at'));
+        self::assertSame([1001, 1000], array_column($store->history('1', 1001), 'occurred_at'));
+    }
+
+    public function testFuturePresenceDoesNotExposeATimestamp(): void
+    {
+        $this->store->touch('1', 1001);
+        $reader = new ActivityReader($this->store, $this->configuration, $this->createStub(UserDirectoryInterface::class), null);
+        $records = [new UserRecord('1', [])];
+        self::assertSame(['status' => 'unknown', 'last_seen' => null], $reader->presence($records, 1000)['1']);
+        self::assertSame(['status' => 'online', 'last_seen' => 1001], $reader->presence($records, 1001)['1']);
+    }
+
     public function testHistoryLimitAndExpiredPresence(): void
     {
         $now = 3000000;

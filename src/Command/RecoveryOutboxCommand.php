@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Novora\UserCenterBundle\Command;
 
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 use Novora\UserCenterBundle\Recovery\RecoveryDeliveryWorker;
 use Novora\UserCenterBundle\Recovery\RecoveryOutboxSchema;
 use Novora\UserCenterBundle\Recovery\RecoveryOutboxStore;
@@ -28,6 +29,7 @@ final class RecoveryOutboxCommand extends Command
 
     protected function configure(): void
     {
+        PurgeOptions::configure($this);
         $this->addArgument('operation', InputArgument::REQUIRED, 'install, deliver, or purge');
         $this->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Maximum entries per delivery run (1-100)', '20');
     }
@@ -43,9 +45,7 @@ final class RecoveryOutboxCommand extends Command
             return self::SUCCESS;
         }
         if ('purge' === $operation) {
-            $io->success(sprintf('Expired payloads cleared; %d expired receipts removed.', $this->outbox->purge(time())));
-
-            return self::SUCCESS;
+            return PurgeOptions::execute($input, $io, $this->outbox->purge(...));
         }
         $limit = filter_var($input->getOption('limit'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
         if ('deliver' !== $operation || false === $limit) {
@@ -54,7 +54,6 @@ final class RecoveryOutboxCommand extends Command
             return self::INVALID;
         }
 
-        $this->outbox->purge(time());
         $processed = 0;
         $failures = 0;
         for ($i = 0; $i < $limit; ++$i) {
@@ -67,6 +66,8 @@ final class RecoveryOutboxCommand extends Command
                 ++$failures;
             }
         }
+        // Never drain an unbounded maintenance backlog before delivering mail.
+        $this->outbox->purge(time(), new RetentionBatch(singlePass: true));
         $io->writeln(sprintf('Handled %d outbox entries; %d failed attempts.', $processed, $failures));
 
         return 0 === $failures ? self::SUCCESS : self::FAILURE;

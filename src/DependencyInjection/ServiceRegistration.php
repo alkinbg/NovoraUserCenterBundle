@@ -113,9 +113,9 @@ final class ServiceRegistration
             throw new \InvalidArgumentException('Configure novora_user_center.user_class or a custom adapter.');
         }
         // Validate configuration before any request can reach the directory.
-        new DirectoryConfiguration($config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title']);
+        new DirectoryConfiguration($config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title'], $config['keyset_pagination']);
         $services->set('novora_user_center.configuration', DirectoryConfiguration::class)
-            ->args([$config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title']]);
+            ->args([$config['access_role'], $config['columns'], $config['page_size'], $config['status_column'], $config['design']['layout'], $config['design']['theme'], $config['design']['title'], $config['keyset_pagination']]);
         $services->set(DirectoryAccess::class)
             ->args([new ReferenceConfigurator('novora_user_center.configuration'), new ReferenceConfigurator('security.authorization_checker')]);
         if (null === $config['adapter']) {
@@ -350,9 +350,9 @@ final class ServiceRegistration
             if ($recovery['token_throttle'] > $recovery['token_lifetime']) {
                 throw new \InvalidArgumentException('Recovery token throttle cannot exceed token lifetime.');
             }
-            $settings = new RecoverySettings($recovery['public_origin'], $recovery['sender'], $recovery['login_route'], $recovery['locale']);
+            // Let Symfony resolve environment placeholders before constructor validation.
             $services->set(RecoverySettings::class)
-                ->args([$settings->publicOrigin, $settings->sender, $settings->loginRoute, $settings->locale]);
+                ->args([$recovery['public_origin'], $recovery['sender'], $recovery['login_route'], $recovery['locale']]);
             $services->set(RecoveryDeliveryCipher::class)->args([$recovery['outbox_key'], $recovery['outbox_source']]);
             $services->set(RecoveryOutboxSchema::class)->args([new ReferenceConfigurator($recovery['outbox_connection'])]);
             $services->set(RecoveryOutboxStore::class)

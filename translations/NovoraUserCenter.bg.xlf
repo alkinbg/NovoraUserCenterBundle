@@ -8,6 +8,7 @@
       <trans-unit id="4"><source>directory.results</source><target>Намерени потребители</target></trans-unit>
       <trans-unit id="5"><source>directory.search</source><target>Търсене</target></trans-unit>
       <trans-unit id="6"><source>directory.search_placeholder</source><target>Търсене в конфигурираните полета…</target></trans-unit>
+      <trans-unit id="29"><source>directory.search_invalid</source><target>Въведете валиден текст за търсене с дължина до 200 знака.</target></trans-unit>
       <trans-unit id="7"><source>directory.status</source><target>Статус на акаунта</target></trans-unit>
       <trans-unit id="8"><source>directory.all_statuses</source><target>Всички статуси</target></trans-unit>
       <trans-unit id="9"><source>directory.active</source><target>Активен</target></trans-unit>
@@ -186,6 +187,7 @@
       <trans-unit id="sessions.revoke_named"><source>sessions.revoke_named</source><target>Прекрати сесията %number%: %client%</target></trans-unit>
       <trans-unit id="directory.list_items"><source>directory.list_items</source><target>Покажи %count% елемента</target></trans-unit>
       <trans-unit id="recovery.email.eyebrow"><source>recovery.email.eyebrow</source><target>СИГУРНОСТ НА АКАУНТА</target></trans-unit>
+      <trans-unit id="directory.first"><source>directory.first</source><target>Първа страница</target></trans-unit>
     </body>
   </file>
 </xliff>

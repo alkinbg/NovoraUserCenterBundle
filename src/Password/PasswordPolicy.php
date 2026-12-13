@@ -30,17 +30,27 @@ final readonly class PasswordPolicy
     /** Reuse in change, registration and host-owned recovery forms. */
     public function constraints(UserInterface $user): Assert\Sequentially
     {
-        $constraints = [
+        $local = $this->localConstraints($user);
+        $check = $this->breachCheck();
+
+        return null === $check ? $local : new Assert\Sequentially([...$local->constraints, $check]);
+    }
+
+    /** @internal Reapply these rules to the locked account. Host constraints must be local. */
+    public function localConstraints(UserInterface $user): Assert\Sequentially
+    {
+        return new Assert\Sequentially([
             new Assert\NotBlank(),
             new Assert\Length(max: self::MAX_BYTES, countUnit: Assert\Length::COUNT_BYTES),
             new Assert\Length(min: $this->minLength, max: $this->maxLength),
             new Assert\PasswordStrength(minScore: $this->minStrength),
             ...($this->additional?->constraints($user) ?? []),
-        ];
-        if ($this->checkCompromised) {
-            $constraints[] = new Assert\NotCompromisedPassword(skipOnError: false);
-        }
+        ]);
+    }
 
-        return new Assert\Sequentially($constraints);
+    /** @internal Requires network access when enabled. */
+    public function breachCheck(): ?Assert\NotCompromisedPassword
+    {
+        return $this->checkCompromised ? new Assert\NotCompromisedPassword(skipOnError: false) : null;
     }
 }

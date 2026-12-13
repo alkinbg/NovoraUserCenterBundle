@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Password;
 
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
@@ -116,22 +117,13 @@ final readonly class PasswordChangeController
                 $request->getSession()->invalidate();
                 $this->tokens->setToken(null);
 
-                return $this->privateResponse(new RedirectResponse($loginPath, Response::HTTP_SEE_OTHER));
+                return PrivateResponseHeaders::apply(new RedirectResponse($loginPath, Response::HTTP_SEE_OTHER));
             }
         }
 
-        return $this->privateResponse(new Response($this->twig->render('@NovoraUserCenter/password/change.html.twig', [
+        return PrivateResponseHeaders::apply(new Response($this->twig->render('@NovoraUserCenter/password/change.html.twig', [
             'configuration' => $this->configuration,
             'form' => $form->createView(),
         ]), $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
-    }
-
-    private function privateResponse(Response $response): Response
-    {
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Avatar;
 
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -82,20 +83,16 @@ final readonly class AvatarAccountController
                 }
             }
             if (!$invalid) {
-                return new RedirectResponse($this->urls->generate('novora_user_center_avatar_manage'), Response::HTTP_SEE_OTHER, ['Cache-Control' => 'private, no-store']);
+                return PrivateResponseHeaders::apply(new RedirectResponse($this->urls->generate('novora_user_center_avatar_manage'), Response::HTTP_SEE_OTHER));
             }
         }
 
-        return new Response($this->twig->render('@NovoraUserCenter/avatar/manage.html.twig', [
+        return PrivateResponseHeaders::apply(new Response($this->twig->render('@NovoraUserCenter/avatar/manage.html.twig', [
             'configuration' => $this->configuration,
             'has_avatar' => $this->store->exists($id),
             'avatar_csrf' => $this->csrf->getToken($tokenId)->getValue(),
             'invalid' => $invalid,
-        ]), $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, [
-            'Cache-Control' => 'private, no-store',
-            'Referrer-Policy' => 'no-referrer',
-            'X-Robots-Tag' => 'noindex, nofollow',
-        ]);
+        ]), $invalid ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     #[Route('/account/avatar/image', name: 'novora_user_center_own_avatar_image', methods: ['GET'])]

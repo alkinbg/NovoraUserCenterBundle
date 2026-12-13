@@ -7,6 +7,7 @@ namespace Novora\UserCenterBundle\SecurityCenter;
 use Novora\UserCenterBundle\Activity\ActivityStore;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Directory\DirectoryQuery;
+use Novora\UserCenterBundle\Directory\DirectorySummaryInterface;
 use Novora\UserCenterBundle\Directory\UserDirectoryInterface;
 use Novora\UserCenterBundle\Directory\UserRecord;
 use Novora\UserCenterBundle\Risk\RiskStore;
@@ -81,6 +82,10 @@ final readonly class SecurityCenterReader
                 'active' => is_bool($status) ? (int) $status : null,
                 'disabled' => is_bool($status) ? (int) !$status : null,
             ];
+        }
+
+        if ($this->directory instanceof DirectorySummaryInterface) {
+            return $this->directory->accountSummary();
         }
 
         return [

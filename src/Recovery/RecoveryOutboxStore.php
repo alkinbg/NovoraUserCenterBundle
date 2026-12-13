@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Novora\UserCenterBundle\Recovery;
 
 use Doctrine\DBAL\Connection;
+use Novora\UserCenterBundle\Maintenance\RetentionBatch;
 
 final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterface
 {
@@ -58,6 +59,12 @@ final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterfac
 
     public function claim(int $now): ?RecoveryOutboxClaim
     {
+        return $this->tryClaim($now) ?: null;
+    }
+
+    /** @internal Null means no due row, false means another worker won every race. */
+    public function tryClaim(int $now): RecoveryOutboxClaim|false|null
+    {
         $this->requireCommittedConnection();
         $due = 'source = :source AND payload IS NOT NULL AND available_at <= :now AND expires_at > :now AND lease_until <= :now AND attempts < :maximum';
         $parameters = ['source' => $this->source, 'now' => $now, 'maximum' => self::MAX_ATTEMPTS];
@@ -88,7 +95,7 @@ final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterfac
             }
         }
 
-        return null;
+        return false;
     }
 
     /** Remove the ciphertext but retain the opaque receipt until its deadline. */
@@ -117,16 +124,20 @@ final readonly class RecoveryOutboxStore implements RecoveryOutboxWriterInterfac
     }
 
     /** Clear expired/exhausted ciphertext, then delete expired opaque receipts. */
-    public function purge(int $now): int
+    public function purge(int $now, ?RetentionBatch $batch = null): int
     {
         $this->requireCommittedConnection();
-        $this->connection->executeStatement(
-            'UPDATE '.RecoveryOutboxSchema::TABLE.' SET payload = NULL, lease_token = NULL, lease_until = 0 WHERE source = ? AND payload IS NOT NULL AND (expires_at <= ? OR (attempts >= ? AND lease_until <= ?))',
+        $batch ??= new RetentionBatch();
+        $batch->apply(
+            $this->connection, RecoveryOutboxSchema::TABLE, 'request_id',
+            'source = ? AND payload IS NOT NULL AND (expires_at <= ? OR (attempts >= ? AND lease_until <= ?))',
             [$this->source, $now, self::MAX_ATTEMPTS, $now],
+            'payload = NULL, lease_token = NULL, lease_until = 0',
         );
 
-        return (int) $this->connection->executeStatement(
-            'DELETE FROM '.RecoveryOutboxSchema::TABLE.' WHERE source = ? AND payload IS NULL AND receipt_until <= ?',
+        return $batch->apply(
+            $this->connection, RecoveryOutboxSchema::TABLE, 'request_id',
+            'source = ? AND payload IS NULL AND receipt_until <= ?',
             [$this->source, $now],
         );
     }

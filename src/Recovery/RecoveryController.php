@@ -7,12 +7,14 @@ namespace Novora\UserCenterBundle\Recovery;
 use Novora\UserCenterBundle\Directory\DirectoryConfiguration;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
 use Novora\UserCenterBundle\Risk\RiskListener;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -169,7 +171,7 @@ final readonly class RecoveryController
                 'options' => ['attr' => ['autocomplete' => 'new-password']],
                 'first_options' => ['label' => 'password.new'],
                 'second_options' => ['label' => 'password.confirm'],
-                'constraints' => [$this->policy->constraints($user)],
+                'constraints' => [$this->policy->localConstraints($user)],
             ])
             ->getForm();
         $form->handleRequest($request);
@@ -180,14 +182,21 @@ final readonly class RecoveryController
                 throw new \LogicException('A valid recovery form must contain a password.');
             }
             $login = $this->settings->localPath($this->urls->generate($this->settings->loginRoute));
-            if (!$this->recovery->complete($token, $password)) {
+            $onBreach = static function (string $message) use ($form): void {
+                $form->get('new')->addError(new FormError($message));
+            };
+            if (!$this->recovery->complete($token, $password, $onBreach)) {
+                if (count($form->getErrors(true)) > 0) {
+                    return $this->render('complete', ['form' => $form->createView()], 422);
+                }
+
                 $session->remove(self::SESSION_TOKEN);
 
                 return $this->render('invalid', status: 400);
             }
             $session->invalidate();
 
-            return $this->privateResponse(new RedirectResponse($login, Response::HTTP_SEE_OTHER));
+            return PrivateResponseHeaders::apply(new RedirectResponse($login, Response::HTTP_SEE_OTHER));
         }
 
         return $this->render('complete', ['form' => $form->createView()], $request->isMethod('POST') ? 422 : 200);
@@ -232,22 +241,13 @@ final readonly class RecoveryController
     /** @param array<string, mixed> $context */
     private function render(string $template, array $context = [], int $status = 200): Response
     {
-        return $this->privateResponse(new Response($this->twig->render('@NovoraUserCenter/recovery/'.$template.'.html.twig', $context + [
+        return PrivateResponseHeaders::apply(new Response($this->twig->render('@NovoraUserCenter/recovery/'.$template.'.html.twig', $context + [
             'configuration' => $this->configuration,
         ]), $status));
     }
 
     private function redirect(string $route): Response
     {
-        return $this->privateResponse(new RedirectResponse($this->settings->localPath($this->urls->generate($route)), Response::HTTP_SEE_OTHER));
-    }
-
-    private function privateResponse(Response $response): Response
-    {
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
+        return PrivateResponseHeaders::apply(new RedirectResponse($this->settings->localPath($this->urls->generate($route)), Response::HTTP_SEE_OTHER));
     }
 }

@@ -134,6 +134,93 @@ final class BundleIntegrationTest extends TestCase
         }
     }
 
+    public function testKeysetLinksKeepFiltersAndExplicitSortingUsesNumberedPages(): void
+    {
+        $kernel = new TestKernel('test', true, [
+            'user_class' => Account::class,
+            'columns' => ['email' => ['label' => 'Email', 'searchable' => true, 'sortable' => true]],
+            'page_size' => 2,
+            'keyset_pagination' => true,
+        ]);
+        try {
+            $kernel->boot();
+            $manager = $kernel->getContainer()->get('test.service_container')->get('doctrine')->getManagerForClass(Account::class);
+            (new SchemaTool($manager))->createSchema([$manager->getClassMetadata(Account::class)]);
+            foreach ([1, 2, 3] as $id) {
+                $manager->persist(new Account($id, $id.'@example.test', 'Fixture', true, ['ROLE_USER']));
+            }
+            $manager->flush();
+            $manager->clear();
+            $get = static function (string $url, int $status = 200) use ($kernel): string {
+                $request = Request::create($url, 'GET', [], [], [], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'fixture-password']);
+                $response = $kernel->handle($request);
+                $kernel->terminate($request, $response);
+                self::assertSame($status, $response->getStatusCode());
+
+                return (string) $response->getContent();
+            };
+            $url = '/admin/user-center/users?q=example';
+            $first = $get($url);
+            self::assertStringNotContainsString('class="uc-stat"', $first);
+            self::assertStringNotContainsString('rel="prev"', $first);
+            self::assertSame(1, preg_match('/rel="next" href="([^"]+)"/', $first, $link));
+            $next = html_entity_decode($link[1]);
+            self::assertStringContainsString('q=example', $next);
+            self::assertStringContainsString('after=2', $next);
+            $last = $get($next);
+            self::assertStringContainsString('3@example.test', $last);
+            self::assertStringNotContainsString('rel="next"', $last);
+            self::assertSame(1, preg_match('/rel="prev" href="([^"]+)"/', $last, $link));
+            self::assertStringContainsString('1@example.test', $get(html_entity_decode($link[1])));
+            self::assertStringContainsString('class="uc-stat"', $get($url.'&sort=email'));
+            $get($url.'&after=bad', 400);
+            $get($url.'&before=2&after=1', 400);
+            $get($url.'&after[]=1', 400);
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
+    public function testMatchedRouteExceptionRetainsPrivateHeaders(): void
+    {
+        $kernel = new TestKernel('test', true);
+
+        try {
+            $request = Request::create('/admin/user-center/users/detail', 'GET', [], [], [], [
+                'PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'fixture-password',
+            ]);
+            $response = $kernel->handle($request);
+            self::assertSame(404, $response->getStatusCode());
+            self::assertTrue($response->headers->hasCacheControlDirective('private'));
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            self::assertSame('no-referrer', $response->headers->get('Referrer-Policy'));
+            self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
+            self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+            $kernel->terminate($request, $response);
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
+    public function testOversizedSearchShowsAnErrorWithoutLoadingTheDirectory(): void
+    {
+        $kernel = new TestKernel('test', true);
+
+        try {
+            // No account table: any accidental unfiltered lookup would fail.
+            $request = Request::create('/admin/user-center/users', 'GET', ['q' => str_repeat('я', 201)], [], [], [
+                'PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'fixture-password',
+            ]);
+            $response = $kernel->handle($request);
+            self::assertSame(400, $response->getStatusCode());
+            self::assertStringContainsString('Use up to 200 characters', (string) $response->getContent());
+            self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+            $kernel->terminate($request, $response);
+        } finally {
+            $kernel->shutdown();
+        }
+    }
+
     public function testInstalledBundleCataloguesUseTheHostFallbackConfiguration(): void
     {
         $kernel = new TestKernel('test', true);

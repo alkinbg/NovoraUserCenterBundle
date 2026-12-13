@@ -53,6 +53,8 @@ final class Kernel extends BaseKernel
 
     private function configureContainer(ContainerConfigurator $container): void
     {
+        $container->parameters()->set('env(NOVORA_DEMO_ORIGIN)', 'https://demo.example.test');
+        $container->parameters()->set('env(NOVORA_DEMO_SENDER)', 'security@example.test');
         $container->extension('framework', [
             'secret' => '%env(APP_SECRET)%',
             'default_locale' => 'bg' === getenv('NOVORA_DEMO_LOCALE') ? 'bg' : 'en',
@@ -210,8 +212,8 @@ final class Kernel extends BaseKernel
             ],
             'recovery' => [
                 'handler' => DemoRecoveryAccountHandler::class,
-                'public_origin' => 'https://demo.example.test',
-                'sender' => 'security@example.test',
+                'public_origin' => '%env(NOVORA_DEMO_ORIGIN)%',
+                'sender' => '%env(NOVORA_DEMO_SENDER)%',
                 'login_route' => 'demo_login',
                 'request_transport' => 'messenger.transport.novora_recovery',
                 'outbox_connection' => 'doctrine.dbal.default_connection',

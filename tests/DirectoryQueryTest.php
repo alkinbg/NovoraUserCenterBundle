@@ -22,6 +22,22 @@ final class DirectoryQueryTest extends TestCase
         self::assertSame(1, $query->page);
     }
 
+    public function testSearchLimitCountsUnicodeCodePointsAndRejectsInvalidInput(): void
+    {
+        $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name', 'searchable' => true]]);
+        foreach (['а', '𐐀', 'x'] as $letter) {
+            $term = str_repeat($letter, 200);
+            $query = DirectoryQuery::fromInput(['q' => $term], $config);
+            self::assertFalse($query->invalidSearch);
+            self::assertSame($term, $query->search);
+            self::assertTrue(DirectoryQuery::fromInput(['q' => $term.$letter], $config)->invalidSearch);
+        }
+        foreach (["\0Alice", "Alice\0", "\xFF", ['bad']] as $invalid) {
+            self::assertTrue(DirectoryQuery::fromInput(['q' => $invalid], $config)->invalidSearch);
+        }
+        self::assertFalse(DirectoryQuery::fromInput(['q' => '  '], $config)->invalidSearch);
+    }
+
     public function testNulSearchIsRejectedBeforeReachingDatabase(): void
     {
         $config = new DirectoryConfiguration('ROLE_USER_CENTER_ADMIN', ['name' => ['label' => 'Name', 'searchable' => true]]);

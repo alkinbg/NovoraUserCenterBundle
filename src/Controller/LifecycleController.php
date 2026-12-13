@@ -14,6 +14,7 @@ use Novora\UserCenterBundle\Lifecycle\LifecycleConflictException;
 use Novora\UserCenterBundle\Lifecycle\LifecycleOperation;
 use Novora\UserCenterBundle\Lifecycle\UserLifecycleFormInterface;
 use Novora\UserCenterBundle\Lifecycle\UserLifecycleHandlerInterface;
+use Novora\UserCenterBundle\Security\PrivateResponseHeaders;
 use Symfony\Bundle\SecurityBundle\Security\FirewallMap;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -114,14 +115,14 @@ final readonly class LifecycleController
                     ? $urls->generate('novora_user_center_index')
                     : $urls->generate('novora_user_center_show', ['id' => $target->id ?? $id]);
 
-                return $this->privateResponse(new RedirectResponse($destination, Response::HTTP_SEE_OTHER));
+                return PrivateResponseHeaders::apply(new RedirectResponse($destination, Response::HTTP_SEE_OTHER));
             } catch (LifecycleConflictException) {
                 $conflict = true;
                 $status = Response::HTTP_CONFLICT;
             }
         }
 
-        return $this->privateResponse(new Response($this->twig->render('@NovoraUserCenter/lifecycle/manage.html.twig', [
+        return PrivateResponseHeaders::apply(new Response($this->twig->render('@NovoraUserCenter/lifecycle/manage.html.twig', [
             'configuration' => $this->configuration,
             'operation' => $kind,
             'record' => $target,
@@ -130,14 +131,5 @@ final readonly class LifecycleController
             'confirmation_missing' => $confirmationMissing,
             'conflict' => $conflict,
         ]), $status));
-    }
-
-    private function privateResponse(Response $response): Response
-    {
-        $response->headers->set('Cache-Control', 'private, no-store');
-        $response->headers->set('Referrer-Policy', 'no-referrer');
-        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
-
-        return $response;
     }
 }

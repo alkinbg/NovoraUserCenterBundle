@@ -6,6 +6,7 @@ namespace Novora\UserCenterBundle\Recovery;
 
 use Doctrine\DBAL\Connection;
 use Novora\UserCenterBundle\Password\PasswordPolicy;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Exception\ResetPasswordExceptionInterface;
@@ -20,19 +21,21 @@ final readonly class RecoveryPersistence
         private PasswordPolicy $policy,
         private ValidatorInterface $validator,
         private RecoveryOutboxWriterInterface $outbox,
+        private ?ClockInterface $clock = null,
     ) {
         $this->connection();
     }
 
     public function issueRequest(#[\SensitiveParameter] RecoveryRequest $request): RecoveryIssuance
     {
-        $now = time();
-        if (!$request->isCurrent($now)) {
+        if (!$request->isCurrent($this->now())) {
             return new RecoveryIssuance(null, null);
         }
 
-        return $this->transactional(function () use ($request, $now): RecoveryIssuance {
-            if ($this->outbox->hasReceipt($request->id)) {
+        return $this->transactional(function () use ($request): RecoveryIssuance {
+            // The host may have waited for a lock past the receipt retention deadline.
+            $now = $this->now();
+            if (!$request->isCurrent($now) || $this->outbox->hasReceipt($request->id)) {
                 return new RecoveryIssuance(null, null);
             }
             $recipient = $this->accounts->findRecipient($request->identifier);
@@ -75,11 +78,26 @@ final readonly class RecoveryPersistence
         return $user instanceof UserInterface && $this->accounts->canRecover($user) ? $user : null;
     }
 
-    public function complete(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password): ?UserInterface
+    /** @param (\Closure(string): void)|null $onBreach */
+    public function complete(#[\SensitiveParameter] string $token, #[\SensitiveParameter] string $password, ?\Closure $onBreach = null): ?UserInterface
     {
+        if (null !== ($check = $this->policy->breachCheck())) {
+            $this->requireNoTransaction($this->connection());
+            $user = $this->resolve($token);
+            if (null === $user || count($this->validator->validate($password, $this->policy->localConstraints($user))) > 0) {
+                return null;
+            }
+            $violations = $this->validator->validate($password, $check);
+            if (count($violations) > 0) {
+                $onBreach?->__invoke((string) $violations->get(0)->getMessage());
+
+                return null;
+            }
+        }
+
         return $this->transactional(function () use ($token, $password): ?UserInterface {
             $user = $this->resolve($token);
-            if (null === $user || count($this->validator->validate($password, $this->policy->constraints($user))) > 0) {
+            if (null === $user || count($this->validator->validate($password, $this->policy->localConstraints($user))) > 0) {
                 return null;
             }
             // Validate and consume while holding the same write serialization
@@ -89,6 +107,11 @@ final readonly class RecoveryPersistence
 
             return $user;
         });
+    }
+
+    private function now(): int
+    {
+        return $this->clock?->now()->getTimestamp() ?? time();
     }
 
     private function connection(): Connection

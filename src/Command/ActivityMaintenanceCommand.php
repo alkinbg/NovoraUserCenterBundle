@@ -25,6 +25,7 @@ final class ActivityMaintenanceCommand extends Command
 
     protected function configure(): void
     {
+        PurgeOptions::configure($this);
         $this
             ->addArgument('operation', InputArgument::REQUIRED, 'install, purge, or forget')
             ->addArgument('user-id', InputArgument::OPTIONAL, 'Stable directory ID for the forget operation')
@@ -40,7 +41,7 @@ final class ActivityMaintenanceCommand extends Command
             $this->schema->install();
             $io->success('Activity tables installed. Existing tables were not modified.');
         } elseif ('purge' === $operation && null === $id) {
-            $io->success(sprintf('Purged %d expired activity rows.', $this->store->purge(time())));
+            return PurgeOptions::execute($input, $io, $this->store->purge(...));
         } elseif ('forget' === $operation && is_string($id) && '' !== $id) {
             $io->success(sprintf('Removed %d activity rows for the selected identity.', $this->store->forget($id)));
         } else {

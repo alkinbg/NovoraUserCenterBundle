@@ -1,6 +1,6 @@
 # Integration and production checklist
 
-Start with the read-only directory. This is a staged integration guide, not a recommendation to enable every module. The bundle is unreleased; all production gates remain explicit.
+Start with the read-only directory. This is a staged integration guide, not a recommendation to enable every module. Verify each enabled module before deployment.
 
 ## 1. Select the integration surface
 
@@ -63,7 +63,7 @@ Each write commits independently. The commands report deleted rows, total affect
 
 ## 5. Release and extension contracts
 
-Public integration surfaces are the documented configuration, route names, explicit adapter/handler interfaces and DTOs, maintenance commands, and documented Twig blocks/design tokens. See the [architecture guide](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/docs/index.md) and individual module guides. DependencyInjection implementation, concrete private service wiring and listener ordering are not promised extension points. The intended stable-version policy is Semantic Versioning after 1.0; this development snapshot has no stable compatibility guarantee. Read the [changelog](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/CHANGELOG.md) before upgrading, especially pre-release lifecycle and recovery contract changes.
+Public integration surfaces are the documented configuration, route names, explicit adapter/handler interfaces and DTOs, maintenance commands, and documented Twig blocks/design tokens. See the [architecture guide](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/docs/index.md) and individual module guides. DependencyInjection implementation, concrete private service wiring and listener ordering are not promised extension points. Semantic Versioning applies to these public surfaces starting with 1.0.0. Read the [changelog](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/CHANGELOG.md) before upgrading, especially pre-release lifecycle and recovery contract changes.
 
 Release still requires maintainer acceptance, independent review and verification in real host applications. See [release gates](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/docs/maintainers.md).
 

@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes are documented here. This project intends to follow [Semantic Versioning](https://semver.org/) after its first stable release.
+All notable changes are documented here. This project follows [Semantic Versioning](https://semver.org/) from version 1.0.0 onward.
 
-## [Unreleased]
+## [1.0.0] - 2026-12-13
 
 ### Added
 

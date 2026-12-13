@@ -1,6 +1,6 @@
 # Installation
 
-This project has no stable Packagist release. Use an approved source checkout and a disposable copy of your existing Symfony application. The bundle does not replace your authentication, user entity or existing administration routes.
+Start in a development copy of your existing Symfony application. The bundle does not replace your authentication, user entity or existing administration routes.
 
 ## Requirements
 
@@ -8,16 +8,15 @@ PHP 8.4+ within the Composer-supported range, Symfony 7.4 or 8.1+, Doctrine ORM 
 
 The default directory is read-only. Mailer, Messenger, ResetPasswordBundle and GD are not required for this first integration. Optional modules have their own prerequisites.
 
-## Step 1: install the local source
+## Step 1: install the package
 
-Run in the existing application's root, not in the bundle directory:
+Once Packagist lists 1.0.0, run this command in the application root.
 
 ```bash
-composer config repositories.novora-user-center path /absolute/path/to/NovoraUserCenterBundle
-composer require 'alkinbg/novora-user-center-bundle:@dev'
+composer require 'alkinbg/novora-user-center-bundle:^1.0'
 ```
 
-The stability flag applies to this unreleased dependency; do not lower your application's global minimum-stability. Review the Composer diff and lock file, and do not resolve conflicts by forcing unsupported versions or ignoring platform requirements. A path repository may symlink the working tree; a lock file alone does not freeze mutable local files. Use an immutable reviewed checkout for repeatable staging tests. A candidate Flex recipe is maintained and exercised in this repository; it is not published to the official or contrib recipe index. Follow [Flex Installation](Flex-Installation.md) for the inactive installation and removal contract. For a manual install in a Flex host without the recipe, use composer require with --no-scripts if the host's post-update scripts would otherwise boot the unconfigured bundle; configure it before running the host's normal scripts. Do not use --no-scripts to bypass an unreviewed recipe.
+Keep the default stable minimum-stability. Review the Composer diff and lock file, and do not resolve conflicts by forcing unsupported versions or ignoring platform requirements. A path repository may symlink the working tree; a lock file alone does not freeze mutable local files. Use an immutable reviewed checkout for repeatable staging tests. A candidate Flex recipe is maintained and exercised in this repository; it is not published to the official or contrib recipe index. Follow [Flex Installation](Flex-Installation.md) for the inactive installation and removal contract. For a manual install in a Flex host without the recipe, use composer require with --no-scripts if the host's post-update scripts would otherwise boot the unconfigured bundle; configure it before running the host's normal scripts. Do not use --no-scripts to bypass an unreviewed recipe.
 
 ## Step 2: register the bundle
 

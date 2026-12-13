@@ -25,7 +25,7 @@ fi
 php -r '
     $j=json_decode(file_get_contents("composer.json"),true,512,JSON_THROW_ON_ERROR);
     $j["repositories"]=[json_decode(file_get_contents(getenv("NOVORA_TEST_DIST_METADATA")),true,512,JSON_THROW_ON_ERROR)];
-    $j["require"]["alkinbg/novora-user-center-bundle"]="1.0.0-RC1";
+    $j["require"]["alkinbg/novora-user-center-bundle"]="1.0.0";
     file_put_contents("composer.json",json_encode($j,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR).PHP_EOL);
 '
 constraints=()

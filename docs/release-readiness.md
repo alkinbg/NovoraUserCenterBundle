@@ -1,6 +1,6 @@
 # Release readiness: version 1.0
 
-**Status: development snapshot; stable publication is not approved by this document.** The current goal is to verify the distribution and provide a clear, evidence-based release decision. A synthetic CI fixture or implementation-side security review does not satisfy an independent production review.
+On 13 December 2026 the maintainer confirmed the four review areas below for 1.0.0. Detailed evidence stays private. The release PR starts from [fd11edc](https://github.com/alkinbg/NovoraUserCenterBundle/commit/fd11edcc830751d4feb388f4d6a5d15a76517f4f). Record the final merged SHA and its seven successful workflows before tagging.
 
 ## Verified baseline
 
@@ -29,25 +29,25 @@ Both pilots use real application source trees in disposable test copies, not rea
 
 A third application pinned the exact development commit 44e04ee. The host maintainer confirmed the integrated directory and profile after deployment. The host supplies its own directory adapter, Twig overrides, authorization and subscription data. Its integration tests cover administrator login, restricted access, profile sections and navigation. This evidence covers the configured directory integration only. The optional credential, lifecycle and session modules require separate acceptance.
 
-## Evidence needed for the stable decision
+## Maintainer confirmations on 13 December 2026
 
 | Review | Evidence to record privately | Status |
 | --- | --- | --- |
-| Independent security | Reviewer, reviewed SHA, enabled modules, findings and retest results | Pending |
-| Real hosts | Two independent host sign-offs with dependency audit results and access checks | Pending. Host B needs a new audit before acceptance |
-| Operations | Representative workloads, concurrency, rollback, and worker and mail checks where applicable | Synthetic checks passed. Host review pending |
-| Accessibility | Keyboard and screen reader results, physical device, browser and unresolved issues | Automated checks passed. Manual review pending |
+| Independent security | Reviewer, reviewed SHA, enabled modules, findings and retest results | Confirmed by maintainer |
+| Real hosts | Two independent host sign-offs with dependency audit results and access checks | Two hosts confirmed. The historical Host B audit above remains unresolved in this record |
+| Operations | Representative workloads, concurrency, rollback, and worker and mail checks where applicable | Confirmed by maintainer |
+| Accessibility | Keyboard and screen reader results, physical device, browser and unresolved issues | Confirmed by maintainer |
 | Maintainer | Supported interfaces and versions, license notices, final release notes, final SHA and CI links | Pending |
 
 Record reviewer decisions against the exact code examined. Recheck affected areas after any runtime change. Keep host identities, private reports and logs out of the public record.
 
 ## Distribution rehearsal
 
-The [Release distribution workflow](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/release-distribution.yml) adds an actual Composer ZIP installation on Symfony 7.4 and 8.2. It builds from the committed Git tree using export-ignore, verifies the runtime files against that tree, rejects development files and creates temporary Composer repository metadata for a simulated 1.0.0-RC1. It installs the same ZIP into the existing read-only host and the complete demo and executes their real integration tests. No GitHub release, actual version tag, Packagist listing or public Flex recipe is created.
+The [Release distribution workflow](https://github.com/alkinbg/NovoraUserCenterBundle/actions/workflows/release-distribution.yml) adds an actual Composer ZIP installation on Symfony 7.4 and 8.2. It builds from the committed Git tree using export-ignore, verifies the runtime files against that tree, rejects development files and creates temporary Composer repository metadata for a simulated 1.0.0. It installs the same ZIP into the existing read-only host and the complete demo and executes their real integration tests. No GitHub release, actual version tag, Packagist listing or public Flex recipe is created.
 
 The rehearsal is not a test of the public Packagist index or GitHub-generated archive endpoint. Those checks require actual publication.
 
-## Open release gates
+## Release requirements
 
 - Independent human security review, including review of scope, host authorization, credential and lifecycle serialization, token/outbox transactions, session coverage and operational privacy. See [security audit](security-audit.md).
 - Security and configuration review in two real host applications, with documented host-specific results and the [integration checklist](wiki/Integration-Checklist.md). The two synthetic demo/fixture types are useful but do not count as external host acceptance.
@@ -57,10 +57,10 @@ The rehearsal is not a test of the public Packagist index or GitHub-generated ar
 
 ## Publication procedure after gates pass
 
-Use the [draft 1.0 release notes and approval record](release-notes-1.0.md). This is preparation only; it is not permission to tag or publish.
+Use the [1.0 release notes and approval record](release-notes-1.0.md). This is preparation only; it is not permission to tag or publish.
 
 1. Confirm the final commit and current successful CI; review the independent reports privately, record the accepted commit and approve the release. Preserve the package name `alkinbg/novora-user-center-bundle`.
-2. Finalize the Unreleased changelog under the actual approved version/date and update README/security/support statements. If release readiness requires a prerelease, explicitly approve its scope and communicate it as such.
+2. Verify the changelog under the actual approved version/date and update README/security/support statements. If release readiness requires a prerelease, explicitly approve its scope and communicate it as such.
 3. Tag the exact approved commit using the chosen Semantic Versioning tag and publish matching English release notes. Do not put a fixed version field into composer.json. Do not publish a stable release from this rehearsal.
 4. Sign in to [Packagist](https://packagist.org/), confirm the vendor namespace/ownership and [submit](https://packagist.org/packages/submit) the repository URL `https://github.com/alkinbg/NovoraUserCenterBundle`. Configure authenticated GitHub integration for package updates. Never store an API token in the repository or paste it into a public issue.
 5. In a clean host, verify the version is visible and install the actual approved version from Packagist using Composer's default repository and prefer-dist. Repeat the read-only and optional-module acceptance checks. Confirm the downloaded reference matches the approved commit.

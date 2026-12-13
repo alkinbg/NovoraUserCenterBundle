@@ -1,6 +1,6 @@
 # Security and privacy
 
-This is an experimental, unreleased package. Read the [security policy](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/SECURITY.md) before installation.
+Read the [security policy](https://github.com/alkinbg/NovoraUserCenterBundle/blob/main/SECURITY.md) before installation.
 
 The directory is read-only by default. Optional account actions require separate permissions, host-provided object policies, CSRF and a trusted firewall configuration. See [Account Actions](Account-Actions.md). It requires a fully authenticated user, the configured dedicated role and no active impersonation. It returns private, non-cacheable responses. Only explicitly configured columns are displayed.
 

@@ -1,8 +1,8 @@
-# Novora UserCenter 1.0.0 — draft release notes
+# Novora UserCenter 1.0.0
 
-**Not published. Version, date and final commit are pending approval.** Do not reuse the development baseline as a release tag without final verification and the acceptance in [release readiness](release-readiness.md).
+Release preparation date: 13 December 2026. See the [release record](release-readiness.md) and [GitHub releases](https://github.com/alkinbg/NovoraUserCenterBundle/releases) for publication status.
 
-## Proposed public release description
+## Overview
 
 Your user model. Your rules. Your interface.
 
@@ -22,13 +22,13 @@ PHP 8.4 or 8.5; Symfony 7.4 or 8.1+ within the Composer constraints (Symfony 8.0
 
 Host applications remain responsible for their own authentication, access scope, lifecycle policy, transaction boundaries, personal data and deployment. Use the [integration checklist](wiki/Integration-Checklist.md) and [security policy](../SECURITY.md) before enabling any optional module. The package is not an identity provider or a security certification.
 
-### Installation after publication only
+### Installation once indexed by Packagist
 
 ```bash
 composer require alkinbg/novora-user-center-bundle:^1.0
 ```
 
-This command is a future public-installation target, not a currently available stable package. Until the package is published, use the [manual installation guide](wiki/Installation.md). Until the public Flex recipe is accepted, configure the host manually.
+Follow the [manual installation guide](wiki/Installation.md). The public Flex recipe requires separate approval.
 
 ### Deployment checks
 
@@ -36,9 +36,9 @@ Install bundle assets and compile the host asset map as the deployment account t
 
 ## Approval record (maintainer-only; keep sensitive evidence private)
 
-- [ ] Both real host pilots pass; independent host-specific review accepted.
-- [ ] Independent human security review accepted, including applicable optional-module boundaries.
-- [ ] Production-like operations/load and manual accessibility checks accepted.
+- [x] Maintainer confirmed acceptance in two real applications.
+- [x] Maintainer confirmed the independent human security review.
+- [x] Maintainer confirmed operations, load and manual accessibility checks.
 - [ ] Release-blocking findings resolved and affected tests rerun.
 - [ ] Maintainer confirms public API/compatibility, scope, known limitations and [third-party notices](../THIRD_PARTY_NOTICES.md).
 - [ ] Final version/date and support/security status recorded in README, SECURITY and CHANGELOG, without setting a fixed Composer version field.

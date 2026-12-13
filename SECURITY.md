@@ -1,8 +1,12 @@
 # Security policy
 
-Novora User Center is an unreleased Symfony bundle with a read-only directory by default and explicitly enabled account mutation, password recovery, avatar, session and telemetry modules. It is not a standalone identity provider. A passing test matrix is not a production security certification.
+Novora User Center 1.0 is a Symfony bundle with a read-only directory by default and explicitly enabled account mutation, password recovery, avatar, session and telemetry modules. It is not a standalone identity provider. A passing test matrix is not a production security certification.
 
 Report suspected vulnerabilities privately through the maintainer or GitHub private vulnerability reporting, where enabled. Do not post exploit details, credentials, reset links, session IDs, private records or production logs in public issues. Include the affected commit or version, module, expected behavior, and a minimal reproduction using synthetic accounts.
+
+## Supported versions
+
+Report security issues against the latest 1.x patch. Include the exact version from composer.lock. Development branches and pre-release builds are outside the stable support scope.
 
 ## Authorization boundary
 
@@ -21,4 +25,4 @@ Report suspected vulnerabilities privately through the maintainer or GitHub priv
 - Treat activity, session, risk and rate-limiter keys as personal or security-related data. Unkeyed hashes of enumerable IDs are pseudonyms, not anonymization. Activity is best-effort observational history, not an immutable compliance audit trail. The displayed actor identity must be visible to the current scoped directory adapter. Restrict store access, configure retention and erasure, and protect backups.
 - Keep dependencies patched. Compatibility CI and both installed demo jobs run Composer audit. Validate your own resolved dependency set and deployment continuously.
 
-See the individual module guides and [security audit record](docs/security-audit.md) for verified scope, host obligations and remaining release gates. Independent human review and production-specific security testing, including host authorization, lifecycle/credential concurrency and distributed operations, remain necessary before release. See the [database and concurrency evidence](docs/concurrency-performance.md) for the bounded synthetic scenarios already covered, and the [integration checklist](docs/wiki/Integration-Checklist.md) for host responsibilities.
+See the individual module guides and [security audit record](docs/security-audit.md) for verified scope, host obligations and remaining release gates. Independent human review and production-specific security testing, including host authorization, lifecycle/credential concurrency and distributed operations, remain necessary for each deployment. See the [database and concurrency evidence](docs/concurrency-performance.md) for the bounded synthetic scenarios already covered, and the [integration checklist](docs/wiki/Integration-Checklist.md) for host responsibilities.

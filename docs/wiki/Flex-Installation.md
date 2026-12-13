@@ -1,6 +1,6 @@
 # Symfony Flex installation
 
-The repository contains a 1.0 candidate recipe, not an accepted recipe in Symfony's official/contrib index. There is no stable Packagist release yet. The manual [installation](Installation.md) remains available and does not require the Flex plugin.
+The repository contains a 1.0 candidate recipe, not an accepted recipe in Symfony's official/contrib index. The manual [installation](Installation.md) remains available and does not require the Flex plugin.
 
 ## What the candidate does
 

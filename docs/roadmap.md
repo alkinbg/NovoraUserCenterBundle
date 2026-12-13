@@ -12,7 +12,7 @@ The project must remain maintainable by a small team. Each milestone should be i
 
 ## Release readiness toward 1.0
 
-The original functional milestones above are implemented in the development snapshot, not published stable versions. The current focus is on verification and developer experience rather than new features.
+Version 1.0 covers the initial functional milestones. The current focus is on verification and developer experience.
 
 | Phase | Deliverable | Evidence / remaining gate |
 | --- | --- | --- |

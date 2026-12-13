@@ -37,7 +37,7 @@ The candidate for version 1.0 is under [recipes/alkinbg/novora-user-center-bundl
 
 ## Distribution rehearsal
 
-Run `SYMFONY_VERSION='7.4.*' bash tests/release-package.sh` and repeat for `8.2.*` from a clean source checkout. This verifies a Git export with the actual export-ignore rules, then installs that exact ZIP into the existing read-only host and full optional-module demo via Composer with no development dependencies. The temporary package repository simulates 1.0.0-RC1 without creating a real tag, contacting a publishing API or changing minimum-stability. See [release readiness](release-readiness.md).
+Run `SYMFONY_VERSION='7.4.*' bash tests/release-package.sh` and repeat for `8.2.*` from a clean source checkout. This verifies a Git export with the actual export-ignore rules, then installs that exact ZIP into the existing read-only host and full optional-module demo via Composer with no development dependencies. The temporary package repository simulates 1.0.0 without creating a real tag, contacting a publishing API or changing minimum-stability. See [release readiness](release-readiness.md).
 
 ## Release gate
 

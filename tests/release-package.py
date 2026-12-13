@@ -1,6 +1,6 @@
 """Verify the exact Git export and build fixture-only Composer dist metadata.
 
-No version tag is created. The simulated RC version exists only in the
+No version tag is created. The simulated stable version exists only in the
 temporary repository used by the distribution rehearsal.
 """
 import hashlib
@@ -13,7 +13,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "alkinbg/novora-user-center-bundle"
 PREFIX = "novora-user-center-bundle/"
-VERSION = "1.0.0-RC1"
+VERSION = "1.0.0"
 
 
 def git(*args):

@@ -6,7 +6,7 @@
 
 Novora UserCenter adds a configurable user administration center to an existing Symfony application. Start with a read-only directory, then enable only the account and security modules your application needs. No base User entity, mandatory traits, migration of your user table, EasyAdmin, Sonata, Node.js or CDN is required. Authentication, persistence, authorization scope and business rules remain with the host.
 
-Designed and implemented with ChatGPT (OpenAI), for the alkinbg project. **Development snapshot: not yet a stable Packagist release or a production security certification.**
+Designed and implemented with ChatGPT (OpenAI), for the alkinbg project. See the [1.0 release notes](docs/release-notes-1.0.md) for scope and compatibility.
 
 ## See it in action
 
@@ -16,14 +16,13 @@ The [English showcase](docs/screenshots.md) explains how to view and reproduce r
 
 Requirements: PHP 8.4 or 8.5, Composer 2, Symfony 7.4 or 8.1+, Doctrine ORM 3, DBAL 3.10+ or 4.x, DoctrineBundle 2.14+ or 3.x, Twig, translation and assets. Symfony 8.0 is not in the supported dependency range. The [compatibility matrix](docs/verification.md) tests Symfony 7.4, 8.1 and 8.2; [database checks](docs/database-compatibility.md) cover SQLite and the specified MariaDB, MySQL and PostgreSQL versions. PHP mbstring is required for SQLite Unicode search.
 
-In a **disposable development copy** of your existing application, use an approved local checkout of this repository:
+Once 1.0.0 is indexed on Packagist, install it in a development copy of your application.
 
 ```bash
-composer config repositories.novora-user-center path /absolute/path/to/NovoraUserCenterBundle
-composer require 'alkinbg/novora-user-center-bundle:@dev'
+composer require 'alkinbg/novora-user-center-bundle:^1.0'
 ```
 
-If your host uses Flex without the candidate recipe and its automatic post-update scripts require a fully configured container, perform this manual source installation with `--no-scripts`, complete the registration/configuration below, then rerun the host's normal Composer scripts. See [Flex installation](docs/wiki/Flex-Installation.md) for the separately tested inactive recipe; it is not yet a published Symfony contrib recipe.
+If your host uses Flex without the candidate recipe and its automatic post-update scripts require a fully configured container, perform this manual installation with `--no-scripts`, complete the registration/configuration below, then rerun the host's normal Composer scripts. See [Flex installation](docs/wiki/Flex-Installation.md) for the separately tested inactive recipe; it is not yet a published Symfony contrib recipe.
 
 Add the following entry to the existing `config/bundles.php` array if it is not already registered:
 
@@ -113,7 +112,7 @@ PHPStan 2 and PHP CS Fixer 3 are standalone development tools, not runtime depen
 
 ## Security and release status
 
-Read [SECURITY.md](SECURITY.md) before enabling modules. The [internal security review](docs/security-audit.md), CI and synthetic host tests are useful evidence, not independent human certification. Do not expose this development snapshot in production. Review authorization, transaction boundaries, schema changes, logging, privacy, retention and operations in your real host. See the [roadmap](docs/roadmap.md) and [release gates](docs/maintainers.md).
+Read [SECURITY.md](SECURITY.md) before enabling modules. Verify authorization, transactions, logging, privacy, retention and rollback in your application using the [integration checklist](docs/wiki/Integration-Checklist.md). See the [review history](docs/security-audit.md) and [release record](docs/release-readiness.md).
 
 ## License
 
